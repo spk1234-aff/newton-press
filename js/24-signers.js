@@ -176,7 +176,7 @@ const SG_CFG = {
 (function () {
   const _dd = docDlg;
   docDlg = function (title, fields, build, note) {
-    const C = SG_CFG[title]; if (!C) return _dd(title, fields, build, note);
+    const C = SG_CFG[title]; if (!C) { const r0 = _dd(title, fields, build, note); dpAttach(); return r0; }
     const init = id => { const f = fields.find(x => x[0] === id); return f ? f[2] : ''; }, key0 = C.key(init);
     const F = fields.filter(f => !(C.drop || []).includes(f[0])).concat([['digits', 'ตัวเลขในเอกสาร', dgDef(key0), 's', DG_OPTS]]);
     const live = id => { const e = $('#dd_' + id); return !e ? '' : e.type === 'checkbox' ? e.checked : e.value.trim(); };
@@ -198,7 +198,7 @@ const SG_CFG = {
     const kd = $('#dd_kind');
     const vis = () => F.forEach(f => { if (!Array.isArray(f[5])) return; const e = $('#dd_' + f[0]), lab = e && e.closest('label'); if (lab) lab.style.display = f[5].includes(kd ? kd.value : '') ? '' : 'none'; });
     if (kd) kd.addEventListener('change', () => { vis(); const k = C.key(live); sgMount(box, C.mode, k, sgDefaults(k)); const dg = $('#dd_digits'); if (dg) dg.value = dgDef(k); });
-    vis();
+    vis(); dpAttach();
     return res;
   };
 })();
@@ -342,3 +342,40 @@ function openLeave() {
   };
   $('#sDgTh').onclick = () => go('thai'); $('#sDgAr').onclick = () => go('arabic');
 })();
+
+/* ---------- เลือกวันที่จากปฏิทิน (ปุ่ม 📅 ข้างช่องวันที่ในหน้าต่างแม่แบบ) ---------- */
+(function () {
+  const st = document.createElement('style');
+  st.textContent = `#dDoc .dpw{display:flex;gap:4px}#dDoc .dpw input{flex:1;min-width:0}#dDoc .dpb{border:1px solid var(--ui-line);background:#fff;border-radius:7px;cursor:pointer;font-size:17px;padding:0 8px}
+#dpPop{position:fixed;z-index:9999;background:#fff;border:1px solid var(--ui-line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:10px 12px;display:flex;flex-direction:column;gap:6px;font-size:15px}
+#dpPop input{font:inherit;font-size:17px;padding:3px 6px;border:1px solid var(--ui-line);border-radius:6px}#dpPop .r{display:flex;gap:6px;justify-content:flex-end;margin-top:2px}#dpPop label{display:flex;flex-direction:column;gap:2px;color:var(--ui-mute)}`;
+  document.head.appendChild(st);
+})();
+const DP_M = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
+const DP_RANGE = new Set(['goDate']), DP_ONE = new Set(['date', 'refDate', 'evDate']);
+function dpFmt(a, b, be) { // a, b = 'YYYY-MM-DD'
+  const P = s => { const [y, m, d] = s.split('-').map(Number); return { d, m: DP_M[m - 1], y: (be ? 'พ.ศ. ' : '') + (y + 543) }; };
+  const x = P(a); if (!b || b === a) return `${x.d} ${x.m} ${x.y}`;
+  const y = P(b); if (x.y === y.y && x.m === y.m) return `${x.d} – ${y.d} ${y.m} ${y.y}`;
+  return x.y === y.y ? `${x.d} ${x.m} – ${y.d} ${y.m} ${y.y}` : `${x.d} ${x.m} ${x.y} – ${y.d} ${y.m} ${y.y}`;
+}
+function dpOpen(inp, range, btn) {
+  let p = $('#dpPop'); if (p) p.remove(); p = document.createElement('div'); p.id = 'dpPop';
+  const today = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10), be = /พ\.ศ\.\s*[0-9๐-๙]/.test(inp.value);
+  p.innerHTML = `<label>${range ? 'ตั้งแต่วันที่' : 'วันที่'}<input type="date" id="dpA" value="${today}"></label>${range ? `<label>ถึงวันที่ (ว่าง = วันเดียว)<input type="date" id="dpB"></label>` : ''}<label style="flex-direction:row;align-items:center;gap:5px;color:inherit"><input type="checkbox" id="dpBE"${be ? ' checked' : ''}> ใส่ “พ.ศ.”</label><div class="r"><button class="tb" type="button" id="dpNo">ยกเลิก</button><button class="tb primary" type="button" id="dpOk">ใส่วันที่</button></div>`;
+  document.body.appendChild(p); const r = btn.getBoundingClientRect();
+  p.style.left = Math.max(8, Math.min(r.right - p.offsetWidth, innerWidth - p.offsetWidth - 8)) + 'px'; p.style.top = Math.min(r.bottom + 6, innerHeight - p.offsetHeight - 8) + 'px';
+  const A = $('#dpA'), B = $('#dpB'); if (B) A.addEventListener('change', () => { if (B.value && B.value < A.value) B.value = ''; B.min = A.value; });
+  $('#dpNo').onclick = () => p.remove();
+  $('#dpOk').onclick = () => { if (!A.value) return; inp.value = dpFmt(A.value, B && B.value, $('#dpBE').checked); inp.dispatchEvent(new Event('input', { bubbles: true })); p.remove(); };
+  setTimeout(() => { try { A.showPicker && A.showPicker(); } catch (e) { } }, 50);
+}
+function dpAttach() {
+  document.querySelectorAll('#dDoc .dd-f input[type=text]').forEach(inp => {
+    const id = inp.id.replace(/^dd_/, ''), range = DP_RANGE.has(id); if (!range && !DP_ONE.has(id) || inp.parentElement.classList.contains('dpw')) return;
+    const w = document.createElement('div'); w.className = 'dpw'; inp.before(w); w.appendChild(inp);
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'dpb'; b.textContent = '📅'; b.title = range ? 'เลือกช่วงวันที่จากปฏิทิน' : 'เลือกวันที่จากปฏิทิน'; w.appendChild(b);
+    b.onclick = () => dpOpen(inp, range, b);
+  });
+}
+document.addEventListener('mousedown', e => { const p = $('#dpPop'); if (p && !p.contains(e.target) && !e.target.closest('.dpb')) p.remove(); });
