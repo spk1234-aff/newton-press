@@ -230,7 +230,7 @@
   <div class="row"><label for="sPnStyle" style="width:140px">ตัวเลข · เริ่มที่</label><select id="sPnStyle"><option value="arabic">1, 2, 3</option><option value="thai">๑, ๒, ๓</option><option value="roman">i, ii, iii</option><option value="Roman">I, II, III</option></select><input type="number" id="sPnStart" min="1" style="width:80px"></div>
   <div class="row" style="align-items:flex-start"><label style="width:140px">กำหนดเป็นช่วงหน้า</label><div style="flex:1"><div id="sPnRules"></div><button class="tb" id="sPnAdd">＋ เพิ่มช่วงหน้า</button></div></div>
   <div class="row"><label style="width:140px">ขอบกระดาษ (ซม.)</label><input type="number" step="0.01" min="0" id="sPgT" placeholder="บน" style="width:62px"><input type="number" step="0.01" min="0" id="sPgB" placeholder="ล่าง" style="width:62px"><input type="number" step="0.01" min="0" id="sPgL" placeholder="ซ้าย" style="width:62px"><input type="number" step="0.01" min="0" id="sPgR" placeholder="ขวา" style="width:62px"></div>
-  <div class="row"><label for="sPgFs" style="width:140px">ตัวอักษรเนื้อหา (pt)</label><input type="number" step="0.5" min="8" id="sPgFs" placeholder="ค่าเดิม" style="width:80px"></div>
+  <div class="row"><label for="sPgFs" style="width:140px">ตัวอักษรเนื้อหา (pt)</label><input type="number" step="0.5" min="8" id="sPgFs" placeholder="ค่าเดิม" style="width:80px"><label for="sPgLh" style="margin-left:10px">ระยะบรรทัด</label><input type="number" step="0.05" min="1" id="sPgLh" placeholder="1.7" style="width:70px"></div>
   <div class="row"><label for="sSize" style="width:140px">ขนาดตัวอักษร</label><select id="sSize"><option value="book">แบบตำรา/แบบฝึก</option><option value="exam">แบบข้อสอบ (ใหญ่ขึ้น)</option></select></div>
   <div class="row"><label style="width:140px">โทนสีเอกสาร</label><div id="sThemes" class="row" style="margin:0"></div></div>
   <div class="actions"><button class="tb primary" id="sOk">เสร็จ</button></div>
@@ -260,7 +260,7 @@
 <input type="file" id="logoIn" accept="image/*" hidden>
 
 <script>
-const NP_BUILD = '1795923543';
+const NP_BUILD = '1795924927';
 /* ตัวโหลดแอป: ฟอนต์/รูปเก็บเป็นไฟล์ใน fonts/ img/ แล้วแปลงกลับเป็น data URL ก่อนเริ่มแอป
    (ส่งออก PDF/Word และไฟล์ .npress ต้องใช้ฟอนต์/โลโก้แบบฝัง) จากนั้นโหลดสคริปต์ตามลำดับเดิม */
 (function () {

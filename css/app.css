@@ -101,7 +101,7 @@ body.nonav #nav{display:none}
 .sheet .logo{position:absolute;top:18px;left:50%;transform:translateX(-50%);height:34px}
 .sheet .hline{position:absolute;top:60px;left:68px;right:64px;border-top:1px dashed var(--sep)}
 
-#flow{position:relative;z-index:2;margin-left:var(--pgL,68px);width:var(--pgW,658px);padding-top:var(--pgT,98px);font-family:var(--dfont,'THS');font-size:var(--pgFs,13.13px);line-height:1.7;color:var(--ink)}
+#flow{position:relative;z-index:2;margin-left:var(--pgL,68px);width:var(--pgW,658px);padding-top:var(--pgT,98px);font-family:var(--dfont,'THS');font-size:var(--pgFs,13.13px);line-height:var(--pgLh,1.7);color:var(--ink)}
 body.exam #flow,.fo.exam #flow,#npPrint.exam #flow{font-size:15.7px}
 
 /* ---------- บล็อก ---------- */
