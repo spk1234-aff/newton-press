@@ -92,10 +92,11 @@ const dgDef = key => (FP && FP.tplSg && FP.tplSg[key] && FP.tplSg[key].dg) || (F
 /* ---------- ตัวเลือกผู้ลงนาม (ใช้ในหน้าต่างแม่แบบ) ---------- */
 function sgRowHTML(r) {
   const P = sgPeople(), o = (v, l, sel) => `<option value="${esc(v)}"${sel ? ' selected' : ''}>${esc(l)}</option>`;
-  return `<div class="sgr"><select class="sg-p" title="เลือกจากรายชื่อ">${o('', '— กรอกเอง —', !r.k)}${P.map(p => o(p.k, p.pos.replace(/<br\s*\/?>/gi, ' ') + (p.name ? ' · ' + p.name : ''), p.k === r.k)).join('')}</select>
+  const raw = r.ck === '_raw' && r.ckRaw;
+  return `<div class="sgr"${raw ? ` data-raw="${esc(r.ckRaw)}"` : ''}><select class="sg-p" title="เลือกจากรายชื่อ">${o('', '— กรอกเอง —', !r.k)}${P.map(p => o(p.k, p.pos.replace(/<br\s*\/?>/gi, ' ') + (p.name ? ' · ' + p.name : ''), p.k === r.k)).join('')}</select>
 <input type="text" class="sg-n" value="${esc(r.name)}" placeholder="ชื่อ–สกุล (ว่าง = จุดไข่ปลา)"><input type="text" class="sg-pos" value="${esc(r.pos)}" placeholder="ตำแหน่ง (ใช้ | ขึ้นบรรทัดใหม่)" title="ใช้เครื่องหมาย | เพื่อขึ้นบรรทัดใหม่">
 <div class="sgb"><button type="button" data-a="up" title="เลื่อนขึ้น">↑</button><button type="button" data-a="dn" title="เลื่อนลง">↓</button><button type="button" data-a="x" title="ลบ">✕</button></div>
-<div class="sg2"><input type="text" class="sg-t" value="${esc(r.t)}" placeholder="หัวข้อความเห็น (ว่างได้)"><select class="sg-ck">${SG_CK.map(([k, l]) => o(k, l, k === r.ck)).join('')}</select>
+<div class="sg2"><input type="text" class="sg-t" value="${esc(r.t)}" placeholder="หัวข้อความเห็น (ว่างได้)"><select class="sg-ck">${SG_CK.map(([k, l]) => o(k, l, k === r.ck)).join('')}${raw ? o('_raw', 'ตามเดิม: ' + sgPlain(r.ckRaw).slice(0, 30), true) : ''}</select>
 <label><input type="checkbox" class="sg-dt"${r.dt ? ' checked' : ''}> วันที่</label><select class="sg-act">${o('', 'ลงนามเอง', !r.act)}${['รักษาราชการแทน', 'ปฏิบัติราชการแทน'].map(a => o(a, a, a === r.act)).join('')}</select>
 <input type="text" class="sg-for" value="${esc(r.actFor || ('ผู้อำนวยการ' + SCHOOL))}" placeholder="แทนตำแหน่ง" style="${r.act ? '' : 'visibility:hidden'}"></div></div>`;
 }
@@ -123,7 +124,7 @@ function sgRead(box) {
   if (!box) return null;
   const rows = [...box.querySelectorAll('.sgr')].map(r => {
     const g = c => $(c, r).value.trim(), k = g('.sg-p'), p = sgPerson(k), name = g('.sg-n');
-    return { k: p && p.name === name ? k : '', name, pos: g('.sg-pos'), t: g('.sg-t'), ck: g('.sg-ck'), dt: $('.sg-dt', r).checked, act: g('.sg-act'), actFor: g('.sg-for') };
+    return { k: p && p.name === name ? k : '', name, pos: g('.sg-pos'), t: g('.sg-t'), ck: g('.sg-ck'), dt: $('.sg-dt', r).checked, act: g('.sg-act'), actFor: g('.sg-for'), ckRaw: r.dataset.raw || '' };
   });
   const lay = $('.sg-lay', box), dl = $('.sg-dl', box);
   return { rows, o: { lay: lay ? lay.value : '2', dl: dl ? +dl.value : 0 }, save: $('.sg-save', box).checked, key: box.dataset.key };
@@ -140,13 +141,15 @@ function sgRemember(sg, dg) {
 }
 
 /* ---------- สร้างบล็อกผู้ลงนาม ---------- */
+const sgCkH = r => r.ck === '_raw' ? (r.ckRaw || '') : (SG_CKH[r.ck] || '');
+const sgPlain = h => { const d = document.createElement('div'); d.innerHTML = String(h || '').replace(/<br\s*\/?>/gi, ' '); return d.textContent.replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim(); };
 const SG_DOTN = '(..............................................)';
 const sgName = r => r.name ? `(${esc(r.name)})` : SG_DOTN;
 const sgPos = (r, lead = '') => (r.pos ? lead + sgTxt(r.pos) : lead + '..............................') + (r.act ? `<br>${esc(r.act)}${esc(r.actFor || '')}` : '');
 function sgCmtBlocks(sg) {
   const out = []; for (let i = 0; i < sg.rows.length; i += 6) {
     const L = sg.rows.slice(i, i + 6);
-    out.push(newBlock('memocmt', Object.assign({ n: L.length, dl: sg.o.dl, one: sg.o.lay === '1' }, ...L.map((r, j) => ({ ['t' + j]: esc(r.t), ['ck' + j]: SG_CKH[r.ck] || '', ['name' + j]: sgName(r), ['pos' + j]: sgPos(r), ['dt' + j]: r.dt ? '...... / ...... / ......' : '' })))));
+    out.push(newBlock('memocmt', Object.assign({ n: L.length, dl: sg.o.dl, one: sg.o.lay === '1' }, ...L.map((r, j) => ({ ['t' + j]: esc(r.t), ['ck' + j]: sgCkH(r), ['name' + j]: sgName(r), ['pos' + j]: sgPos(r), ['dt' + j]: r.dt ? '...... / ...... / ......' : '' })))));
   }
   return out;
 }
@@ -155,7 +158,7 @@ function sgSignBlocks(sg, date) {
 }
 function sgLeaveTable(sg) {
   const D = n => '.'.repeat(n), cols = sg.o.lay === '1' ? 1 : 2;
-  const cell = r => (r.t ? `<b>${esc(r.t)}</b>${r.ck ? ' ' + SG_CKH[r.ck].replace(/<br>/g, ' ') : ''}<br>` : r.ck ? SG_CKH[r.ck] + '<br>' : '') + (r.t && !r.ck ? (D(70) + '<br>').repeat(sg.o.dl) : '')
+  const cell = r => (r.t ? `<b>${esc(r.t)}</b>${r.ck ? ' ' + sgCkH(r).replace(/<br>/g, ' ') : ''}<br>` : r.ck ? sgCkH(r) + '<br>' : '') + (r.t && !r.ck ? (D(70) + '<br>').repeat(sg.o.dl) : '')
     + `(ลงชื่อ)${D(46)}<br>( ${r.name ? esc(r.name) : D(44)} )<br>${sgPos(r, 'ตำแหน่ง ')}` + (r.dt ? `<br>วันที่${D(10)}เดือน${D(20)}พ.ศ.${D(10)}` : '');
   const rows = [], ca = {}; for (let i = 0; i < sg.rows.length; i += cols) { const R = sg.rows.slice(i, i + cols).map(cell); while (R.length < cols) R.push(''); R.forEach((_, c) => { ca[`${rows.length},${c}`] = ['c', 't']; }); rows.push(R); }
   return rows.length ? { id: uid(), t: 'table', full: true, rs: {}, nob: true, tfs: 0.92, pad: 's', cw: cols === 1 ? '100' : '50,50', ca, rows } : null;
@@ -379,3 +382,92 @@ function dpAttach() {
   });
 }
 document.addEventListener('mousedown', e => { const p = $('#dpPop'); if (p && !p.contains(e.target) && !e.target.closest('.dpb')) p.remove(); });
+
+/* ---------- แก้ผู้ลงนามในเอกสารที่สร้างแล้ว (ปุ่มในแผงด้านขวา) ---------- */
+const sgUnDots = t => /^[.\s…()]*$/.test(t) ? '' : t;
+function sgUnName(h) { return sgUnDots(sgPlain(h).replace(/^\(\s*/, '').replace(/\s*\)$/, '').trim()); }
+function sgUnPos(h) {
+  const L = String(h || '').split(/<br\s*\/?>/i).map(sgPlain).filter(Boolean); let act = '', actFor = '';
+  const k = L.findIndex(x => /^(รักษาราชการแทน|ปฏิบัติราชการแทน)/.test(x)); if (k >= 0) { const m = /^(รักษาราชการแทน|ปฏิบัติราชการแทน)\s*(.*)$/.exec(L[k]); act = m[1]; actFor = m[2]; L.splice(k, 1); }
+  const pos = sgUnDots(L.join(' | ').replace(/^ตำแหน่ง\s*/, '').trim()); return { pos, act, actFor };
+}
+function sgUnCk(h) {
+  const t = sgPlain(h); if (!t) return { ck: '' };
+  const k = Object.keys(SG_CKH).find(x => sgPlain(SG_CKH[x]) === t); return k ? { ck: k } : { ck: '_raw', ckRaw: h };
+}
+const sgIsLeaveTbl = b => b && b.t === 'table' && b.nob && Array.isArray(b.rows) && b.rows.some(r => r.some(c => /\(ลงชื่อ\)/.test(c || ''))) && !b.rows.some(r => r.some(c => /ขอแสดงความนับถือ/.test(c || '')));
+const sgIsLpCmt = b => b && b.t === 'lpsign' && b.cap !== undefined;
+function sgGroup(id) {
+  const B = doc.blocks, i = B.findIndex(b => b.id === id), b = B[i]; if (i < 0) return null;
+  const span = (ok, gapOk) => { let a = i, z = i; while (a > 0 && (ok(B[a - 1]) || (gapOk && gapOk(B[a - 1]) && a > 1 && ok(B[a - 2])))) a--; while (z < B.length - 1 && (ok(B[z + 1]) || (gapOk && gapOk(B[z + 1])))) z++; while (z > i && !ok(B[z])) z--; return [a, z]; };
+  if (b.t === 'memocmt') {
+    const [a, z] = span(x => x.t === 'memocmt'), rows = [];
+    B.slice(a, z + 1).forEach(x => { for (let j = 0; j < Math.max(1, Math.min(6, +x.n || 2)); j++) { const p = sgUnPos(x['pos' + j]); rows.push(Object.assign({ k: '', name: sgUnName(x['name' + j]), t: sgPlain(x['t' + j]), dt: !!sgPlain(x['dt' + j]) }, p, sgUnCk(x['ck' + j]))); } });
+    const subj = (B.find(x => x.t === 'memohead') || {}).subj || '', mk = Object.keys(MEMO_KINDS).find(k => sgPlain(subj).indexOf(MEMO_KINDS[k][1]) === 0);
+    return { a, z, mode: 'cmt', key: mk ? 'memo-' + mk : (B.some(x => x.t === 'pjcover') ? 'pcover' : 'memo-req'), st: { rows, o: { lay: b.one ? '1' : '2', dl: b.dl ?? 2 } } };
+  }
+  if (b.t === 'signln' || (b.t === 'pjtext' && !b.html)) {
+    if (b.t !== 'signln') return null; const [a, z] = span(x => x.t === 'signln', x => x.t === 'pjtext' && !x.html); let zz = z; if (B[zz + 1] && B[zz + 1].t === 'pjtext' && !B[zz + 1].html) zz++;
+    const S = B.slice(a, z + 1).filter(x => x.t === 'signln');
+    return { a, z: zz, mode: 'sign', key: 'syl', date: (S.find(x => sgPlain(x.date)) || {}).date || '', st: { rows: S.map(x => Object.assign({ k: '', name: sgUnName(x.name), t: '', ck: '', dt: !!sgPlain(x.date) }, sgUnPos(x.role))), o: {} } };
+  }
+  if (sgIsLpCmt(b)) {
+    const [a, z] = span(sgIsLpCmt), S = B.slice(a, z + 1);
+    const dl = Math.max(0, ...S.map(x => (String(x.cap).split(/<br\s*\/?>/i).slice(1).filter(l => /^\s*\.{5,}\s*$/.test(sgPlain(l)))).length));
+    return { a, z, mode: 'lp', key: 'lp', st: { rows: S.map(x => Object.assign({ k: '', name: sgUnName(x.name), t: sgPlain((/<b>([\s\S]*?)<\/b>/.exec(x.cap) || [])[1] || ''), ck: '', dt: !!sgPlain(x.date) }, sgUnPos(x.pos))), o: { dl } } };
+  }
+  if (sgIsLeaveTbl(b)) {
+    const rows = []; let dl = 0;
+    b.rows.forEach(R => R.forEach(c => {
+      if (!/\(ลงชื่อ\)/.test(c || '')) return; const L = String(c).split(/<br\s*\/?>/i), si = L.findIndex(l => /\(ลงชื่อ\)/.test(l));
+      const head = L.slice(0, si), t = sgPlain((/<b>([\s\S]*?)<\/b>/.exec(head.join('<br>')) || [])[1] || '');
+      dl = Math.max(dl, head.filter(l => /^\s*\.{5,}\s*$/.test(sgPlain(l))).length);
+      const ckh = head.map(l => l.replace(/<b>[\s\S]*?<\/b>/, '')).filter(l => /☐/.test(l)).join('<br>').trim();
+      const tail = L.slice(si + 1), dt = tail.some(l => /^วันที่/.test(sgPlain(l))), posL = tail.slice(1).filter(l => !/^วันที่/.test(sgPlain(l)));
+      rows.push(Object.assign({ k: '', name: sgUnName(tail[0] || ''), t, dt }, sgUnPos(posL.join('<br>')), sgUnCk(ckh)));
+    }));
+    return { a: i, z: i, mode: 'leave', key: 'leave', st: { rows, o: { lay: (b.rows[0] || []).length === 1 ? '1' : '2', dl } } };
+  }
+  return null;
+}
+function sgLink(rows) { const P = sgPeople(); rows.forEach(r => { const p = r.name && P.find(x => x.name === r.name); if (p) r.k = p.k; }); return rows; }
+function sgEditOpen(id) {
+  const G = sgGroup(id); if (!G) { toast('เลือกช่องผู้ลงนามก่อน'); return; } sgLink(G.st.rows);
+  let d = $('#dSgE'); if (d) d.remove(); d = document.createElement('div'); d.id = 'dSgE'; d.className = 'dlg-back';
+  d.innerHTML = `<div class="dlg" style="width:820px;max-height:92vh;overflow:auto"><h3>แก้ผู้ลงนาม</h3><p class="hint" style="margin:-4px 0 8px">แก้ เพิ่ม ลบ เรียงลำดับ แล้วกด “ใช้กับเอกสาร” · ช่องผู้ลงนามเดิมจะถูกแทนที่</p><div id="sgpE"></div><div class="actions"><button class="tb" id="sgEP" style="margin-right:auto">⚙︎ รายชื่อผู้ลงนาม</button><button class="tb" id="sgEN">ยกเลิก</button><button class="tb primary" id="sgEY">ใช้กับเอกสาร</button></div></div>`;
+  document.body.appendChild(d); const box = $('#sgpE'); sgMount(box, G.mode, G.key, G.st);
+  $('#sgEN').onclick = () => closeDlg('#dSgE'); $('#sgEP').onclick = () => { closeDlg('#dSgE'); openFormProfile(); };
+  $('#sgEY').onclick = () => {
+    const sg = sgRead(box), B = doc.blocks, H = sgGroup(id) || G; // ตำแหน่งปัจจุบัน
+    let nb = G.mode === 'cmt' ? sgCmtBlocks(sg) : G.mode === 'sign' ? sgSignBlocks(sg, G.date) : G.mode === 'lp' ? sgLpBlocks(sg) : [sgLeaveTable(sg)].filter(Boolean);
+    if (G.mode === 'leave' && nb[0]) { const o = B[H.a]; ['tfs', 'pad', 'id'].forEach(k => { if (o[k] !== undefined) nb[0][k] = o[k]; }); }
+    if (doc.settings.pnStyle === 'thai') dgApply(nb, null, 'thai');
+    B.splice(H.a, H.z - H.a + 1, ...nb); sgRemember(sg.save ? sg : null);
+    closeDlg('#dSgE'); renderAll(); changed(true); if (nb[0] && typeof selectBlock === 'function') selectBlock(nb[0].id); toast(sg.rows.length ? `ใช้ผู้ลงนาม ${sg.rows.length} ท่านแล้ว` : 'ลบช่องผู้ลงนามแล้ว');
+  };
+  openDlg('#dSgE');
+}
+(function () {
+  const _ei = extInspector;
+  extInspector = function (b) {
+    let h = _ei(b);
+    if (b && (b.t === 'memocmt' || b.t === 'signln' || sgIsLpCmt(b) || sgIsLeaveTbl(b))) h += `<div class="ir"><button class="tb primary" style="width:100%" onclick="sgEditOpen('${b.id}')">✎ แก้ผู้ลงนาม…</button></div>`;
+    return h;
+  };
+})();
+(function () { // ตารางลงนามในใบลา: แผงตารางแยกแท็บ จึงวางปุ่มไว้บนสุดของแผง
+  const _ri = refreshInspector;
+  refreshInspector = function () {
+    const r = _ri.apply(this, arguments);
+    try { const b = curId && byId(curId), P = $('#insp'); if (P && sgIsLeaveTbl(b) && !P.querySelector('[onclick^="sgEditOpen"]')) { const d = document.createElement('div'); d.className = 'ir'; d.innerHTML = `<button class="tb primary" style="width:100%" onclick="sgEditOpen('${b.id}')">✎ แก้ผู้ลงนาม…</button>`; const h = P.querySelector('h4'); h ? h.after(d) : P.prepend(d); } } catch (e) { }
+    return r;
+  };
+})();
+(function () { // ปุ่ม ✎ ในแถบปุ่มข้างบล็อกผู้ลงนาม (หาง่ายกว่าแผงขวา)
+  const _tb = toolButtons;
+  toolButtons = function (b) {
+    const h = _tb.apply(this, arguments);
+    return b && (b.t === 'memocmt' || b.t === 'signln' || sgIsLpCmt(b) || sgIsLeaveTbl(b)) ? h.replace('<button data-act="del"', `<button data-act="sgedit" data-sgid="${b.id}" title="แก้ผู้ลงนาม">✎</button><button data-act="del"`) : h;
+  };
+  document.addEventListener('click', e => { const t = e.target.closest && e.target.closest('button[data-act="sgedit"]'); if (!t) return; e.preventDefault(); e.stopPropagation(); sgEditOpen(t.dataset.sgid); }, true);
+})();
