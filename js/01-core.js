@@ -495,6 +495,7 @@ function pageGeom(s) {
   set('--pgT', TOP + 'px', '98px'); set('--pgL', L + 'px', '68px'); set('--pgW', (794 - L - R) + 'px', '658px'); set('--pgRoom', (PAGE_H - TOP - BOT) + 'px', '949px');
   if (ok(g.fs)) r.setProperty('--pgFs', (+g.fs / 0.75).toFixed(2) + 'px'); else r.removeProperty('--pgFs');
   if (ok(g.lh)) r.setProperty('--pgLh', String(+g.lh)); else r.removeProperty('--pgLh');
+  document.body.classList.toggle('pg-custom', !!s.page);
 }
 function applySettings() {
   const s = doc.settings, th = themeOf(s);

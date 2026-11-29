@@ -126,6 +126,7 @@ body.exam #flow,.fo.exam #flow,#npPrint.exam #flow{font-size:15.7px}
 .mx{display:inline-block;cursor:pointer;border-radius:3px;padding:0 1px;text-indent:0}
 .mx:hover{background:#fff0e3}
 .mx .katex{font-size:1.05em}
+.pg-custom .mx:has(.mfrac){padding:.32em 1px .22em}
 .mx.disp{display:block;text-align:center;margin:3px 0}
 .mx.err{color:#c0392b;font-family:monospace;font-size:12px}
 
