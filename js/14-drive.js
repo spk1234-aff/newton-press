@@ -94,7 +94,10 @@ function pagesNow() { const s = $('#sheets'); return (s && s.childElementCount) 
 async function clSave(opts = {}) {
   if (!CLD.user) { openCloud('save'); return false; }
   const c = doc.cloud || {}; if (!c.new && (!c.id || opts.asNew)) { openCloud('save'); return false; }
-  if (CLD.busy) return false; CLD.busy = true; clStatus('กำลังบันทึก…'); const seq0 = CLD.seq || 0;
+  if (CLD.busy) { // กำลังบันทึกรอบก่อนอยู่ → นัดบันทึกซ้ำ (เดิมข้ามไปเฉย ๆ งานที่แก้ระหว่างนั้นค้างไม่ขึ้น Drive จนกว่าจะแก้อีกครั้ง)
+    clearTimeout(CLD.retry); CLD.retry = setTimeout(() => { if (isDirty()) clSave({ silent: true }); }, 4000); return false;
+  }
+  CLD.busy = true; clStatus('กำลังบันทึก…'); const seq0 = CLD.seq || 0;
   try {
     if (c.id && !opts.force) {
       const m = await clMeta(c.id); const a = m.appProperties || {};
@@ -247,8 +250,9 @@ function openCloud(mode = 'open') {
   if (CLD.user && tokOk() && CLD.loaded) clRefresh();
   if (!CLD.ready) fbLoad().then(clRender).catch(e => { $('#clMain').innerHTML = `<p class="hint">เชื่อมต่อคลังงานไม่ได้ (${esc(e.message || e)}) ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่</p>` + localBox(); bindLocal(); });
 }
-function localBox() { return `<div class="cl-local"><b>ไฟล์ในเครื่อง</b><button class="tb" id="clFOpen">เปิดไฟล์จากเครื่อง</button><button class="tb" id="clFSave">บันทึกเป็นไฟล์ .json</button></div>`; }
-function bindLocal() { const a = $('#clFOpen'), b = $('#clFSave'); if (a) a.onclick = () => { closeDlg('#dCloud'); $('#fileOpen').click(); }; if (b) b.onclick = async () => { closeDlg('#dCloud'); const name = await askName(); if (!name) return; doc.settings.name = name; changed(true); const data = Object.assign({}, doc); delete data.cloud; saveFile(fname('json'), JSON.stringify(data)); }; }
+function localBox() { return `<div class="cl-local"><b>ไฟล์ในเครื่อง</b><button class="tb" id="clFOpen">เปิดไฟล์จากเครื่อง</button><button class="tb" id="clFSave">บันทึกเป็นไฟล์ .npress</button></div>`; }
+// บันทึกเป็นไฟล์ในเครื่อง: ใช้นามสกุล .npress เสมอ (เดิมได้ .json) และไม่เก็บรหัสผูกไฟล์/สถานะ Drive ลงไฟล์
+function bindLocal() { const a = $('#clFOpen'), b = $('#clFSave'); if (a) a.onclick = () => { closeDlg('#dCloud'); $('#fileOpen').click(); }; if (b) b.onclick = async () => { closeDlg('#dCloud'); if (typeof saveLocal === 'function' && window.showSaveFilePicker) return saveLocal(true); const name = await askName(); if (!name) return; doc.settings.name = name; changed(true); const data = Object.assign({}, doc); delete data.cloud; delete data.lfid; saveFile(fname('npress'), JSON.stringify(data)); }; }
 function clRender() {
   const d = $('#dCloud'); if (!d || !d.classList.contains('open')) return;
   const acc = $('#clAcc'), main = $('#clMain');

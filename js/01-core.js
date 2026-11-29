@@ -362,9 +362,15 @@ function paginate() {
     const target = Math.floor((ROOM - 2) / wb.share) - 6;
     w.style.height = Math.max(20 * 3.7795, target - content) + 'px';
   });
+  // ย่อหน้าว่าง / ขึ้นหน้าใหม่ ที่อยู่ก่อนส่วนที่ต้องขึ้นหน้าใหม่ (ขึ้นหน้าใหม่ หัวบท ปก): ไม่ดันลงหน้าถัดไป
+  // (เดิมบรรทัดว่างที่ล้นท้ายหน้าถูกดันไปหน้าถัดไป แล้วส่วนถัดไปขึ้นอีกหน้า → เกิดหน้าว่างทั้งหน้า) ส่วนนี้ไม่แสดงตอนส่งออกอยู่แล้ว
+  const blankEl = el => { const t = el.dataset.t; if (t === 'pagebreak') return true; if (t !== 'para') return false; const b = byId(el.dataset.id); if (!b || b.npg || b.sp) return false; const ed = el.querySelector('[contenteditable]'); if (!ed || ed.contains(document.activeElement)) return false; return !ed.textContent.replace(/[\s​ ]/g, '') && !ed.querySelector('img,svg,canvas,table,hr,input,.mx,.ic'); };
+  const KEEP = new Set();
+  for (let i = U.length - 1, nf = false; i >= 0; i--) { const u = U[i], bl = !u.long && !u.forced && u.els.every(blankEl); if (bl && nf) KEEP.add(u); if (!bl) nf = !!u.forced; }
   let prev = null;
   for (const u of U) {
     if (u.long) { solLongPlace(u, prev, P, ROOM); prev = u; continue; }
+    if (KEEP.has(u)) { prev = u; continue; }
     const first = u.els[0], last = u.els[u.els.length - 1];
     let t = first.offsetTop, bt = last.offsetTop + last.offsetHeight;
     let p = Math.floor(t / P);
@@ -977,7 +983,7 @@ $('#fileOpen').onchange = e => {
   const f = e.target.files[0]; if (!f) return;
   const rd = new FileReader();
   rd.onload = () => setTimeout(() => {
-    try { const d = JSON.parse(rd.result); if (!d.blocks) throw 0; delete d.cloud; delete d.lfid; d.lfl = 1; doc = d; doc.settings = Object.assign(sampleDoc().settings, d.settings || {}); renderAll(); hist.stack = []; hist.pos = -1; snapshot(); autosave(); toast('เปิด ' + f.name + ' แล้ว'); }
+    try { const d = JSON.parse(rd.result); if (!d.blocks) throw 0; delete d.cloud; delete d.lfid; d.lfl = 1; doc = d; doc.settings = Object.assign(sampleDoc().settings, d.settings || {}); curId = null; renderAll(); hist.stack = []; hist.pos = -1; snapshot(); autosave(); if (typeof refreshInspector === 'function') refreshInspector(); $('#scroller').scrollTop = 0; toast('เปิด ' + f.name + ' แล้ว'); }
     catch (err) { toast('เปิดไฟล์นี้ไม่ได้ ต้องเป็นไฟล์ .npress หรือ .json ที่บันทึกจากโปรแกรมนี้'); }
     busy(false);
   }, 60);
