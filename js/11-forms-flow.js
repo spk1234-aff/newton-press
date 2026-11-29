@@ -386,6 +386,7 @@ function offIn(n, root) { let y = 0; while (n && n !== root) { y += n.offsetTop;
 function tblHdrN(b, tbl) {
   if (b.norep) return 0; const plain = !(b.rs || b.full || b.cw || b.al || b.mg); if (plain) return 1;
   const rs = b.rs || { 0: 'L' }; let n = 0; while (n < tbl.rows.length - 1 && ['H', 'L'].includes(rs[n])) n++;
+  if (b.tst && b.tst.k) n = Math.max(n, +(b.tst.hr ?? 1) || 0); // ตารางแบบสไตล์สำเร็จรูป: แถวหัวตามที่ตั้งไว้ในสไตล์ (เดิมไม่นับ → หัวตารางไม่ขึ้นซ้ำ)
   // แถวหัวที่ถูกรวมลงมา (rowspan) ต้องนับรวมด้วย
   for (let k = 0; k < n; k++) $$('td', tbl.rows[k]).forEach(td => { n = Math.max(n, k + (td.rowSpan || 1)); });
   return Math.min(n, tbl.rows.length - 1);
@@ -398,7 +399,8 @@ function tblSplit(el) {
   for (let k = hn; k < tbl.rows.length; k++) {
     const tr = tbl.rows[k]; if (tr.classList.contains('pgsp') || tr.classList.contains('rephd')) continue;
     const top = offIn(tr, flow), bot = top + tr.offsetHeight; const p = Math.floor(top / P), re = p * P + PAGE_H - BOT;
-    if (bot <= re + 1 || tr.offsetHeight > ROOM) { first = false; continue; }
+    if (bot <= re + 1) { first = false; continue; }
+    if (tr.offsetHeight > ROOM) { if (typeof npFlowEl === 'function') npFlowEl(tr, true); first = false; continue; } // แถวสูงเกินหนึ่งหน้า: ข้อความในช่องไหลต่อหน้าถัดไป
     const tgt = (p + 1) * P + TOP;
     if (first) { // แถวข้อมูลแรกยังไม่พอ → ย้ายทั้งตารางไปหน้าใหม่
       const t0 = offIn(el, flow); el.style.marginTop = ((parseFloat(el.style.marginTop) || 0) + Math.max(0, tgt - offIn(tbl, flow))) + 'px'; if (offIn(el, flow) === t0) return; first = false; k = hn - 1; continue;

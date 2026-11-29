@@ -401,6 +401,7 @@ function paginate() {
     if (target !== null) first.style.marginTop = Math.max(0, target - t) + 'px';
     if (typeof tblSplit === 'function') u.els.forEach(el => { if (el.dataset.t === 'table') tblSplit(el); });
     if (typeof tocSplit === 'function') u.els.forEach(el => { if (el.dataset.t === 'toc') tocSplit(el); });
+    if (typeof npFlowEl === 'function') u.els.forEach(el => { if (el.dataset.t !== 'table' && el.dataset.t !== 'toc') npFlowEl(el); }); // ข้อความที่ยาวเกินหน้า: ไหลต่อหน้าถัดไป (ดู 23-extras.js)
     prev = u;
   }
   // กรอบทดแบบเต็มหน้าของข้อสุดท้าย
@@ -983,7 +984,7 @@ $('#fileOpen').onchange = e => {
   const f = e.target.files[0]; if (!f) return;
   const rd = new FileReader();
   rd.onload = () => setTimeout(() => {
-    try { const d = JSON.parse(rd.result); if (!d.blocks) throw 0; delete d.cloud; delete d.lfid; d.lfl = 1; doc = d; doc.settings = Object.assign(sampleDoc().settings, d.settings || {}); curId = null; renderAll(); hist.stack = []; hist.pos = -1; snapshot(); autosave(); if (typeof refreshInspector === 'function') refreshInspector(); $('#scroller').scrollTop = 0; toast('เปิด ' + f.name + ' แล้ว'); }
+    try { const d = JSON.parse(rd.result); if (!d.blocks) throw 0; if (d.cloud && d.cloud.id) d.cloud = { id: d.cloud.id, folder: d.cloud.folder || '' }; else delete d.cloud; delete d.lfid; /* ไฟล์ที่ผูก Drive ไว้ยังผูกอยู่เหมือนบน Mac (ตรวจฉบับก่อนบันทึกทับ: 23-extras.js) */ d.lfl = 1; doc = d; doc.settings = Object.assign(sampleDoc().settings, d.settings || {}); curId = null; renderAll(); hist.stack = []; hist.pos = -1; snapshot(); autosave(); if (typeof refreshInspector === 'function') refreshInspector(); $('#scroller').scrollTop = 0; toast('เปิด ' + f.name + ' แล้ว'); }
     catch (err) { toast('เปิดไฟล์นี้ไม่ได้ ต้องเป็นไฟล์ .npress หรือ .json ที่บันทึกจากโปรแกรมนี้'); }
     busy(false);
   }, 60);

@@ -341,7 +341,7 @@ function clStatus(t, warn) {
   const bFile = document.createElement('button'); bFile.className = 'tb'; bFile.id = 'bFile'; bFile.textContent = 'เปิดไฟล์'; bFile.title = 'เปิดไฟล์จากเครื่อง (ไฟล์ที่ไม่ได้อยู่ในคลังงาน)'; bFile.onclick = () => $('#fileOpen').click(); bOpen.after(bFile);
   const nb = $('#bNew'); if (nb) { const o = nb.onclick; nb.onclick = async () => { if (isDirty() && CLD.user) await clSave({ silent: true }); return o(); }; }
   // ไฟล์ที่เปิดจากเครื่องไม่ผูกกับคลังงาน
-  const fo = $('#fileOpen'); if (fo) fo.addEventListener('change', () => setTimeout(() => { clStatus(); if (CLD.user) toast('เปิดไฟล์จากเครื่องแล้ว · กด “บันทึก” เพื่อเก็บเข้าคลังงานใน Google Drive', 4000); }, 300));
+  const fo = $('#fileOpen'); if (fo) fo.addEventListener('change', () => setTimeout(() => { clStatus(); if (CLD.user && !(doc.cloud && doc.cloud.id)) toast('เปิดไฟล์จากเครื่องแล้ว · กด “บันทึก” เพื่อเก็บเข้าคลังงานใน Google Drive', 4000); }, 300));
   let signedBefore = false; try { signedBefore = !!localStorage.getItem('np-cloud'); } catch (e) { }
   // โหลดระบบล็อกอินไว้ก่อน เพื่อให้กดปุ่มแล้วหน้าต่าง Google ขึ้นได้ทันที (Safari/iPad)
   fbLoad().then(() => { if (CLD.user && !tokOk()) clStatus('แตะเพื่อเชื่อม Drive', true); else clStatus(); }).catch(() => { if (signedBefore) clStatus('ออฟไลน์', true); });
