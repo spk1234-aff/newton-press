@@ -3,7 +3,7 @@
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const uid = () => 'b' + Math.random().toString(36).slice(2, 9);
-const PAGE_H = 1123, PAGE_G = 24, TOP = 98, BOT = 76;
+const PAGE_H = 1123, PAGE_G = 24; let TOP = 98, BOT = 76; /* TOP/BOT ปรับได้รายไฟล์ด้วย settings.page */
 
 const THEMES = {
   brown: { name: 'น้ำตาล–ทอง', dark: '#401a01', brown: '#713408', gold: '#b8860b', orange: '#d9682b', sep: '#d8c8bf', bar: '#fce8de', chapA: '#401a01', chapB: '#713408' },
@@ -486,16 +486,27 @@ function themeOf(s) {
   if (s.theme === 'custom' && s.custom) { const c = s.custom; return { name: 'กำหนดเอง', dark: c.dark, brown: c.brown, gold: c.gold, orange: c.brown, sep: mixHex(c.brown, '#ffffff', .72), bar: mixHex(c.brown, '#ffffff', .86), chapA: c.dark, chapB: c.brown }; }
   return THEMES[s.theme] || THEMES.brown;
 }
+/* ขอบกระดาษ (ซม.) และขนาดตัวอักษรเนื้อหา (pt) รายไฟล์: settings.page = {t,b,l,r,fs} ไม่กำหนด = ค่าเดิมของแอป */
+function pageGeom(s) {
+  const g = s.page || {}, r = document.documentElement.style, cm = v => Math.round(v * 96 / 2.54), ok = v => v !== undefined && v !== '' && +v > 0;
+  TOP = ok(g.t) ? cm(+g.t) : 98; BOT = ok(g.b) ? cm(+g.b) : 76;
+  const L = ok(g.l) ? cm(+g.l) : 68, R = ok(g.r) ? cm(+g.r) : 68;
+  const set = (k, v, d) => v === d ? r.removeProperty(k) : r.setProperty(k, v);
+  set('--pgT', TOP + 'px', '98px'); set('--pgL', L + 'px', '68px'); set('--pgW', (794 - L - R) + 'px', '658px'); set('--pgRoom', (PAGE_H - TOP - BOT) + 'px', '949px');
+  if (ok(g.fs)) r.setProperty('--pgFs', (+g.fs / 0.75).toFixed(2) + 'px'); else r.removeProperty('--pgFs');
+}
 function applySettings() {
   const s = doc.settings, th = themeOf(s);
   const r = document.documentElement.style;
   ['dark', 'brown', 'gold', 'orange', 'sep', 'bar', 'chapA', 'chapB'].forEach(k => r.setProperty('--' + k, th[k]));
   document.body.classList.toggle('exam', s.size === 'exam');
+  pageGeom(s);
   $('#sheets').dataset.sig = '';
   schedulePaginate();
 }
 function openSettings() {
   const s = doc.settings;
+  { const p = s.page || {}; [['sPgT', 't'], ['sPgB', 'b'], ['sPgL', 'l'], ['sPgR', 'r'], ['sPgFs', 'fs']].forEach(([id, k]) => $('#' + id).value = p[k] ?? ''); }
   $('#sHl').value = s.hl; $('#sHr').value = s.hr; $('#sAu').value = s.au; $('#sSize').value = s.size; $('#sFt').value = s.ft ?? 'Earth & Newton Education';
   $('#sLogoImg').src = headLogo(s); $('#sCLogoImg').src = coverLogo(null); $('#sNoLogo').checked = !!s.nologo;
   pnFill();
@@ -522,6 +533,7 @@ $('#sLogoReset').onclick = () => { delete doc.settings.logo; $('#sLogoImg').src 
 $('#sNoLogo').onchange = e => { doc.settings.nologo = e.target.checked || undefined; applySettings(); changed(true); };
 ['sHl', 'sHr', 'sAu', 'sFt'].forEach(id => $('#' + id).addEventListener('input', e => { const k = { sHl: 'hl', sHr: 'hr', sAu: 'au', sFt: 'ft' }[id]; doc.settings[k] = e.target.value; applySettings(); changed(); }));
 $('#sSize').addEventListener('change', e => { doc.settings.size = e.target.value; applySettings(); changed(); });
+[['sPgT', 't'], ['sPgB', 'b'], ['sPgL', 'l'], ['sPgR', 'r'], ['sPgFs', 'fs']].forEach(([id, k]) => $('#' + id).addEventListener('change', e => { const p = doc.settings.page = doc.settings.page || {}; const v = parseFloat(e.target.value); if (v > 0) p[k] = v; else delete p[k]; if (!Object.keys(p).length) delete doc.settings.page; applySettings(); renderAll(); changed(true); }));
 $('#sOk').onclick = () => closeDlg('#dSet');
 /* ---------- เลขหน้าและเส้นหัวกระดาษ ---------- */
 function pnFill() {

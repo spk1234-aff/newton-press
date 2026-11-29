@@ -2,6 +2,10 @@
 /* layout: แถบเครื่องมือด้านบน · หน้ากระดาษ A4 ตรงกลาง · แผงตั้งค่าเป็นหน้าต่างลอย */
 @font-face{font-family:'THS';src:url(../fonts/THSarabunNew-Regular.ttf) format('truetype');font-weight:400}
 @font-face{font-family:'THS';src:url(../fonts/THSarabunNew-Bold.ttf) format('truetype');font-weight:700}
+@font-face{font-family:'PSK';src:url(../fonts/THSarabunPSK-Regular.ttf) format('truetype');font-weight:400}
+@font-face{font-family:'PSK';src:url(../fonts/THSarabunPSK-Bold.ttf) format('truetype');font-weight:700}
+@font-face{font-family:'PSK';src:url(../fonts/THSarabunPSK-Italic.ttf) format('truetype');font-weight:400;font-style:italic}
+@font-face{font-family:'PSK';src:url(../fonts/THSarabunPSK-BoldItalic.ttf) format('truetype');font-weight:700;font-style:italic}
 :root{
   color-scheme: light;
   --ui-bg:#eceae6; --ui-panel:#fbfaf8; --ui-ink:#2a2622; --ui-mute:#7b746c; --ui-line:#d9d4cc; --ui-accent:#713408;
@@ -97,7 +101,7 @@ body.nonav #nav{display:none}
 .sheet .logo{position:absolute;top:18px;left:50%;transform:translateX(-50%);height:34px}
 .sheet .hline{position:absolute;top:60px;left:68px;right:64px;border-top:1px dashed var(--sep)}
 
-#flow{position:relative;z-index:2;margin-left:68px;width:658px;padding-top:98px;font-family:var(--dfont,'THS');font-size:13.13px;line-height:1.7;color:var(--ink)}
+#flow{position:relative;z-index:2;margin-left:var(--pgL,68px);width:var(--pgW,658px);padding-top:var(--pgT,98px);font-family:var(--dfont,'THS');font-size:var(--pgFs,13.13px);line-height:1.7;color:var(--ink)}
 body.exam #flow,.fo.exam #flow,#npPrint.exam #flow{font-size:15.7px}
 
 /* ---------- บล็อก ---------- */
@@ -215,8 +219,8 @@ body.exam #flow,.fo.exam #flow,#npPrint.exam #flow{font-size:15.7px}
 .b-box .bt:empty{display:none}
 .blk.sel .b-box .bt:empty,.blk:hover .b-box .bt:empty{display:block}
 /* ปก */
-.b-cover{height:949px;position:relative}
-.cv{position:absolute;top:-98px;left:-68px;width:794px;height:1123px;overflow:hidden;background:#fbf6f1;--cvA:var(--chapA);--cvB:var(--chapB);color:var(--dark);z-index:3}
+.b-cover{height:var(--pgRoom,949px);position:relative}
+.cv{position:absolute;top:calc(-1 * var(--pgT,98px));left:calc(-1 * var(--pgL,68px));width:794px;height:1123px;overflow:hidden;background:#fbf6f1;--cvA:var(--chapA);--cvB:var(--chapB);color:var(--dark);z-index:3}
 .cv-top{position:absolute;inset:0 0 auto 0;height:520px;background:linear-gradient(135deg,var(--cvA),var(--cvB));clip-path:polygon(0 0,100% 0,100% 72%,0 100%)}
 .cv-badge{position:absolute;left:56px;top:62px;border:2px solid #f3d9c6;border-radius:16px;color:#fff;font-size:26px;padding:2px 22px;letter-spacing:3px;min-width:60px}
 .cv-grade{position:absolute;right:62px;top:42px;width:150px;height:150px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-size:54px;font-weight:700;color:var(--cvA);box-shadow:0 6px 20px rgba(0,0,0,.18)}
@@ -376,8 +380,8 @@ table.dv{border-collapse:collapse}
 .b-solhead [contenteditable]:empty::before{color:#9fb0c8}
 .b-asheet{text-align:center}.b-asheet svg{max-width:100%;height:auto}
 .b-keytable{margin:6px 0}.kt{border-collapse:collapse;margin:0 auto}.kt td{border:1px solid #cdb9ad;padding:2px 10px;text-align:center;min-width:40px}.kt .kh td{background:#fbefe7;color:var(--dark);font-weight:700;font-size:.92em}
-.b-examcover{height:949px;position:relative}
-.ec{position:absolute;top:-98px;left:-68px;width:794px;height:1123px;background:#fff;z-index:3;display:flex;flex-direction:column;align-items:center;padding:56px 70px 40px;box-sizing:border-box;color:var(--dark)}
+.b-examcover{height:var(--pgRoom,949px);position:relative}
+.ec{position:absolute;top:calc(-1 * var(--pgT,98px));left:calc(-1 * var(--pgL,68px));width:794px;height:1123px;background:#fff;z-index:3;display:flex;flex-direction:column;align-items:center;padding:56px 70px 40px;box-sizing:border-box;color:var(--dark)}
 .ec::before{content:'';position:absolute;left:0;right:0;top:0;height:16px;background:linear-gradient(90deg,var(--chapA),var(--chapB))}
 .ec::after{content:'';position:absolute;left:0;right:0;bottom:0;height:10px;background:linear-gradient(90deg,var(--chapA),var(--chapB))}
 .ec-logo{width:150px;height:150px;border-radius:50%;object-fit:cover;margin-top:10px;box-shadow:0 4px 14px rgba(0,0,0,.12)}
@@ -485,7 +489,7 @@ table.kp{border-collapse:collapse;width:100%}.kp th{background:var(--dark);color
 .exporting .mx:hover{background:none}
 @media (prefers-reduced-motion: reduce){*{transition:none!important}}
 /* เล่มโครงงาน บันทึกข้อความ กำหนดการ */
-.b-pjcover{height:949px;display:flex;flex-direction:column;align-items:center;text-align:center;padding-top:40px;box-sizing:border-box;font-weight:700}
+.b-pjcover{height:var(--pgRoom,949px);display:flex;flex-direction:column;align-items:center;text-align:center;padding-top:40px;box-sizing:border-box;font-weight:700}
 .b-pjcover .pc-lg{display:flex;gap:18px;justify-content:center;margin-bottom:22px}.b-pjcover .pc-lg img{height:96px}
 .b-pjcover .pc-k{font-size:1.3em;margin-bottom:40px}.b-pjcover .pc-t{margin-bottom:30px}.b-pjcover .pc-by{margin-top:8px}
 .b-pjcover .pc-l{display:inline-block;text-align:left;min-width:20em;font-weight:700}.b-pjcover.ctr .pc-l{text-align:center;min-width:0}

@@ -632,10 +632,10 @@ const FONT_CAT = [ // ฟอนต์ฟรี (SIL OFL) จาก Fontsource �
 ];
 const FONT_ADJ = 78; // ฟอนต์สากลตัวใหญ่กว่าตระกูล TH → ย่อให้ขนาดใกล้เคียง TH Sarabun New
 const FT = { list: [], warned: {} };
-const fontStack = id => !id || id === 'THS' ? "'THS'" : `'NPF-${id}','THS'`;
+const fontStack = id => !id || id === 'THS' ? "'THS'" : id === 'PSK' ? "'PSK','THS'" : `'NPF-${id}','THS'`;
 const fontById = id => FT.list.find(f => f.id === id);
-const fontLabel = id => !id || id === 'THS' ? 'TH Sarabun New' : (fontById(id) || {}).name || id;
-const fontReal = id => !id || id === 'THS' ? 'TH Sarabun New' : (fontById(id) || {}).real || fontLabel(id);
+const fontLabel = id => !id || id === 'THS' ? 'TH Sarabun New' : id === 'PSK' ? 'TH SarabunPSK' : (fontById(id) || {}).name || id;
+const fontReal = id => !id || id === 'THS' ? 'TH Sarabun New' : id === 'PSK' ? 'TH SarabunPSK' : (fontById(id) || {}).real || fontLabel(id);
 async function fontsLoad() { try { FT.list = (await tabIdbGet('fonts')) || []; } catch (e) { FT.list = []; } fontsCSS(); }
 async function fontsSave() { try { await tabIdbSet('fonts', FT.list); } catch (e) { toast('บันทึกฟอนต์ในเครื่องไม่สำเร็จ'); } fontsCSS(); }
 function fontsCSS() {
@@ -726,7 +726,7 @@ function fontSelFill() {
   s.innerHTML = '<option value="">ฟอนต์</option><option value="DOC">ฟอนต์ของเอกสาร</option><option value="THS">TH Sarabun New</option>' + FT.list.map(f => `<option value="${f.id}">${esc(f.name)}</option>`).join('') + '<option value="MANAGE">＋ เพิ่ม / จัดการฟอนต์…</option>';
 }
 function fontCheckMissing() {
-  if (!doc) return; const miss = [...fontsUsed()].filter(id => id !== 'THS' && !fontById(id) && !FT.warned[id]); if (!miss.length) return;
+  if (!doc) return; const miss = [...fontsUsed()].filter(id => id !== 'THS' && id !== 'PSK' && !fontById(id) && !FT.warned[id]); if (!miss.length) return;
   miss.forEach(id => FT.warned[id] = 1);
   const cat = miss.filter(id => /^c-/.test(id)).map(id => id.slice(2));
   cat.forEach(k => fontAddCatalog(k).then(f => { if (f) { applyDocFont(); schedulePaginate(); } }));
@@ -794,7 +794,7 @@ function openFonts(onPick) {
   const own = FT.list.map(f => row(f.id, f.name, f.src === 'cat' ? 'ฟอนต์ฟรีออนไลน์' : (f.faces.some(z => z.w >= 600) ? 'ปกติ + ตัวหนา' : 'ตัวปกติเท่านั้น') + (f.src === 'file' ? (f.synced ? ' · ซิงก์ Drive แล้ว' : ' · เฉพาะเครื่องนี้') : ''),
     `<label class="tb" title="ปรับขนาดให้ใกล้เคียงฟอนต์อื่น">ขนาด <input type="number" min="50" max="150" step="2" value="${f.adj || 100}" data-adj="${f.id}" style="width:56px">%</label><button class="tb" data-del="${f.id}" title="ลบฟอนต์">🗑</button>`)).join('');
   const cat = FONT_CAT.filter(c => !fontById('c-' + c[0])).map(c => `<div class="fn-cat"><span>${c[1]}<small>${c[2]}</small></span><button class="tb" data-cat="${c[0]}">ติดตั้ง</button></div>`).join('');
-  $('#fnBody').innerHTML = `<h4>ฟอนต์ในเครื่องนี้</h4>${row('THS', 'TH Sarabun New', 'ฟอนต์มาตรฐานของแอป')}${own}
+  $('#fnBody').innerHTML = `<h4>ฟอนต์ในเครื่องนี้</h4>${row('THS', 'TH Sarabun New', 'ฟอนต์มาตรฐานของแอป')}${row('PSK', 'TH SarabunPSK', 'ฟอนต์ตามเกณฑ์ประกวดโครงงาน')}${own}
     <h4>เพิ่มฟอนต์ของตัวเอง (เช่น TH SarabunIT๙, TH Niramit AS, TH Charm of AU)</h4>
     <div class="fn-drop" id="fnDrop">ลากไฟล์ฟอนต์มาวางที่นี่ หรือ <label class="tb primary" style="display:inline-flex">เลือกไฟล์ฟอนต์…<input type="file" id="fnFile" accept=".ttf,.otf,.woff,.woff2" multiple hidden></label>
       <div style="font-size:14px;margin-top:6px">เลือกได้หลายไฟล์พร้อมกัน (ตัวปกติ ตัวหนา ตัวเอียง) · แอปอ่านชื่อฟอนต์และน้ำหนักจากไฟล์ให้เอง${typeof CLD !== 'undefined' && CLD.user ? ' · ซิงก์ไปเครื่องอื่นผ่าน Google Drive อัตโนมัติ' : ' · ล็อกอิน Drive เพื่อให้ใช้ได้ทุกเครื่อง'}</div></div>
