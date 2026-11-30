@@ -2,7 +2,7 @@
 /* ===================== ป้ายแสดงความยินดี (30 พ.ย. 2569) =====================
    doc.settings.tpl = 'banner' · หน้า 1080×1080 วาดด้วย canvas (ภาพบนจอ = ภาพที่ส่งออก) · ส่งออก PNG 2160×2160
    settings.banner = { mode:'s'|'g' (เดี่ยว/กลุ่ม–คู่), rank:'1'|'2'|'3'|'0', medal:'g'|'s'|'b', t1, t2, lv:'ต้น'|'ปลาย'|'',
-     score, stu:[≤3], tea:[≤2], ph (ความสูงกรอบรูปแบบเดี่ยว 330–520), photo:{src,w,h}, crop:{s:{z,cx,cy}, g:{…}}, head:{h1,h2,h3,h4,logo} }
+     score, groups:[{label,names[]}] (กลุ่มรายชื่อ ตั้งหัวข้อเอง), icons:[{k|src,x,y,w,h,col}], off:{s:{key:{dx,dy,s}},g:{…}} (ตำแหน่ง/ขนาดที่ลากย้าย), sp:{t,l,g} (ระยะบรรทัด/ระยะห่าง), ph (ความสูงกรอบรูปแบบเดี่ยว 330–520), photo:{src,w,h}, crop:{s:{z,cx,cy}, g:{…}}, head:{h1,h2,h3,h4,logo} }
    ข้อมูลทุกช่องใช้ร่วมกันทั้ง 2 แบบ → สลับแบบได้ข้อมูลไม่หาย · กรอบรูปเก็บแยกตามแบบ
    หัวป้าย + โลโก้ ตั้งครั้งเดียว (localStorage) ป้ายใหม่ทุกป้ายใช้ค่านี้ และคัดลอกลงไฟล์ด้วย
    ตัวอักษรไทย: วางเส้นฐานแบบเดียวกับ CSS (line-height ≥ 1.25) และตรวจกรอบจริงของตัวอักษรทุกบรรทัดด้วย bannerCheck() */
@@ -18,8 +18,8 @@
   const thd = s => String(s == null ? '' : s).replace(/[0-9]/g, d => '๐๑๒๓๔๕๖๗๘๙'[d]);
   const defHead = () => ({ h1: 'ขอแสดงความยินดี', h2: 'นักเรียนโรงเรียนโซ่พิสัยพิทยาคม', h3: 'งานศิลปหัตถกรรมนักเรียน ครั้งที่ ๗๔ ระดับเขตพื้นที่', h4: 'สำนักงานเขตพื้นที่การศึกษามัธยมศึกษาบึงกาฬ ปีการศึกษา ๒๕๖๙', logo: '' });
   function savedHead() { try { return Object.assign(defHead(), JSON.parse(localStorage.getItem(HKEY) || '{}')); } catch (e) { return defHead(); } }
-  const defBanner = mode => ({ mode: mode || 's', rank: '1', medal: 'g', t1: '', t2: '', lv: 'ปลาย', score: '', stu: ['', '', ''], tea: ['', ''], ph: 460, photo: null, crop: {}, head: savedHead() });
-  function BN() { const s = doc.settings; if (!s.banner) s.banner = defBanner(); const b = s.banner; if (!b.head) b.head = savedHead(); if (!b.crop) b.crop = {}; if (!Array.isArray(b.stu)) b.stu = []; if (!Array.isArray(b.tea)) b.tea = []; return b; }
+  const defBanner = mode => ({ mode: mode || 's', rank: '1', medal: 'g', t1: '', t2: '', lv: 'ปลาย', score: '', groups: [{ label: 'นักเรียน', names: [''] }, { label: 'ครูผู้ฝึกสอน', names: [''] }], icons: [], off: { s: {}, g: {} }, sp: { t: 1.25, l: 1.25, g: 6 }, ph: 460, photo: null, crop: {}, head: savedHead() });
+  function BN() { const s = doc.settings; if (!s.banner) s.banner = defBanner(); const b = s.banner; if (!b.head) b.head = savedHead(); if (!b.crop) b.crop = {}; if (!Array.isArray(b.groups)) { b.groups = [{ label: 'นักเรียน', names: (b.stu || ['']).slice() }, { label: 'ครูผู้ฝึกสอน', names: (b.tea || ['']).slice() }]; delete b.stu; delete b.tea; } b.groups.forEach(g => { if (!Array.isArray(g.names)) g.names = ['']; }); if (!Array.isArray(b.icons)) b.icons = []; if (!b.off) b.off = { s: {}, g: {} }; return b; }
   const list = a => (a || []).map(x => String(x || '').trim()).filter(Boolean);
   const award = b => b.rank === '0' ? 'ระดับเหรียญ' + MEDAL[b.medal || 'g'][0] : RANK[b.rank] || RANK['1'];
   const scoreTxt = b => { let s = String(b.score || '').trim(); if (/^\d+(\.\d+)?$/.test(s)) s = (+s).toFixed(2); return thd(s); };
@@ -42,7 +42,7 @@
   function line(c, s, x, top, fs, o) {
     o = o || {}; const lh = o.lh || 1.25; font(c, fs, o.w); c.fillStyle = o.color || C.navy; c.textAlign = o.align || 'left'; c.textBaseline = 'alphabetic';
     const base = top + lh * fs / 2 + 0.2856 * fs; c.fillText(s, x, base);
-    if (o.lim && s.trim()) { const m = c.measureText(s); REC.push({ s, box: [x - m.actualBoundingBoxLeft, base - m.actualBoundingBoxAscent, x + m.actualBoundingBoxRight, base + m.actualBoundingBoxDescent], lim: o.lim }); }
+    if (o.lim && s.trim()) { const m = c.measureText(s), T2 = (r) => { const a = tp(r[0], r[1]), z = tp(r[2], r[3]); return [a[0], a[1], z[0], z[1]]; }; REC.push({ s, box: T2([x - m.actualBoundingBoxLeft, base - m.actualBoundingBoxAscent, x + m.actualBoundingBoxRight, base + m.actualBoundingBoxDescent]), lim: T2(o.lim) }); }
     return lh * fs;
   }
   // ป้ายเม็ดยา: คืนความกว้าง
@@ -142,84 +142,147 @@
     else { c.fillStyle = '#DCE5F7'; c.fillRect(ix, iy, iw, ih); line(c, '＋ แตะเพื่อเลือกรูปถ่าย', ix + iw / 2, iy + ih / 2 - 25, 32, { w: 700, color: '#6B7FA8', align: 'center' }); }
     c.restore();
     c.strokeStyle = C.gold; c.lineWidth = bw; rr(c, x + bw / 2, y + bw / 2, w - bw, h - bw, rad - bw / 2); c.stroke();
-    FRAME = { m, x: ix, y: iy, w: iw, h: ih };
+    const a0 = tp(ix, iy), sc0 = CT ? CT.s : 1; FRAME = { m, x: a0[0], y: a0[1], w: iw * sc0, h: ih * sc0 };
   }
   function divider(c, x, y) { c.fillStyle = C.gold; rr(c, x, y + 7, 90, 4, 2); c.fill(); star(c, x + 98 + 9, y + 9, 9, 4, C.gold); rr(c, x + 124, y + 7, 90, 4, 2); c.fill(); }
 
+  /* ---------- ชิ้นที่ลากได้ (ตำแหน่ง/ขนาดเก็บแยกตามแบบ: off.s / off.g) ---------- */
+  let HIT = [], CT = null;
+  const MK = b => b.mode === 'g' ? 'g' : 's';
+  const OFF = (b, k) => (b.off && b.off[MK(b)] && b.off[MK(b)][k]) || null;
+  const tp = (px, py) => CT ? [CT.ox + CT.dx + (px - CT.ox) * CT.s, CT.oy + CT.dy + (py - CT.oy) * CT.s] : [px, py];
+  function el(c, b, key, r, fn) {
+    const o = OFF(b, key) || {}, s = +o.s || 1, dx = +o.dx || 0, dy = +o.dy || 0, [x, y, w, h] = r;
+    c.save(); c.translate(x + dx, y + dy); c.scale(s, s); c.translate(-x, -y);
+    const prev = CT; CT = { ox: x, oy: y, s, dx, dy }; try { fn(); } finally { CT = prev; c.restore(); }
+    HIT.push({ key, x: x + dx, y: y + dy, w: w * s, h: h * s });
+  }
+  const SP = b => Object.assign({ t: 1.25, l: 1.25, g: 6 }, b.sp || {});
+  const groupsOf = b => (b.groups || []).map(g => ({ label: String(g.label || '').trim(), names: list(g.names) })).filter(g => g.names.length);
+  const LABELS = ['นักเรียน', 'ครูผู้ฝึกสอน', 'ครูที่ปรึกษา', 'ครูผู้ควบคุม', 'ครูผู้ดูแล', 'ผู้ฝึกสอน', 'ทีมงาน', 'ผู้ได้รับรางวัล'];
+  const chipStyle = { bg: '#FFF4D0', color: '#7A5A0C', border: 2, bc: C.gold2, lh: 1.5, padT: 0, padX: 16 };
+
   /* ---------- แบบเดี่ยว ---------- */
   function layoutSingle(c, b, HB) {
-    const aw = award(b), stu = list(b.stu), tea = list(b.tea), X = IN + 40, PW = 480, CW = S - IN * 2 - 80 - 28 - PW, areaT = HB + 10, areaB = S - IN - 60, avail = areaB - areaT;
+    const aw = award(b), G = groupsOf(b), sp = SP(b), X = IN + 40, PW = 480, CW = S - IN * 2 - 80 - 28 - PW, areaT = HB + 10, areaB = S - IN - 60, avail = areaB - areaT;
     const PH = Math.max(330, Math.min(520, +b.ph || 460)), lim = [X, areaT - 8, X + CW, S - IN - 40];
-    const nst = Math.max(1, stu.length), baseN = nst === 1 ? 44 : nst === 2 ? 38 : 34;
-    const T = [b.t1 || '', b.t2 || ''].filter(s => s.trim()), meta = metaLine(b);
-    const plan = k => { // คืนรายการคำสั่งวาด + ความสูงรวม
-      const ops = []; let y = 0; const gap = 6 * k, add = (h, f) => { ops.push([y, f]); y += h + gap; };
-      const ranked = b.rank !== '0', iw = (ranked ? 120 : 100) * k, ih = (ranked ? 140 : 120) * k;
-      add(ih, (c, Y) => { if (ranked) { trophy(c, X, Y, iw, ih, true); pill(c, 'ระดับเหรียญ' + MEDAL[b.medal || 'g'][0], X + iw + 14, Y + ih - (26 * k * 1.5 + 4), 26 * k, { bg: '#FFF4D0', color: '#7A5A0C', border: 2, bc: C.gold2, lh: 1.5, padT: 0, padX: 16 }); } else medal(c, X, Y, iw, ih, b.medal || 'g'); });
-      const pf = fit(c, aw, (aw.length > 16 ? 36 : 44) * k, 700, CW - 56, 20), gold = b.rank === '1' || b.rank === '0';
-      add(pf * 1.55 + 4, (c, Y) => pill(c, aw, X, Y, pf, { bg: gold ? C.gold : C.navy, color: gold ? C.navy : C.gold2, shadow: 'rgba(122,90,12,0.3)' }));
-      const tfs = Math.min(...T.map(t => fit(c, t, 44 * k, 700, CW, 22)), 44 * k);
-      T.forEach((t, i) => { const fs = tfs; add(fs * 1.25 + (i ? 0 : 6 * k), (c, Y) => line(c, t, X, Y + (i ? 0 : 6 * k), fs, { w: 700, lim })); });
-      if (meta) { const fs = fit(c, meta, 28 * k, 400, CW, 16); add(fs * 1.3, (c, Y) => line(c, meta, X, Y, fs, { color: C.sub, lh: 1.3, lim })); }
-      add(30 * k, (c, Y) => divider(c, X, Y + 6 * k));
-      if (stu.length) { add(26 * k * 1.3, (c, Y) => line(c, 'นักเรียน', X, Y, 26 * k, { w: 700, color: C.goldD, lh: 1.3, lim })); stu.forEach(n => { const fs = fit(c, n, (n.length > 20 && nst === 1 ? 38 : baseN) * k, 700, CW, 18); add(fs * 1.25, (c, Y) => line(c, n, X, Y, fs, { w: 700, lim })); }); }
-      if (tea.length) { add(26 * k * 1.3 + 6 * k, (c, Y) => line(c, 'ครูผู้ฝึกสอน', X, Y + 6 * k, 26 * k, { w: 700, color: C.goldD, lh: 1.3, lim })); tea.forEach(n => { const fs = fit(c, n, (tea.length > 1 ? 30 : 32) * k, 700, CW, 18); add(fs * 1.3, (c, Y) => line(c, n, X, Y, fs, { w: 700, color: C.ink, lh: 1.3, lim })); }); }
+    const T = [b.t1 || '', b.t2 || ''].filter(s => s.trim()), meta = metaLine(b), ranked = b.rank !== '0', gold = b.rank === '1' || b.rank === '0';
+    const plan = k => {
+      const ops = []; let y = 0; const gap = sp.g * k, add = (key, x, w, h, f) => { ops.push([key, x, y, w, h, f]); y += h + gap; };
+      const iw = (ranked ? 120 : 100) * k, ih = (ranked ? 140 : 120) * k;
+      if (ranked) { const ct = 'ระดับเหรียญ' + MEDAL[b.medal || 'g'][0], cf = 26 * k, chH = cf * 1.5 + 4; ops.push(['chip', X + iw + 14, y + ih - chH, tw(c, ct, cf, 700) + 36, chH, (c, x, yy) => pill(c, ct, x, yy, cf, chipStyle)]); add('icon', X, iw, ih, (c, x, yy) => trophy(c, x, yy, iw, ih, true)); }
+      else add('icon', X, iw, ih, (c, x, yy) => medal(c, x, yy, iw, ih, b.medal || 'g'));
+      const pf = fit(c, aw, (aw.length > 16 ? 36 : 44) * k, 700, CW - 56, 20);
+      add('pill', X, tw(c, aw, pf, 700) + 52, pf * 1.55 + 4, (c, x, yy) => pill(c, aw, x, yy, pf, { bg: gold ? C.gold : C.navy, color: gold ? C.navy : C.gold2, shadow: 'rgba(122,90,12,0.3)' }));
+      if (T.length) { const fs = Math.min(...T.map(t => fit(c, t, 44 * k, 700, CW, 22)), 44 * k), w = Math.max(...T.map(t => tw(c, t, fs, 700))); y += 6 * k; add('title', X, w, fs * sp.t * T.length + gap * (T.length - 1), (c, x, yy) => T.forEach((t, i) => line(c, t, x, yy + i * (fs * sp.t + gap), fs, { w: 700, lh: sp.t, lim }))); }
+      if (meta) { const fs = fit(c, meta, 28 * k, 400, CW, 16); add('meta', X, tw(c, meta, fs, 400), fs * 1.3, (c, x, yy) => line(c, meta, x, yy, fs, { color: C.sub, lh: 1.3, lim })); }
+      add('div', X, 214, 30 * k, (c, x, yy) => divider(c, x, yy + 6 * k));
+      G.forEach((g, gi) => {
+        const n = g.names.length, main = gi === 0, base = main ? (n === 1 ? 44 : n === 2 ? 38 : n === 3 ? 34 : 30) : (n > 1 ? 30 : 32), lf = 26 * k, llh = Math.max(1.3, sp.l + .05);
+        const fsz = g.names.map(nm => fit(c, nm, (main && n === 1 && nm.length > 20 ? 38 : base) * k, 700, CW, 16)), nlh = main ? sp.l : Math.max(sp.l, 1.3);
+        const nl = (g.label ? 1 : 0) + g.names.length, h = (g.label ? lf * llh : 0) + fsz.reduce((a, f) => a + f * nlh, 0) + (nl - 1) * gap, w = Math.max(g.label ? tw(c, g.label, lf, 700) : 0, ...g.names.map((nm, i) => tw(c, nm, fsz[i], 700)));
+        if (gi) y += 6 * k;
+        add('g' + gi, X, w, h, (c, x, yy) => { if (g.label) yy += line(c, g.label, x, yy, lf, { w: 700, color: C.goldD, lh: llh, lim }) + gap; g.names.forEach((nm, i) => { yy += line(c, nm, x, yy, fsz[i], { w: 700, color: main ? C.navy : C.ink, lh: nlh, lim }) + gap; }); });
+      });
       return { ops, h: y - gap };
     };
-    let k = 1, p = plan(k); while (p.h > avail && k > .6) { k -= .03; p = plan(k); }
-    const y0 = areaT + Math.max(0, (avail - p.h) / 2); p.ops.forEach(([dy, f]) => f(c, y0 + dy));
+    let k = 1, p = plan(k); while (p.h > avail && k > .5) { k -= .03; p = plan(k); }
+    const y0 = areaT + Math.max(0, (avail - p.h) / 2);
     const py = areaT + (avail - PH) / 2, px = X + CW + 28;
-    photo(c, b, 's', px, py, PW, PH, 5, 16);
-    medal(c, px - 30, py + PH + 22 - 104, 86, 104, b.medal || 'g');
+    el(c, b, 'photo', [px, py, PW, PH], () => photo(c, b, 's', px, py, PW, PH, 5, 16));
+    p.ops.forEach(([key, x, dy, w, h, f]) => el(c, b, key, [x, y0 + dy, w, h], () => f(c, x, y0 + dy)));
+    el(c, b, 'pmedal', [px - 30, py + PH + 22 - 104, 86, 104], () => medal(c, px - 30, py + PH + 22 - 104, 86, 104, b.medal || 'g'));
   }
   /* ---------- แบบกลุ่ม/คู่ ---------- */
   function layoutGroup(c, b, HB) {
-    const aw = award(b), stu = list(b.stu), tea = list(b.tea), X = IN + 40, RW = S - IN * 2 - 80, gold = b.rank === '1' || b.rank === '0', ranked = b.rank !== '0';
-    const T = [b.t1 || '', b.t2 || ''].filter(s => s.trim()), meta = metaLine(b), rows = Math.max(stu.length, tea.length, 1), BOT = S - IN - 50;
+    const aw = award(b), G = groupsOf(b).slice(0, 4), sp = SP(b), X = IN + 40, RW = S - IN * 2 - 80, gold = b.rank === '1' || b.rank === '0', ranked = b.rank !== '0';
+    const T = [b.t1 || '', b.t2 || ''].filter(s => s.trim()), meta = metaLine(b), rows = Math.max(1, ...G.map(g => g.names.length + (g.label ? 1 : 0))), BOT = S - IN - 50, tlh = sp.t + .05, llh = sp.l + .05, gp = sp.g / 6;
     const plan = (PH, k) => {
       const iw = (ranked ? 118 : 96) * k, ih = (ranked ? 138 : 116) * k, cx = X + iw + 18, cw = X + RW - cx;
-      const pf = fit(c, aw, 40 * k, 700, cw - 52, 20), ph = pf * 1.55 + 4, chip = ranked ? 'ระดับเหรียญ' + MEDAL[b.medal || 'g'][0] : '', cf = 26 * k, chW = chip ? tw(c, chip, cf, 700) + 36 : 0;
-      const wrap = chip && tw(c, aw, pf, 700) + 52 + 12 + chW > cw, line1 = wrap ? ph + 4 + cf * 1.5 + 4 : Math.max(ph, cf * 1.5 + 4);
-      const tf0 = Math.min(...T.map(t => fit(c, t, 31 * k, 700, cw, 18)), 31 * k), tf = T.map(() => tf0), mf = meta ? fit(c, meta, 26 * k, 400, cw, 14) : 0;
-      const colH = line1 + tf.reduce((a, f) => a + 4 + f * 1.3, 0) + (meta ? 4 + mf * 1.3 : 0), rowH = Math.max(ih, colH);
-      const fs = 25 * k, boxH = 8 + 12 + 4 + (rows + 1) * fs * 1.3, total = 16 + PH + 14 + rowH + 12 + boxH;
-      return { PH, k, iw, ih, cx, cw, pf, ph, chip, cf, chW, wrap, line1, tf, mf, colH, rowH, fs, boxH, total };
+      const pf = fit(c, aw, 40 * k, 700, cw - 52, 20), ph = pf * 1.55 + 4, chip = ranked ? 'ระดับเหรียญ' + MEDAL[b.medal || 'g'][0] : '', cf = 26 * k, chW = chip ? tw(c, chip, cf, 700) + 36 : 0, pw = tw(c, aw, pf, 700) + 48;
+      const wrap = chip && pw + 12 + chW > cw, line1 = wrap ? ph + 4 + cf * 1.5 + 4 : Math.max(ph, cf * 1.5 + 4);
+      const tf = T.length ? Math.min(...T.map(t => fit(c, t, 31 * k, 700, cw, 18)), 31 * k) : 0, mf = meta ? fit(c, meta, 26 * k, 400, cw, 14) : 0;
+      const colH = line1 + (T.length ? (4 * gp + tf * tlh) * T.length : 0) + (meta ? 4 * gp + mf * 1.3 : 0), rowH = Math.max(ih, colH);
+      const fs = 25 * k, boxH = G.length ? 8 + 12 + 4 + rows * fs * llh : 0, total = 16 + PH + 14 * gp + rowH + (G.length ? 12 * gp + boxH : 0);
+      return { PH, k, iw, ih, cx, cw, pf, ph, pw, chip, cf, chW, wrap, line1, tf, mf, colH, rowH, fs, boxH, total };
     };
-    let PH = stu.length >= 3 ? 340 : 380, k = 1, p = plan(PH, k), room = BOT - HB;
-    while (p.total > room && PH > 290) { PH -= 5; p = plan(PH, k); }
-    while (p.total > room && k > .7) { k -= .03; p = plan(PH, k); }
-    let y = HB + 16; photo(c, b, 'g', IN + 34, y, S - IN * 2 - 68, p.PH, 4, 14); y += p.PH + 14;
-    const lim = [X, y - 4, X + RW, BOT + 10];
-    if (ranked) trophy(c, X, y + (p.rowH - p.ih) / 2, p.iw, p.ih, true); else medal(c, X, y + (p.rowH - p.ih) / 2, p.iw, p.ih, b.medal || 'g');
+    let PH = (G[0] ? G[0].names.length : 0) >= 3 ? 340 : 380, k = 1, p = plan(PH, k), room = BOT - HB;
+    while (p.total > room && PH > 240) { PH -= 5; p = plan(PH, k); }
+    while (p.total > room && k > .6) { k -= .03; p = plan(PH, k); }
+    let y = HB + 16; const fx = IN + 34, fw = S - IN * 2 - 68;
+    el(c, b, 'photo', [fx, y, fw, p.PH], () => photo(c, b, 'g', fx, y, fw, p.PH, 4, 14)); y += p.PH + 14 * gp;
+    const lim = [X, y - 4, X + RW, BOT + 10], iy = y + (p.rowH - p.ih) / 2;
+    el(c, b, 'icon', [X, iy, p.iw, p.ih], () => ranked ? trophy(c, X, iy, p.iw, p.ih, true) : medal(c, X, iy, p.iw, p.ih, b.medal || 'g'));
     let cy = y + (p.rowH - p.colH) / 2;
-    const pw = pill(c, aw, p.cx, cy + (p.wrap ? 0 : (p.line1 - p.ph) / 2), p.pf, { bg: gold ? C.gold : C.navy, color: gold ? C.navy : C.gold2, padX: 24, padT: 2, shadow: 'rgba(11,42,111,0.2)' });
-    if (p.chip) { const chH = p.cf * 1.5 + 4; if (p.wrap) pill(c, p.chip, p.cx, cy + p.ph + 4, p.cf, { bg: '#FFF4D0', color: '#7A5A0C', border: 2, bc: C.gold2, lh: 1.5, padT: 0, padX: 16 }); else pill(c, p.chip, p.cx + pw.w + 12, cy + (p.line1 - chH) / 2, p.cf, { bg: '#FFF4D0', color: '#7A5A0C', border: 2, bc: C.gold2, lh: 1.5, padT: 0, padX: 16 }); }
-    cy += p.line1; T.forEach((t, i) => { cy += 4; cy += line(c, t, p.cx, cy, p.tf[i], { w: 700, lh: 1.3, lim }); });
-    if (meta) { cy += 4; line(c, meta, p.cx, cy, p.mf, { color: C.sub, lh: 1.3, lim }); }
-    y += p.rowH + 12;
-    c.save(); c.shadowColor = 'rgba(11,42,111,0.14)'; c.shadowBlur = 14; c.shadowOffsetY = 4; c.fillStyle = 'rgba(255,255,255,0.94)'; rr(c, X, y, RW, p.boxH, 14); c.fill(); c.restore();
-    c.strokeStyle = C.gold2; c.lineWidth = 2; rr(c, X + 1, y + 1, RW - 2, p.boxH - 2, 13); c.stroke();
-    const colW = (RW - 4 - 52 - 20) / 2, c1 = X + 2 + 26, c2 = c1 + colW + 20, bl = [X, y, X + RW, y + p.boxH];
-    c.fillStyle = C.gold2; c.fillRect(c2, y + 2 + 8, 2, p.boxH - 4 - 20);
-    const col = (x, w, lab, ns) => { let yy = y + 2 + 8; yy += line(c, lab, x, yy, p.fs, { w: 700, color: C.goldD, lh: 1.3, lim: bl }); ns.forEach(n => { yy += line(c, n, x, yy, fit(c, n, p.fs, 400, w, 16), { color: C.ink, lh: 1.3, lim: [x - 2, y, x + w + 1, y + p.boxH] }); }); };
-    col(c1, colW, 'นักเรียน', stu); col(c2 + 24, colW - 24, 'ครูผู้ฝึกสอน', tea);
+    const pyy = cy + (p.wrap ? 0 : (p.line1 - p.ph) / 2);
+    el(c, b, 'pill', [p.cx, pyy, p.pw, p.ph], () => pill(c, aw, p.cx, pyy, p.pf, { bg: gold ? C.gold : C.navy, color: gold ? C.navy : C.gold2, padX: 24, padT: 2, shadow: 'rgba(11,42,111,0.2)' }));
+    if (p.chip) { const chH = p.cf * 1.5 + 4, chx = p.wrap ? p.cx : p.cx + p.pw + 12, chy = p.wrap ? cy + p.ph + 4 : cy + (p.line1 - chH) / 2; el(c, b, 'chip', [chx, chy, p.chW, chH], () => pill(c, p.chip, chx, chy, p.cf, chipStyle)); }
+    cy += p.line1;
+    if (T.length) { cy += 4 * gp; const ty = cy, st = p.tf * tlh + 4 * gp, th = st * T.length - 4 * gp, w = Math.max(...T.map(t => tw(c, t, p.tf, 700))); el(c, b, 'title', [p.cx, ty, w, th], () => T.forEach((t, i) => line(c, t, p.cx, ty + i * st, p.tf, { w: 700, lh: tlh, lim }))); cy += th; }
+    if (meta) { cy += 4 * gp; const my = cy; el(c, b, 'meta', [p.cx, my, tw(c, meta, p.mf, 400), p.mf * 1.3], () => line(c, meta, p.cx, my, p.mf, { color: C.sub, lh: 1.3, lim })); }
+    y += p.rowH + 12 * gp;
+    if (!G.length) return;
+    const by = y;
+    el(c, b, 'box', [X, by, RW, p.boxH], () => {
+      c.save(); c.shadowColor = 'rgba(11,42,111,0.14)'; c.shadowBlur = 14; c.shadowOffsetY = 4; c.fillStyle = 'rgba(255,255,255,0.94)'; rr(c, X, by, RW, p.boxH, 14); c.fill(); c.restore();
+      c.strokeStyle = C.gold2; c.lineWidth = 2; rr(c, X + 1, by + 1, RW - 2, p.boxH - 2, 13); c.stroke();
+      const n = G.length, colW = (RW - 4 - 52 - (n - 1) * 20) / n;
+      G.forEach((g, gi) => {
+        const x0 = X + 2 + 26 + gi * (colW + 20), x = gi ? x0 + 24 : x0, cw2 = gi ? colW - 24 : colW;
+        if (gi) { c.fillStyle = C.gold2; c.fillRect(x0, by + 2 + 8, 2, p.boxH - 4 - 20); }
+        const cl = [x - 2, by, x + cw2 + 1, by + p.boxH]; let yy = by + 2 + 8;
+        if (g.label) yy += line(c, g.label, x, yy, fit(c, g.label, p.fs, 700, cw2, 14), { w: 700, color: C.goldD, lh: llh, lim: cl });
+        g.names.forEach(nm => { yy += line(c, nm, x, yy, fit(c, nm, p.fs, 400, cw2, 14), { color: C.ink, lh: llh, lim: cl }); });
+      });
+    });
+  }
+  /* ---------- ไอคอนแทรกเพิ่ม (ใช้ร่วมกันทั้ง 2 แบบ) ---------- */
+  const ICONS = {
+    trophy: ['ถ้วยรางวัล', 120, 140], mg: ['เหรียญทอง', 80, 96], ms: ['เหรียญเงิน', 80, 96], mb: ['เหรียญทองแดง', 80, 96], rosette: ['ริบบิ้นรางวัล', 90, 120],
+    star: ['ดาว', 64, 64], laurel: ['ช่อชัยพฤกษ์', 130, 100], spark: ['ประกาย', 44, 44], pi: ['π', 80, 80], sigma: ['Σ', 80, 80], sqrt: ['√', 80, 80], inf: ['∞', 90, 80], int: ['∫', 70, 90], delta: ['Δ', 80, 80]
+  };
+  const SYM = { pi: 'π', sigma: 'Σ', sqrt: '√', inf: '∞', int: '∫', delta: 'Δ' }, ICOL = { gold: C.gold, navy: C.navy, white: '#FFFFFF', blue: C.blue2 };
+  const colorable = k => !!SYM[k] || k === 'star' || k === 'spark';
+  function rosette(c, x, y, w, h) {
+    const s = Math.min(w / 100, h / 130); c.save(); c.translate(x + (w - 100 * s) / 2, y + (h - 130 * s) / 2); c.scale(s, s);
+    c.fillStyle = C.navy; c.fill(new Path2D('M30 70 L18 128 L34 118 L44 130 L50 78 Z')); c.fillStyle = C.blue2; c.fill(new Path2D('M70 70 L82 128 L66 118 L56 130 L50 78 Z'));
+    c.fillStyle = C.gold; for (let i = 0; i < 14; i++) { const a = i * Math.PI * 2 / 14; c.beginPath(); c.arc(50 + 36 * Math.cos(a), 50 + 36 * Math.sin(a), 11, 0, 7); c.fill(); }
+    c.beginPath(); c.arc(50, 50, 38, 0, 7); c.fill(); c.beginPath(); c.arc(50, 50, 29, 0, 7); c.fillStyle = C.navy; c.fill();
+    c.strokeStyle = C.gold2; c.lineWidth = 2; c.beginPath(); c.arc(50, 50, 25, 0, 7); c.stroke(); star(c, 50, 51, 17, 7, '#F6DB82'); c.restore();
+  }
+  function drawIcon(c, it) {
+    const { x, y, w, h } = it, col = ICOL[it.col] || (SYM[it.k] ? C.gold : C.gold2);
+    if (it.k === 'img') { const im = img(it.src); if (im) c.drawImage(im, x, y, w, h); return; }
+    if (it.k === 'trophy') return trophy(c, x, y, w, h, true);
+    if (/^m[gsb]$/.test(it.k)) return medal(c, x, y, w, h, it.k[1]);
+    if (it.k === 'rosette') return rosette(c, x, y, w, h);
+    if (it.k === 'star') return star(c, x + w / 2, y + h / 2 + h * .04, Math.min(w, h) / 2, Math.min(w, h) / 5, col);
+    if (it.k === 'spark') return spark(c, x + w / 2, y + h / 2, Math.min(w, h) / 2, col);
+    if (it.k === 'laurel') { const s = Math.min(w / 130, h / 100); c.save(); c.translate(x + (w - 130 * s) / 2, y + (h - 100 * s) / 2); c.scale(s, s); laurel(c, 0, 5, false); laurel(c, 96, 5, true); c.restore(); return; }
+    const t = SYM[it.k]; if (t) { const fs = Math.min(h * .95, w * 1.1); font(c, fs, 700); const m = c.measureText(t), f2 = fs * Math.min(1, w / (m.width + 2)); line(c, t, x + w / 2, y + h / 2 - f2 * .62, f2, { w: 700, color: col, lh: 1, align: 'center' }); }
   }
   /* ---------- วาดทั้งป้าย ---------- */
   function draw(cv, scale) {
-    const b = BN(), c = cv.getContext('2d'); REC = [];
+    const b = BN(), c = cv.getContext('2d'); REC = []; HIT = [];
     c.setTransform(scale, 0, 0, scale, 0, 0); c.clearRect(0, 0, S, S);
     c.fillStyle = C.gold; c.fillRect(0, 0, S, S);
     c.save(); c.beginPath(); c.rect(IN, IN, S - IN * 2, S - IN * 2); c.clip();
     background(c, b.mode !== 'g');
     const HB = header(c, b);
     if (b.mode === 'g') layoutGroup(c, b, HB); else layoutSingle(c, b, HB);
+    (b.icons || []).forEach((it, i) => { drawIcon(c, it); HIT.push({ key: 'i' + i, icon: true, x: it.x, y: it.y, w: it.w, h: it.h }); });
     c.restore();
     c.strokeStyle = C.navy; c.lineWidth = 3; c.strokeRect(IN + 6 + 1.5, IN + 6 + 1.5, S - (IN + 6) * 2 - 3, S - (IN + 6) * 2 - 3);
     return REC;
   }
-  // ตรวจข้อความล้นกรอบ (คืนรายการที่ล้น) — ใช้ทดสอบ
-  window.bannerCheck = function () { const cv = document.createElement('canvas'); cv.width = cv.height = S; const R = draw(cv, 1); return R.filter(r => r.box[0] < r.lim[0] - .5 || r.box[1] < r.lim[1] - .5 || r.box[2] > r.lim[2] + .5 || r.box[3] > r.lim[3] + .5).map(r => ({ s: r.s, box: r.box.map(Math.round), lim: r.lim.map(Math.round) })); };
+  // ตรวจข้อความล้นกรอบ (ล้นช่องของตัวเอง หรือหลุดขอบป้าย) — คืนรายการที่ล้น
+  window.bannerCheck = function () {
+    const cv = document.createElement('canvas'); cv.width = cv.height = S; const R = draw(cv, 1), E = .5, inner = [IN + 9, IN + 9, S - IN - 9, S - IN - 9];
+    const out = (bx, l) => bx[0] < l[0] - E || bx[1] < l[1] - E || bx[2] > l[2] + E || bx[3] > l[3] + E;
+    return R.filter(r => out(r.box, r.lim) || out(r.box, inner)).map(r => ({ s: r.s, box: r.box.map(Math.round), lim: r.lim.map(Math.round) }));
+  };
   window.bannerFrame = () => FRAME;
+  window.bannerHits = () => HIT.map(h => Object.assign({}, h));
 
   /* ---------- บนจอ ---------- */
   const st = document.createElement('style');
@@ -236,7 +299,7 @@ body.banner #bnBar{display:flex}
 #bnBar button.pri{background:#C9A227;border-color:#C9A227;color:#0B2A6F;font-weight:700}
 .bnf .ir{margin:6px 0}
 body.banner #side.tx #insp,body.banner #side #insp{display:block!important}body.banner #side #fbar,body.banner #sideTabs{display:none!important}
-#insp .bnf .ir{display:block}#insp .bnf input[type=text],#insp .bnf select{max-width:none;width:100%}#insp .bnf p.bnhint{display:block;font-size:13px;color:#7b746c}#insp .bnf h4{font-size:17px;color:#0B2A6F;font-weight:700}.bnf label.l{display:block;font-size:14px;color:#6b6259;margin-bottom:2px}.bnf input[type=text],.bnf select{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:4px 6px}
+#insp .bnf .ir{display:block}.bnf .bnrow{display:flex;gap:4px;align-items:center;margin:3px 0}.bnf .bnrow input{flex:1}.bnf .tb.sm{min-width:28px;padding:2px 6px}.bnf .bng{border:1px solid #e3d6c8;border-radius:10px;padding:6px;margin:6px 0;background:#fffdf8}.bnf .bnlab{font-weight:700;color:#8A6A0A}.bnf .lnk{border:0;background:none;color:#1a73e8;cursor:pointer;padding:2px 0;font-size:14px}.bnicons{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}.bnicons .tb{padding:2px;min-height:0;height:auto;display:flex;align-items:center;justify-content:center}.bnicons canvas{width:40px;height:40px}.bnsel{border:2px solid #1a73e8;border-radius:10px;padding:6px 8px;margin:6px 0;background:#f3f8ff}#insp .bnf input[type=text],#insp .bnf select{max-width:none;width:100%}#insp .bnf p.bnhint{display:block;font-size:13px;color:#7b746c}#insp .bnf h4{font-size:17px;color:#0B2A6F;font-weight:700}.bnf label.l{display:block;font-size:14px;color:#6b6259;margin-bottom:2px}.bnf input[type=text],.bnf select{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:4px 6px}
 .bnf .seg{display:flex;gap:4px}.bnf .seg button{flex:1}.bnf .seg button.on{background:#0B2A6F;color:#fff}
 .bnf input[type=range]{width:100%}.bnf h5{margin:12px 0 4px;font-size:15px;color:#0B2A6F}
 .bnmode{display:flex;gap:12px}.bnmode label{flex:1;border:2px solid #d9cfc4;border-radius:12px;padding:8px;text-align:center;cursor:pointer;font-size:17px}.bnmode label:has(input:checked){border-color:#0B2A6F;background:#eef3fc}.bnmode input{display:none}.bnmode svg{display:block;margin:0 auto 6px}`;
@@ -253,7 +316,7 @@ body.banner #side.tx #insp,body.banner #side #insp{display:block!important}body.
     if (!isBanner()) return; const c = ensureCanvas(); const b = BN();
     const need = [logoSrc(b), b.photo && b.photo.src].filter(Boolean).some(s => !img(s)) || !document.fonts.check(`700 40px ${F}`);
     if (need && !loading) { loading = true; ready(b).then(() => { loading = false; redraw(); }); }
-    draw(c, 2);
+    draw(c, 2); overlay(c.getContext('2d'));
   }
   function soon() { cancelAnimationFrame(raf); raf = requestAnimationFrame(redraw); }
   window.bannerRedraw = redraw;
@@ -268,35 +331,83 @@ body.banner #side.tx #insp,body.banner #side #insp{display:block!important}body.
   function wasSet(on) { if (!on && was) { const zs = $('#zoom'); if (zs) { zs.value = '1'; $('#zoomwrap').style.zoom = 1; } } was = on; }
   const _ri = refreshInspector; refreshInspector = function () { if (isBanner()) return insp(false); return _ri.apply(this, arguments); };
 
-  /* ---------- ลากเลื่อน / ซูม รูปในกรอบ ---------- */
-  function toLogical(e) { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * S, y: (e.clientY - r.top) / r.height * S, k: S / r.width }; }
+  /* ---------- เลือก / ลากย้าย / ย่อขยาย บนป้าย + เลื่อน/ซูมรูปในกรอบ ---------- */
+  let SEL = null;
+  const NAMES = { photo: 'กรอบรูป', pmedal: 'เหรียญมุมรูป', icon: 'ถ้วย/เหรียญหลัก', chip: 'ป้ายระดับเหรียญ', pill: 'ป้ายรางวัล', title: 'ชื่อรายการ', meta: 'ระดับชั้น · คะแนน', div: 'เส้นคั่น', box: 'กรอบรายชื่อ' };
+  const isIcon = k => /^i\d+$/.test(k || ''), iconOf = k => (BN().icons || [])[+k.slice(1)];
+  function selName(k) {
+    if (isIcon(k)) { const it = iconOf(k); return it ? 'ไอคอน: ' + (it.k === 'img' ? 'รูปที่อัปโหลด' : ICONS[it.k][0]) : ''; }
+    if (/^g\d+$/.test(k)) { const g = groupsOf(BN())[+k.slice(1)]; return 'รายชื่อ: ' + (g && g.label || 'กลุ่มที่ ' + (+k.slice(1) + 1)); }
+    return NAMES[k] || k;
+  }
+  function toLogical(e) { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * S, y: (e.clientY - r.top) / r.height * S }; }
+  const uik = () => { const r = cv && cv.getBoundingClientRect(); return r && r.width ? S / r.width : 1; };
+  const selHit = () => HIT.find(h => h.key === SEL);
+  function overlay(c) {
+    const h = selHit(); if (!h) return; const k = uik(); c.save();
+    c.setLineDash([7 * k, 5 * k]); c.lineWidth = 2 * k; c.strokeStyle = '#1a73e8'; c.strokeRect(h.x - 4, h.y - 4, h.w + 8, h.h + 8); c.setLineDash([]);
+    const knob = (x, y, t) => { c.beginPath(); c.arc(x, y, 13 * k, 0, 7); c.fillStyle = '#fff'; c.fill(); c.strokeStyle = '#1a73e8'; c.lineWidth = 2.5 * k; c.stroke(); c.fillStyle = '#1a73e8'; c.font = `700 ${16 * k}px sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(t, x, y + 1 * k); };
+    knob(h.x + h.w + 4, h.y + h.h + 4, '⤡'); if (h.key === 'photo') knob(h.x - 4, h.y - 4, '✥');
+    c.restore();
+  }
+  function hitAt(p) { for (let i = HIT.length - 1; i >= 0; i--) { const h = HIT[i]; if (p.x >= h.x - 3 && p.x <= h.x + h.w + 3 && p.y >= h.y - 3 && p.y <= h.y + h.h + 3) return h; } return null; }
+  function handleAt(p) { const h = selHit(); if (!h) return null; const r = 18 * uik(); if (Math.hypot(p.x - (h.x + h.w + 4), p.y - (h.y + h.h + 4)) <= r) return ['size', h]; if (h.key === 'photo' && Math.hypot(p.x - (h.x - 4), p.y - (h.y - 4)) <= r) return ['move', h]; return null; }
+  function offOf(k) { const b = BN(), m = MK(b); if (!b.off) b.off = {}; if (!b.off[m]) b.off[m] = {}; return b.off[m][k] || (b.off[m][k] = { dx: 0, dy: 0, s: 1 }); }
+  function select(k) { if (SEL === k) return; SEL = k; soon(); selPanel(); }
+  window.bannerSelect = select;
   const inFrame = p => FRAME && p.x >= FRAME.x && p.x <= FRAME.x + FRAME.w && p.y >= FRAME.y && p.y <= FRAME.y + FRAME.h;
-  function curCrop() { const b = BN(), F2 = FRAME; return { b, m: F2.m, k: cropOf(b, F2.m, F2.w, F2.h) }; }
+  function curCrop() { const b = BN(); return { b, m: FRAME.m, k: cropOf(b, FRAME.m, FRAME.w, FRAME.h) }; }
   function setCrop(k) { const b = BN(); b.crop[FRAME.m] = clampCrop(b.photo, FRAME.w, FRAME.h, k); soon(); syncZoom(); }
   function zoomBy(f, p) {
     if (!FRAME || !BN().photo) return; const { b, k } = curCrop(), P = b.photo, v0 = view(P, FRAME.w, FRAME.h, k.z), z = Math.max(1, Math.min(6, k.z * f)), v1 = view(P, FRAME.w, FRAME.h, z);
     let cx = k.cx, cy = k.cy; if (p) { const dx = p.x - (FRAME.x + FRAME.w / 2), dy = p.y - (FRAME.y + FRAME.h / 2); cx += dx / P.w * (1 / v0.sc - 1 / v1.sc); cy += dy / P.h * (1 / v0.sc - 1 / v1.sc); }
     setCrop({ z, cx, cy });
   }
+  function startMove(h, p) { if (h.icon) { const it = iconOf(h.key); return { t: 'mvi', p, it, x0: it.x, y0: it.y }; } const o = OFF(BN(), h.key) || {}; return { t: 'mv', p, key: h.key, dx0: +o.dx || 0, dy0: +o.dy || 0 }; }
+  function startSize(h, p) { const d0 = Math.max(20, (p.x - h.x) + (p.y - h.y)); if (h.icon) { const it = iconOf(h.key); return { t: 'szi', p, it, w0: it.w, h0: it.h, ax: h.x, ay: h.y, d0 }; } const o = OFF(BN(), h.key) || {}; return { t: 'sz', p, key: h.key, s0: +o.s || 1, ax: h.x, ay: h.y, d0 }; }
   function bindCanvas(el) {
-    const pts = new Map(); let st0 = null, pinch = null, moved = false;
+    const pts = new Map(); let act = null, pinch = null, moved = false;
     el.addEventListener('pointerdown', e => {
-      const p = toLogical(e); if (!inFrame(p)) return; e.preventDefault();
-      if (!BN().photo) { pickPhoto(); return; }
-      el.setPointerCapture(e.pointerId); pts.set(e.pointerId, p); moved = false;
-      if (pts.size === 1) { st0 = { p, k: curCrop().k }; el.classList.add('drag'); }
-      if (pts.size === 2) { const [a, b2] = [...pts.values()]; pinch = { d: Math.hypot(a.x - b2.x, a.y - b2.y), z: curCrop().k.z }; }
+      const p = toLogical(e); e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch (x) { } pts.set(e.pointerId, p);
+      if (pts.size === 2) { if (act && act.t === 'pan') { const [a, c2] = [...pts.values()]; pinch = { d: Math.hypot(a.x - c2.x, a.y - c2.y), z: curCrop().k.z }; } else act = null; return; }
+      if (pts.size > 2) return; moved = false;
+      const hd = handleAt(p); if (hd) { act = hd[0] === 'size' ? startSize(hd[1], p) : startMove(hd[1], p); return; }
+      const h = hitAt(p); if (!h) { act = null; select(null); return; }
+      select(h.key);
+      if (h.key === 'photo') { act = !BN().photo ? { t: 'pick', p } : inFrame(p) ? { t: 'pan', p, k: curCrop().k } : startMove(h, p); return; }
+      act = startMove(h, p);
     });
     el.addEventListener('pointermove', e => {
-      const p = toLogical(e); if (!pts.size) { el.classList.toggle('onph', inFrame(p)); return; }
-      if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, p); moved = true;
-      if (pts.size >= 2 && pinch) { const [a, b2] = [...pts.values()], d = Math.hypot(a.x - b2.x, a.y - b2.y), k = curCrop().k; zoomBy(pinch.z * d / pinch.d / k.z, { x: (a.x + b2.x) / 2, y: (a.y + b2.y) / 2 }); return; }
-      if (st0) { const P = BN().photo, v = view(P, FRAME.w, FRAME.h, st0.k.z); setCrop({ z: st0.k.z, cx: st0.k.cx - (p.x - st0.p.x) / v.sc / P.w, cy: st0.k.cy - (p.y - st0.p.y) / v.sc / P.h }); }
+      const p = toLogical(e);
+      if (!pts.size) { const hd = handleAt(p), h = hd ? null : hitAt(p); el.style.cursor = hd ? (hd[0] === 'size' ? 'nwse-resize' : 'move') : h ? (h.key === 'photo' && BN().photo && h.key === SEL ? 'grab' : 'move') : 'default'; return; }
+      if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, p);
+      if (pts.size >= 2 && pinch) { const [a, c2] = [...pts.values()], d = Math.hypot(a.x - c2.x, a.y - c2.y); zoomBy(pinch.z * d / pinch.d / curCrop().k.z, { x: (a.x + c2.x) / 2, y: (a.y + c2.y) / 2 }); moved = true; return; }
+      if (!act || pts.size > 1) return; const dx = p.x - act.p.x, dy = p.y - act.p.y;
+      if (!moved && Math.hypot(dx, dy) < 3 * uik()) return; moved = true; const b = BN();
+      if (act.t === 'pan') { const P = b.photo, v = view(P, FRAME.w, FRAME.h, act.k.z); setCrop({ z: act.k.z, cx: act.k.cx - dx / v.sc / P.w, cy: act.k.cy - dy / v.sc / P.h }); return; }
+      if (act.t === 'mv') { const o = offOf(act.key); o.dx = Math.round(act.dx0 + dx); o.dy = Math.round(act.dy0 + dy); }
+      else if (act.t === 'mvi') { act.it.x = Math.round(act.x0 + dx); act.it.y = Math.round(act.y0 + dy); }
+      else { const f = Math.max(.1, ((p.x - act.ax) + (p.y - act.ay)) / act.d0); if (act.t === 'sz') offOf(act.key).s = Math.round(Math.max(.3, Math.min(3, act.s0 * f)) * 100) / 100; else { const w = Math.max(14, Math.min(1000, act.w0 * f)); act.it.w = Math.round(w); act.it.h = Math.round(w * act.h0 / act.w0); } }
+      soon();
     });
-    const up = e => { if (!pts.has(e.pointerId)) return; pts.delete(e.pointerId); if (pts.size < 2) pinch = null; if (!pts.size) { st0 = null; el.classList.remove('drag'); if (moved) changed(); } else { const p = [...pts.values()][0]; st0 = { p, k: curCrop().k }; } };
+    const up = e => {
+      if (!pts.has(e.pointerId)) return; pts.delete(e.pointerId); if (pts.size < 2) pinch = null;
+      if (pts.size) { if (act && act.t === 'pan') act = { t: 'pan', p: [...pts.values()][0], k: curCrop().k }; return; }
+      if (act && act.t === 'pick' && !moved) pickPhoto(); else if (moved) { changed(true); selPanel(); }
+      act = null;
+    };
     el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
     el.addEventListener('wheel', e => { const p = toLogical(e); if (!inFrame(p) || !BN().photo) return; e.preventDefault(); zoomBy(Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0015)), p); clearTimeout(el._wt); el._wt = setTimeout(() => changed(), 400); }, { passive: false });
   }
+  function nudge(dx, dy) { if (!SEL) return; if (isIcon(SEL)) { const it = iconOf(SEL); if (!it) return; it.x += dx; it.y += dy; } else { const o = offOf(SEL); o.dx += dx; o.dy += dy; } soon(); clearTimeout(nudge._t); nudge._t = setTimeout(() => changed(true), 500); }
+  function delIcon() { if (!isIcon(SEL)) return; BN().icons.splice(+SEL.slice(1), 1); SEL = null; changed(true); redraw(); selPanel(); }
+  function resetSel() { if (!SEL || isIcon(SEL)) return; const b = BN(), m = MK(b); if (b.off && b.off[m]) delete b.off[m][SEL]; changed(true); redraw(); selPanel(); }
+  document.addEventListener('keydown', e => {
+    if (!isBanner() || !SEL) return; const a = document.activeElement; if (a && (/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName) || a.isContentEditable)) return;
+    const st = e.shiftKey ? 10 : 1, mv = { ArrowLeft: [-st, 0], ArrowRight: [st, 0], ArrowUp: [0, -st], ArrowDown: [0, st] }[e.key];
+    if (mv) nudge(...mv); else if ((e.key === 'Delete' || e.key === 'Backspace') && isIcon(SEL)) delIcon(); else if (e.key === 'Escape') select(null); else return;
+    e.preventDefault(); e.stopImmediatePropagation();
+  }, true);
 
   /* ---------- เลือกรูป (ย่อเหลือด้านยาว ≤ 1800 px) ---------- */
   function readImage(file, max, type) {
@@ -312,39 +423,96 @@ body.banner #side.tx #insp,body.banner #side #insp{display:block!important}body.
   const optS = (v, o) => Object.entries(o).map(([k, t]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${t}</option>`).join('');
   function insp(force) {
     const P = $('#insp'); if (!P) return; const b = BN();
-    if (!force && P.dataset.bn === '1') return; if (P.contains(document.activeElement) && P.dataset.bn === '1' && document.activeElement.tagName === 'INPUT' && document.activeElement.type === 'text') return;
+    if (!force && P.dataset.bn === '1') return;
     P.dataset.bn = '1';
-    const tx = (k, lab, v, ph) => `<div class="ir"><label class="l">${lab}</label><input type="text" data-bk="${k}" value="${esc(v || '')}" placeholder="${ph || ''}"></div>`;
+    const tx = (k, lab, v, ph) => `<div class="ir"><label class="l">${lab}</label><input type="text" data-bk="${k}" value="${esc(v || '')}" placeholder="${ph || ''}"></div>`, sp = SP(b);
+    const grp = (g, gi) => `<div class="bng"><div class="bnrow"><input type="text" data-gl="${gi}" value="${esc(g.label || '')}" list="bnLabels" placeholder="หัวข้อกลุ่ม เช่น ครูที่ปรึกษา" class="bnlab">${gi ? `<button class="tb sm" data-ga="up" data-g="${gi}" title="เลื่อนขึ้น">↑</button>` : ''}<button class="tb sm" data-ga="delg" data-g="${gi}" title="ลบกลุ่ม">✕</button></div>
+${(g.names.length ? g.names : ['']).map((n, ni) => `<div class="bnrow"><input type="text" data-gn="${gi}:${ni}" value="${esc(n || '')}" placeholder="ชื่อ–นามสกุล"><button class="tb sm" data-ga="deln" data-g="${gi}" data-n="${ni}" title="ลบชื่อ">−</button></div>`).join('')}
+<button class="lnk" data-ga="addn" data-g="${gi}">＋ เพิ่มชื่อ</button></div>`;
+    const sl = (k, lab, min, max, st, v) => `<div class="ir"><label class="l">${lab} <span data-spv="${k}">${v}</span></label><input type="range" data-sp="${k}" min="${min}" max="${max}" step="${st}" value="${v}"></div>`;
     P.innerHTML = `<div class="bnf"><h4 style="margin:0 0 6px">ป้ายแสดงความยินดี</h4>
 <div class="ir seg"><button class="tb ${b.mode !== 'g' ? 'on' : ''}" data-bm="s">แบบเดี่ยว</button><button class="tb ${b.mode === 'g' ? 'on' : ''}" data-bm="g">แบบกลุ่ม/คู่</button></div>
+<div id="bnSel"></div>
 <h5>รางวัล</h5>
 <div class="ir"><label class="l">ระดับรางวัล</label><select data-bk="rank">${optS(b.rank, { '1': 'ชนะเลิศ', '2': 'รองชนะเลิศ อันดับ 1', '3': 'รองชนะเลิศ อันดับ 2', '0': 'ไม่มีอันดับ (เฉพาะเหรียญ)' })}</select></div>
 <div class="ir"><label class="l">ระดับเหรียญ</label><select data-bk="medal">${optS(b.medal, { g: 'ทอง', s: 'เงิน', b: 'ทองแดง' })}</select></div>
 ${tx('t1', 'ชื่อรายการ บรรทัด 1', b.t1, 'การแข่งขันอัจฉริยภาพ')}${tx('t2', 'ชื่อรายการ บรรทัด 2', b.t2, 'ทางคณิตศาสตร์ (เว้นว่างได้)')}
 <div class="ir" style="display:flex;gap:8px"><div style="flex:1"><label class="l">ระดับชั้น</label><select data-bk="lv">${optS(b.lv, { 'ต้น': 'ม.ต้น', 'ปลาย': 'ม.ปลาย', '': 'ไม่แสดง' })}</select></div><div style="flex:1"><label class="l">คะแนน</label><input type="text" data-bk="score" value="${esc(b.score || '')}" placeholder="94.50" inputmode="decimal"></div></div>
-<h5>นักเรียน (1–3 คน)</h5>${[0, 1, 2].map(i => `<div class="ir"><input type="text" data-bs="${i}" value="${esc(b.stu[i] || '')}" placeholder="คนที่ ${i + 1}"></div>`).join('')}
-<h5>ครูผู้ฝึกสอน (1–2 คน)</h5>${[0, 1].map(i => `<div class="ir"><input type="text" data-bt="${i}" value="${esc(b.tea[i] || '')}" placeholder="คนที่ ${i + 1}"></div>`).join('')}
+<h5>รายชื่อ</h5><p class="bnhint">กลุ่มแรกแสดงตัวใหญ่ (เช่น นักเรียน) · ตั้งหัวข้อกลุ่มเองได้ · แบบกลุ่ม/คู่แสดงได้สูงสุด 4 กลุ่ม</p>
+${b.groups.map(grp).join('')}${b.groups.length < 5 ? '<button class="tb" data-ga="addg">＋ เพิ่มกลุ่มรายชื่อ</button>' : ''}
+<datalist id="bnLabels">${LABELS.map(l => `<option value="${l}">`).join('')}</datalist>
 <h5>รูปถ่าย</h5>
-<div class="ir" style="display:flex;gap:6px"><button class="tb" data-ba="photo">🖼 ${b.photo ? 'เปลี่ยนรูป' : 'เลือกรูป'}</button>${b.photo ? '<button class="tb" data-ba="reset">↺ จัดกรอบใหม่</button>' : ''}</div>
+<div class="ir" style="display:flex;gap:6px"><button class="tb" data-ba="photo">🖼 ${b.photo ? 'เปลี่ยนรูป' : 'เลือกรูป'}</button>${b.photo ? '<button class="tb" data-ba="reset">↺ จัดภาพในกรอบใหม่</button>' : ''}</div>
 ${b.photo ? `<div class="ir"><label class="l">ซูมรูป</label><input type="range" id="bnZ" min="1" max="4" step="0.01" value="1"></div>` : ''}
 ${b.mode !== 'g' ? `<div class="ir"><label class="l">ความสูงกรอบรูป (330–520 px)</label><input type="range" data-bk="ph" min="330" max="520" step="5" value="${b.ph || 460}"></div>` : ''}
-<p class="bnhint" style="margin:4px 0">ลากบนรูปเพื่อเลื่อน · หมุนล้อเมาส์หรือถ่างนิ้วเพื่อซูม · แบบเดี่ยวควรเห็นศีรษะถึงเอว และเว้นเหนือศีรษะเล็กน้อย</p>
-<h5>ทั้งป้าย</h5><div class="ir" style="display:flex;gap:6px;flex-wrap:wrap"><button class="tb" data-ba="head">⚙ หัวป้ายและโลโก้</button><button class="tb primary" data-ba="png">⬇ ส่งออก PNG</button></div></div>`;
-    syncZoom();
+<h5>ระยะห่าง</h5>
+${sl('t', 'ระยะบรรทัดชื่อรายการ', 1.25, 2.2, .05, sp.t)}${sl('l', 'ระยะบรรทัดรายชื่อ', 1.25, 2.2, .05, sp.l)}${sl('g', 'ระยะห่างระหว่างส่วน', 0, 40, 1, sp.g)}
+<h5>แทรกไอคอน</h5><div class="bnicons">${Object.keys(ICONS).map(k => `<button class="tb" data-ic="${k}" title="${ICONS[k][0]}"><canvas width="88" height="88" data-ith="${k}"></canvas></button>`).join('')}<button class="tb" data-ba="icup" title="อัปโหลดรูปไอคอน/โลโก้ (PNG พื้นใส)"><span style="font-size:13px">อัปโหลด<br>รูปเอง</span></button></div>
+<h5>ทั้งป้าย</h5><div class="ir" style="display:flex;gap:6px;flex-wrap:wrap"><button class="tb" data-ba="head">⚙ หัวป้ายและโลโก้</button><button class="tb" data-ba="resetall">↺ คืนตำแหน่งทุกชิ้น</button><button class="tb primary" data-ba="png">⬇ ส่งออก PNG</button></div></div>`;
+    selPanel(); syncZoom();
+    $$('#insp canvas[data-ith]').forEach(cn => { const c = cn.getContext('2d'), k = cn.dataset.ith, [, w, h] = ICONS[k], s = Math.min(70 / w, 70 / h); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, 88, 88); c.fillStyle = '#EEF3FC'; c.fillRect(0, 0, 88, 88); drawIcon(c, { k, x: (88 - w * s) / 2, y: (88 - h * s) / 2, w: w * s, h: h * s }); });
   }
-  const setMode = m => { const b = BN(); if (b.mode === m) return; b.mode = m; changed(true); redraw(); insp(true); $$('#bnBar [data-bm]').forEach(x => x.classList.toggle('on', x.dataset.bm === m)); };
+  function selPanel() {
+    const box = $('#bnSel'); if (!box) return; const b = BN();
+    if (!SEL || !HIT.some(h => h.key === SEL) && !isIcon(SEL)) { box.innerHTML = `<p class="bnhint" style="margin:6px 0">แตะชิ้นใดก็ได้บนป้ายเพื่อเลือก แล้วลากเพื่อย้าย · ลากจุด ⤡ เพื่อย่อ/ขยาย · ปุ่มลูกศรขยับทีละ 1 px (Shift = 10 px)</p>`; return; }
+    if (isIcon(SEL)) {
+      const it = iconOf(SEL); if (!it) { SEL = null; return selPanel(); }
+      const pct = Math.round(it.w / (it.w0 || it.w) * 100);
+      box.innerHTML = `<div class="bnsel"><b>${esc(selName(SEL))}</b><div class="ir"><label class="l">ขนาด <span data-szv>${pct}%</span></label><input type="range" data-sz min="20" max="400" value="${pct}"></div>
+${colorable(it.k) ? `<div class="ir"><label class="l">สี</label><select data-icol>${optS(it.col || (SYM[it.k] ? 'gold' : 'gold'), { gold: 'ทอง', navy: 'น้ำเงินเข้ม', blue: 'น้ำเงิน', white: 'ขาว' })}</select></div>` : ''}
+<div class="bnrow"><button class="tb" data-sa="dup">⧉ ทำซ้ำ</button><button class="tb" data-sa="del">🗑 ลบไอคอน</button></div></div>`;
+      return;
+    }
+    const o = OFF(b, SEL) || {}, pct = Math.round((+o.s || 1) * 100);
+    box.innerHTML = `<div class="bnsel"><b>${esc(selName(SEL))}</b><div class="ir"><label class="l">ขนาด <span data-szv>${pct}%</span></label><input type="range" data-sz min="30" max="300" value="${pct}"></div>
+${SEL === 'photo' ? '<p class="bnhint">ลากในรูปเพื่อเลื่อนภาพ · ลากขอบทองหรือจุด ✥ เพื่อย้ายกรอบ</p>' : ''}<div class="bnrow"><button class="tb" data-sa="reset">↺ คืนตำแหน่งและขนาดเดิม</button></div></div>`;
+  }
+  const setMode = m => { const b = BN(); if (b.mode === m) return; b.mode = m; SEL = null; changed(true); redraw(); insp(true); $$('#bnBar [data-bm]').forEach(x => x.classList.toggle('on', x.dataset.bm === m)); };
+  function addIcon(k, src, w, h) {
+    const b = BN(); if (!b.icons) b.icons = []; const n = b.icons.length % 6;
+    b.icons.push({ k, src: src || undefined, x: Math.round(S / 2 - w / 2 + n * 24), y: Math.round(S / 2 - h / 2 + n * 24), w: Math.round(w), h: Math.round(h), w0: Math.round(w), h0: Math.round(h) });
+    SEL = 'i' + (b.icons.length - 1); changed(true); redraw(); selPanel();
+  }
+  async function uploadIcon() { const f = await pickFile('image/*'); if (!f) return; try { const P = await readImage(f, 800, 'image/png'); await waitImg(P.src); const s = Math.min(220 / P.w, 220 / P.h); addIcon('img', P.src, P.w * s, P.h * s); } catch (e) { toast('เปิดรูปนี้ไม่ได้'); } }
   document.addEventListener('input', e => {
-    if (!isBanner() || !e.target.closest('#insp .bnf')) return; const t = e.target, b = BN();
+    if (!isBanner() || !e.target.closest('#insp .bnf')) return; const t = e.target, b = BN(), d = t.dataset;
     if (t.id === 'bnZ') { if (!FRAME) return; const k = curCrop().k; setCrop({ z: +t.value, cx: k.cx, cy: k.cy }); clearTimeout(t._t); t._t = setTimeout(() => changed(), 400); return; }
-    if (t.dataset.bk) { b[t.dataset.bk] = t.dataset.bk === 'ph' ? +t.value : t.value; if (t.dataset.bk === 'ph') delete b.crop.s; }
-    else if (t.dataset.bs != null) b.stu[+t.dataset.bs] = t.value; else if (t.dataset.bt != null) b.tea[+t.dataset.bt] = t.value; else return;
+    if (d.sz != null) {
+      const v = +t.value; const lab = $('#bnSel [data-szv]'); if (lab) lab.textContent = v + '%';
+      if (isIcon(SEL)) { const it = iconOf(SEL); if (!it) return; const cx = it.x + it.w / 2, cy = it.y + it.h / 2, w0 = it.w0 || it.w, h0 = it.h0 || it.h; it.w = Math.round(w0 * v / 100); it.h = Math.round(h0 * v / 100); it.x = Math.round(cx - it.w / 2); it.y = Math.round(cy - it.h / 2); }
+      else if (SEL) offOf(SEL).s = v / 100;
+      soon(); clearTimeout(t._t); t._t = setTimeout(() => changed(true), 400); return;
+    }
+    if (d.bk) { b[d.bk] = d.bk === 'ph' ? +t.value : t.value; if (d.bk === 'ph') delete b.crop.s; }
+    else if (d.gl != null) b.groups[+d.gl].label = t.value;
+    else if (d.gn != null) { const [gi, ni] = d.gn.split(':').map(Number); b.groups[gi].names[ni] = t.value; }
+    else if (d.sp) { b.sp = Object.assign(SP(b), { [d.sp]: +t.value }); const v = $(`#insp [data-spv="${d.sp}"]`); if (v) v.textContent = t.value; }
+    else return;
     soon(); changed();
   });
-  document.addEventListener('change', e => { if (isBanner() && e.target.closest('#insp .bnf select')) { soon(); changed(true); } });
+  document.addEventListener('change', e => {
+    if (!isBanner()) return; const t = e.target;
+    if (t.matches('#insp [data-icol]')) { const it = iconOf(SEL); if (it) { it.col = t.value; soon(); changed(true); } return; }
+    if (t.closest('#insp .bnf select')) { soon(); changed(true); }
+  });
   document.addEventListener('click', e => {
     if (!isBanner()) return; const m = e.target.closest('#insp [data-bm], #bnBar [data-bm]'); if (m) { setMode(m.dataset.bm); return; }
-    const a = e.target.closest('#insp [data-ba], #bnBar [data-ba]'); if (!a) return;
-    ({ photo: pickPhoto, reset: resetCrop, head: openHead, png: exportPNG, fit: fitZoom })[a.dataset.ba]();
+    const ic = e.target.closest('#insp [data-ic]'); if (ic) { const [, w, h] = ICONS[ic.dataset.ic]; addIcon(ic.dataset.ic, null, w, h); return; }
+    const sa = e.target.closest('#insp [data-sa]'); if (sa) { const a = sa.dataset.sa; if (a === 'del') delIcon(); else if (a === 'reset') resetSel(); else if (a === 'dup') { const it = iconOf(SEL); if (it) { BN().icons.push(Object.assign({}, it, { x: it.x + 30, y: it.y + 30 })); SEL = 'i' + (BN().icons.length - 1); changed(true); redraw(); selPanel(); } } return; }
+    const ga = e.target.closest('#insp [data-ga]');
+    if (ga) {
+      const b = BN(), gi = +ga.dataset.g, G = b.groups, a = ga.dataset.ga;
+      if (a === 'addg') G.push({ label: G.length ? 'ครูที่ปรึกษา' : 'นักเรียน', names: [''] });
+      else if (a === 'delg') G.splice(gi, 1);
+      else if (a === 'up' && gi > 0) [G[gi - 1], G[gi]] = [G[gi], G[gi - 1]];
+      else if (a === 'addn') { if (G[gi].names.length >= 10) return toast('ใส่ได้สูงสุด 10 ชื่อต่อกลุ่ม'); G[gi].names.push(''); }
+      else if (a === 'deln') { G[gi].names.splice(+ga.dataset.n, 1); if (!G[gi].names.length) G[gi].names.push(''); }
+      changed(true); redraw(); insp(true);
+      if (a === 'addn' || a === 'addg') { const ins = $$(`#insp [data-gn^="${a === 'addg' ? G.length - 1 : gi}:"]`); if (ins.length) ins[ins.length - 1].focus(); }
+      return;
+    }
+    const at = e.target.closest('#insp [data-ba], #bnBar [data-ba]'); if (!at) return;
+    ({ photo: pickPhoto, reset: resetCrop, head: openHead, png: exportPNG, fit: fitZoom, icup: uploadIcon, resetall: () => { const b = BN(); if (b.off) b.off[MK(b)] = {}; changed(true); redraw(); selPanel(); } })[at.dataset.ba]();
   });
   const bar = document.createElement('div'); bar.id = 'bnBar';
   bar.innerHTML = '<button data-bm="s">แบบเดี่ยว</button><button data-bm="g">แบบกลุ่ม/คู่</button><span class="sep"></span><button data-ba="photo">🖼 รูป</button><button data-ba="head">⚙ หัวป้าย</button><button data-ba="fit">⤢ พอดีจอ</button><button class="pri" data-ba="png">⬇ PNG</button>';
