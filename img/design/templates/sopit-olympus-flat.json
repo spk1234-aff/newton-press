@@ -1,0 +1,233 @@
+{
+ "id": "sopit-olympus-flat",
+ "name": "Sopit Games · เทพโอลิมปัสสีฟ้า",
+ "base": {
+  "w": 1920,
+  "h": 1080
+ },
+ "bg": "#1C3C97",
+ "els": [
+  {
+   "t": "img",
+   "src": "assets/olympus-flat-bg.svg",
+   "x": 0,
+   "y": 0,
+   "w": 1920,
+   "h": 1080,
+   "name": "ภาพพื้นหลัง",
+   "lock": true
+  },
+  {
+   "t": "img",
+   "src": "assets/school-logo.png",
+   "x": 900,
+   "y": 28,
+   "w": 120,
+   "h": 142,
+   "name": "ตราโรงเรียน"
+  },
+  {
+   "t": "text",
+   "text": "SOPIT GAMES",
+   "x": 358,
+   "y": 192,
+   "w": 1205,
+   "size": 176,
+   "weight": 700,
+   "color": "#FFFFFF",
+   "align": "center",
+   "lh": 1,
+   "outline": {
+    "w": 7,
+    "c": "#0E1E5C"
+   },
+   "shadow": {
+    "dx": 10,
+    "dy": 11,
+    "c": "#0E1E5C"
+   }
+  },
+  {
+   "t": "text",
+   "text": "2026",
+   "x": 634,
+   "y": 364,
+   "w": 653,
+   "size": 250,
+   "weight": 700,
+   "color": "#F3C64E",
+   "align": "center",
+   "lh": 1,
+   "outline": {
+    "w": 7,
+    "c": "#0E1E5C"
+   },
+   "shadow": {
+    "dx": 10,
+    "dy": 11,
+    "c": "#0E1E5C"
+   }
+  },
+  {
+   "t": "shape",
+   "kind": "poly",
+   "x": 590,
+   "y": 612,
+   "w": 50,
+   "h": 76,
+   "pts": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     0.32,
+     0.5
+    ]
+   ],
+   "fill": "#0A1647"
+  },
+  {
+   "t": "shape",
+   "kind": "poly",
+   "x": 1280,
+   "y": 612,
+   "w": 50,
+   "h": 76,
+   "pts": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     0.68,
+     0.5
+    ],
+    [
+     1,
+     1
+    ],
+    [
+     0,
+     1
+    ]
+   ],
+   "fill": "#0A1647"
+  },
+  {
+   "t": "shape",
+   "kind": "rect",
+   "x": 620,
+   "y": 600,
+   "w": 680,
+   "h": 78,
+   "fill": "#0E1E5C",
+   "name": "ริบบิ้น"
+  },
+  {
+   "t": "text",
+   "text": "SPORTS DAY",
+   "x": 720,
+   "y": 610,
+   "w": 489,
+   "size": 64,
+   "weight": 700,
+   "color": "#F3C64E",
+   "align": "center",
+   "lh": 1,
+   "ls": 8
+  },
+  {
+   "t": "text",
+   "text": "STRONGER TOGETHER  ·  GO FURTHER",
+   "x": 584,
+   "y": 701,
+   "w": 751,
+   "size": 34,
+   "weight": 700,
+   "color": "#FFFFFF",
+   "align": "center",
+   "lh": 1,
+   "ls": 3.4,
+   "ws": "pre"
+  },
+  {
+   "t": "shape",
+   "kind": "poly",
+   "x": 636,
+   "y": 748,
+   "w": 648,
+   "h": 76,
+   "pts": [
+    [
+     0.037037037037037035,
+     0
+    ],
+    [
+     0.9629629629629629,
+     0
+    ],
+    [
+     1,
+     0.5
+    ],
+    [
+     0.9629629629629629,
+     1
+    ],
+    [
+     0.037037037037037035,
+     1
+    ],
+    [
+     0,
+     0.5
+    ]
+   ],
+   "fill": "#F3C64E",
+   "name": "แผ่นป้ายวันที่"
+  },
+  {
+   "t": "text",
+   "text": "2–4 ธันวาคม 2569",
+   "x": 679,
+   "y": 756,
+   "w": 562,
+   "size": 66,
+   "weight": 700,
+   "color": "#0E1E5C",
+   "align": "center",
+   "lh": 1
+  },
+  {
+   "t": "text",
+   "text": "โรงเรียนโซ่พิสัยพิทยาคม  ·  SOPHISAIPITTAYAKOM SCHOOL",
+   "x": 510,
+   "y": 838,
+   "w": 901,
+   "size": 30,
+   "weight": 700,
+   "color": "#FFFFFF",
+   "align": "center",
+   "lh": 1,
+   "ls": 1.5,
+   "ws": "pre"
+  }
+ ]
+}

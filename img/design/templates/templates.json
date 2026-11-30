@@ -1,0 +1,26 @@
+[
+ {
+  "id": "sopit-engraved",
+  "name": "Sopit Games · ลายเส้นภาพพิมพ์",
+  "file": "templates/sopit-engraved.json",
+  "ratio": "16:9"
+ },
+ {
+  "id": "sopit-olympus-flat",
+  "name": "Sopit Games · เทพโอลิมปัสสีฟ้า",
+  "file": "templates/sopit-olympus-flat.json",
+  "ratio": "16:9"
+ },
+ {
+  "id": "sopit-track",
+  "name": "Sopit Games · ลู่วิ่งสีอิฐ",
+  "file": "templates/sopit-track.json",
+  "ratio": "16:9"
+ },
+ {
+  "id": "sopit-original",
+  "name": "Sopit Games · ภาพต้นฉบับ (แก้โลโก้แล้ว)",
+  "file": "templates/sopit-original.json",
+  "ratio": "16:9"
+ }
+]

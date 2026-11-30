@@ -1,0 +1,22 @@
+{
+ "id": "sopit-original",
+ "name": "Sopit Games · ภาพต้นฉบับ (แก้โลโก้แล้ว)",
+ "base": {
+  "w": 1920,
+  "h": 1080
+ },
+ "bg": "#2A56C8",
+ "note": "ข้อความอยู่ในภาพ แก้ไม่ได้ ใส่ข้อความใหม่ทับได้",
+ "els": [
+  {
+   "t": "img",
+   "src": "assets/sopit-original-fixed.webp",
+   "x": 0,
+   "y": 0,
+   "w": 1920,
+   "h": 1080,
+   "name": "ภาพป้าย",
+   "lock": true
+  }
+ ]
+}

@@ -1,0 +1,198 @@
+[
+ {
+  "file": "elements/engraved/zeus.png",
+  "name": "เทพซุส",
+  "cat": "ลายเส้นภาพพิมพ์",
+  "w": 525,
+  "h": 940
+ },
+ {
+  "file": "elements/engraved/goddess.png",
+  "name": "เทพีสวมมงกุฎมะกอก",
+  "cat": "ลายเส้นภาพพิมพ์",
+  "w": 540,
+  "h": 897
+ },
+ {
+  "file": "elements/engraved/laurel-wreath.png",
+  "name": "ช่อมะกอกทองคู่",
+  "cat": "ลายเส้นภาพพิมพ์",
+  "w": 721,
+  "h": 330
+ },
+ {
+  "file": "elements/engraved/athlete-run.png",
+  "name": "นักวิ่ง",
+  "cat": "ลายเส้นภาพพิมพ์",
+  "w": 185,
+  "h": 266
+ },
+ {
+  "file": "elements/engraved/athlete-basket.png",
+  "name": "นักบาสเกตบอล",
+  "cat": "ลายเส้นภาพพิมพ์",
+  "w": 136,
+  "h": 324
+ },
+ {
+  "file": "elements/engraved/athlete-foot.png",
+  "name": "นักฟุตบอล",
+  "cat": "ลายเส้นภาพพิมพ์",
+  "w": 216,
+  "h": 264
+ },
+ {
+  "file": "elements/engraved/athlete-volley.png",
+  "name": "นักวอลเลย์บอล",
+  "cat": "ลายเส้นภาพพิมพ์",
+  "w": 157,
+  "h": 290
+ },
+ {
+  "file": "elements/engraved/athlete-cheer.png",
+  "name": "เชียร์ลีดเดอร์",
+  "cat": "ลายเส้นภาพพิมพ์",
+  "w": 174,
+  "h": 316
+ },
+ {
+  "file": "elements/engraved/athlete-band.png",
+  "name": "นักทรัมเป็ตวงโยธวาทิต",
+  "cat": "ลายเส้นภาพพิมพ์",
+  "w": 143,
+  "h": 312
+ },
+ {
+  "file": "elements/engraved/trophy.png",
+  "name": "ถ้วยรางวัลทอง",
+  "cat": "ลายเส้นภาพพิมพ์",
+  "w": 218,
+  "h": 209
+ },
+ {
+  "file": "elements/engraved/ball-football.png",
+  "name": "ลูกฟุตบอล",
+  "cat": "ลายเส้นภาพพิมพ์",
+  "w": 78,
+  "h": 78
+ },
+ {
+  "file": "elements/engraved/ball-basketball.png",
+  "name": "ลูกบาสเกตบอล",
+  "cat": "ลายเส้นภาพพิมพ์",
+  "w": 82,
+  "h": 82
+ },
+ {
+  "file": "elements/engraved/temple.png",
+  "name": "วิหารกรีก",
+  "cat": "ลายเส้นภาพพิมพ์",
+  "w": 436,
+  "h": 312
+ },
+ {
+  "file": "elements/engraved/stadium-arches.png",
+  "name": "อัฒจันทร์โค้งแบบโบราณ",
+  "cat": "ลายเส้นภาพพิมพ์",
+  "w": 456,
+  "h": 196
+ },
+ {
+  "file": "elements/engraved/doves.png",
+  "name": "นกพิราบคู่",
+  "cat": "ลายเส้นภาพพิมพ์",
+  "w": 167,
+  "h": 115
+ },
+ {
+  "file": "elements/engraved/clouds.png",
+  "name": "กลุ่มเมฆ",
+  "cat": "ลายเส้นภาพพิมพ์",
+  "w": 591,
+  "h": 418
+ },
+ {
+  "file": "elements/flat/zeus.svg",
+  "name": "เทพซุส",
+  "cat": "ภาพเวกเตอร์สีเรียบ",
+  "w": 527,
+  "h": 942
+ },
+ {
+  "file": "elements/flat/nike.svg",
+  "name": "เทพีไนกี้มีปีก",
+  "cat": "ภาพเวกเตอร์สีเรียบ",
+  "w": 542,
+  "h": 901
+ },
+ {
+  "file": "elements/flat/laurel-wreath.svg",
+  "name": "ช่อมะกอกทองคู่",
+  "cat": "ภาพเวกเตอร์สีเรียบ",
+  "w": 724,
+  "h": 335
+ },
+ {
+  "file": "elements/flat/picto-run.svg",
+  "name": "สัญลักษณ์นักวิ่ง",
+  "cat": "ภาพเวกเตอร์สีเรียบ",
+  "w": 158,
+  "h": 195
+ },
+ {
+  "file": "elements/flat/picto-basket.svg",
+  "name": "สัญลักษณ์บาสเกตบอล",
+  "cat": "ภาพเวกเตอร์สีเรียบ",
+  "w": 117,
+  "h": 207
+ },
+ {
+  "file": "elements/flat/picto-foot.svg",
+  "name": "สัญลักษณ์ฟุตบอล",
+  "cat": "ภาพเวกเตอร์สีเรียบ",
+  "w": 169,
+  "h": 199
+ },
+ {
+  "file": "elements/flat/picto-volley.svg",
+  "name": "สัญลักษณ์วอลเลย์บอล",
+  "cat": "ภาพเวกเตอร์สีเรียบ",
+  "w": 112,
+  "h": 212
+ },
+ {
+  "file": "elements/flat/picto-cheer.svg",
+  "name": "สัญลักษณ์เชียร์ลีดเดอร์",
+  "cat": "ภาพเวกเตอร์สีเรียบ",
+  "w": 128,
+  "h": 205
+ },
+ {
+  "file": "elements/flat/picto-band.svg",
+  "name": "สัญลักษณ์วงโยธวาทิต",
+  "cat": "ภาพเวกเตอร์สีเรียบ",
+  "w": 128,
+  "h": 207
+ },
+ {
+  "file": "elements/flat/trophy.svg",
+  "name": "ถ้วยรางวัล",
+  "cat": "ภาพเวกเตอร์สีเรียบ",
+  "w": 196,
+  "h": 200
+ },
+ {
+  "file": "elements/flat/cloud.svg",
+  "name": "ก้อนเมฆ",
+  "cat": "ภาพเวกเตอร์สีเรียบ",
+  "w": 536,
+  "h": 290
+ },
+ {
+  "file": "elements/flat/thai-flag-ribbon.svg",
+  "name": "ริบบิ้นธงชาติไทย",
+  "cat": "ภาพเวกเตอร์สีเรียบ",
+  "w": 1920,
+  "h": 132
+ }
+]
