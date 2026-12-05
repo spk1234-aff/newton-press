@@ -130,7 +130,7 @@ document.addEventListener('load', e => { const t = e.target; if (t && t.tagName 
           if (P.length < 2) return; const Q = P.map(S); const cc = c || WC.bk;
           s += pl(Q, sty(cc, w || 2.2, dash)); addPoly(Q); if (o.flags.arrow) s += arrowHead(Q[Q.length - 2], Q[Q.length - 1], cc, 11);
         } else if (k === 'poly' || k === 'รูปหลายเหลี่ยม') {
-          if (P.length < 3) return; addPoly(P.map(S), true); s += pg(P.map(S), sty(c || WC.rd, w || 2.2, dash).replace('fill="none"', `fill="${col(o.fill, 'none')}"`));
+          if (P.length < 3) return; addPoly(P.map(S), true); s += pg(P.map(S), sty(c || WC.rd, w || 2.2, dash).replace('fill="none"', `fill="${col(o.fill, 'none')}"${o.op ? ` fill-opacity="${o.op}"` : ''}`));
         } else if (k === 'rect' || k === 'กล่อง') {
           if (P.length < 2) return; const [a, b] = P.map(S); const xL = Math.min(a[0], b[0]), yT = Math.min(a[1], b[1]), ww = Math.abs(b[0] - a[0]), hh = Math.abs(b[1] - a[1]); const r = o.r ? num(o.r) : 0; const cc = c || WC.rd;
           if (o.flags.shadow) s += `<rect x="${f1(xL + 4)}" y="${f1(yT + 4)}" width="${f1(ww)}" height="${f1(hh)}" rx="${r}" fill="#e3d3cf"/>`;
