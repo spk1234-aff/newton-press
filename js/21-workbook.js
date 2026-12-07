@@ -76,8 +76,18 @@ document.addEventListener('load', e => { const t = e.target; if (t && t.tagName 
     let bg = '', s = '', top = '';
     // ---------- กันตัวอักษรทับ: เก็บสิ่งกีดขวาง (เส้น จุด ข้อความตายตัว) แล้ววางป้ายในที่ว่าง ----------
     const OBP = [], OBB = [], OBD = [], LAB = [], TICKS = [], LBX = [];
-    const tw = (str, fs) => { const t = String(str).replace(/[\^_{}$]/g, ''); let w = 0; for (const ch of t) { if (/[\u0E31\u0E34-\u0E3A\u0E47-\u0E4E]/.test(ch)) continue; w += /[\u0E00-\u0E7F]/.test(ch) ? .5 : /[A-Za-z]/.test(ch) ? .56 : /\s/.test(ch) ? .3 : .52; } return w * fs; };
-    const bx = (x, y, str, fs, a) => { const w = tw(str, fs), h = fs * (/[\u0E00-\u0E7F]/.test(str) ? 1.3 : 1.1); const L = a === 'start' ? x : a === 'end' ? x - w : x - w / 2; return [L, y - h / 2, L + w, y + h / 2]; };
+    const FT = typeof figTexIs === 'function';
+    const tw = (str, fs) => { if (FT && (ax.on || figTexIs(str))) return figTextW(str, fs); const t = String(str).replace(/[\^_{}$]/g, ''); let w = 0; for (const ch of t) { if (/[\u0E31\u0E34-\u0E3A\u0E47-\u0E4E]/.test(ch)) continue; w += /[\u0E00-\u0E7F]/.test(ch) ? .5 : /[A-Za-z]/.test(ch) ? .56 : /\s/.test(ch) ? .3 : .52; } return w * fs; };
+    const bx = (x, y, str, fs, a) => { const w = tw(str, fs), h = fs * (/[\u0E00-\u0E7F]/.test(str) ? 1.3 : 1.1); const L = a === 'start' ? x : a === 'end' ? x - w : x - w / 2;
+      if (FT && figTexIs(str)) { const b = figTexBox(str, fs), yb = y + fs * .34; return [L, Math.min(yb - b.a, y - h / 2), L + w, Math.max(yb + b.d, y + h / 2)]; }   // สมการ LaTeX (เศษส่วน ราก): ใช้ความสูงจริง
+      return [L, y - h / 2, L + w, y + h / 2]; };
+    // ---------- รูปที่มีแกน: สีพื้นอยู่ใต้แกน · ตัวอักษรมีขอบสีพื้นหลังรอบตัว (อ่านออกแม้พาดเส้น) ----------
+    let fl = ''; const FILLS = []; let nAx = 0; const TKQ = [];
+    const mixW = (hex, op) => { const k = Math.max(0, Math.min(1, +op)); return '#' + [1, 3, 5].map(i => Math.round(255 + (parseInt(hex.slice(i, i + 2), 16) - 255) * k).toString(16).padStart(2, '0')).join(''); };
+    const addFill = (Q, fill, op) => { if (/^#[0-9a-f]{6}$/i.test(fill)) FILLS.push({ Q, c: op ? mixW(fill, op) : fill }); };
+    const inPoly = (q, Q) => { let r = false; for (let i = 0, j = Q.length - 1; i < Q.length; j = i++) if ((Q[i][1] > q[1]) !== (Q[j][1] > q[1]) && q[0] < (Q[j][0] - Q[i][0]) * (q[1] - Q[i][1]) / (Q[j][1] - Q[i][1]) + Q[i][0]) r = !r; return r; };
+    const bgAt = B => { const q = [(B[0] + B[2]) / 2, (B[1] + B[3]) / 2]; let c = '#ffffff'; for (const f of FILLS) if (inPoly(q, f.Q)) c = f.c; return c; };
+    const halo = (svg, hc, fs) => svg.replace(/<text /g, `<text style="paint-order:stroke;stroke:${hc};stroke-width:${Math.max(2.4, fs * .2).toFixed(1)}px;stroke-linejoin:round" `);
     const addSeg = (a, b) => { const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 4)); for (let i = 0; i <= n; i++) OBP.push([a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n]); };
     const addPoly = (Q, close) => { for (let i = 0; i < Q.length - 1; i++) addSeg(Q[i], Q[i + 1]); if (close && Q.length > 2) addSeg(Q[Q.length - 1], Q[0]); };
     const clipSeg = (a, b) => { let t0 = 0, t1 = 1; const dx = b[0] - a[0], dy = b[1] - a[1]; const ck = (pp, q) => { if (!pp) return q >= 0; const r = q / pp; if (pp < 0) { if (r > t1) return false; if (r > t0) t0 = r; } else { if (r < t0) return false; if (r < t1) t1 = r; } return true; }; if (!(ck(-dx, a[0]) && ck(dx, W - a[0]) && ck(-dy, a[1]) && ck(dy, H - a[1]))) return null; return [[a[0] + t0 * dx, a[1] + t0 * dy], [a[0] + t1 * dx, a[1] + t1 * dy]]; };
@@ -89,23 +99,23 @@ document.addEventListener('load', e => { const t = e.target; if (t && t.tagName 
         if (gx) for (let x = Math.ceil(ax.xa / gx - 1e-9) * gx; x <= ax.xb + 1e-9; x += gx) bg += `<path d="M${f1(X(x))} ${f1(Y(ax.ya))}V${f1(Y(ax.yb))}" stroke="#dde1ec" stroke-width="1"/>`;
         if (gy) for (let y = Math.ceil(ax.ya / gy - 1e-9) * gy; y <= ax.yb + 1e-9; y += gy) bg += `<path d="M${f1(X(ax.xa))} ${f1(Y(y))}H${f1(X(ax.xb))}" stroke="#dde1ec" stroke-width="1"/>`;
       }
-      const AC = '#333333', ex = 12;
-      bg += `<path d="M${f1(X(ax.xa) - 4)} ${f1(Y(oy))}H${f1(X(ax.xb) + ex)}" stroke="${AC}" stroke-width="1.5"/>` + arrowHead([X(ax.xb), Y(oy)], [X(ax.xb) + ex + 6, Y(oy)], AC, 11);
-      bg += `<path d="M${f1(X(ox))} ${f1(Y(ax.ya) + (brk ? 0 : 4))}V${f1(Y(ax.yb) - ex)}" stroke="${AC}" stroke-width="1.5"/>` + arrowHead([X(ox), Y(ax.yb)], [X(ox), Y(ax.yb) - ex - 6], AC, 11);
-      if (brk) { const yy = Y(ax.ya) - 22, xx = X(ox); bg += `<path d="M${f1(xx)} ${f1(yy + 12)}l-6 -3 12 -6 -12 -6 6 -3" fill="#fff" stroke="${AC}" stroke-width="1.5"/>`; }
+      bg += '\u0001FL\u0001';
+      const AC = '#5a5a5a', ex = 12;
+      bg += `<path d="M${f1(X(ax.xa) - 4)} ${f1(Y(oy))}H${f1(X(ax.xb) + ex)}" stroke="${AC}" stroke-width="1.2"/>` + arrowHead([X(ax.xb), Y(oy)], [X(ax.xb) + ex + 6, Y(oy)], AC, 10);
+      bg += `<path d="M${f1(X(ox))} ${f1(Y(ax.ya) + (brk ? 0 : 4))}V${f1(Y(ax.yb) - ex)}" stroke="${AC}" stroke-width="1.2"/>` + arrowHead([X(ox), Y(ax.yb)], [X(ox), Y(ax.yb) - ex - 6], AC, 10);
+      if (brk) { const yy = Y(ax.ya) - 22, xx = X(ox); bg += `<path d="M${f1(xx)} ${f1(yy + 12)}l-6 -3 12 -6 -12 -6 6 -3" fill="#fff" stroke="${AC}" stroke-width="1.2"/>`; }
       const tf = FS * 1.05;
-      addSeg([X(ax.xa) - 4, Y(oy)], [X(ax.xb) + ex, Y(oy)]); addSeg([X(ox), Y(ax.ya)], [X(ox), Y(ax.yb) - ex]);
+      addSeg([X(ax.xa) - 4, Y(oy)], [X(ax.xb) + ex, Y(oy)]); addSeg([X(ox), Y(ax.ya)], [X(ox), Y(ax.yb) - ex]); nAx = OBP.length;
       // ตัวเลขบนแกน: เก็บไว้ก่อน ยังไม่วาด — ตัวที่ชนกันเอง (เช่น −1 กับ 0 หรือเลขแกน y ที่ลงมาทับเลขแกน x) หรือถูกจุด/ป้ายทับ จะไม่วาด
-      const tkHit = (A, B) => A[0] < B[2] - .5 && A[2] > B[0] + .5 && A[1] < B[3] - .5 && A[3] > B[1] + .5;
-      const tkAdd = (svg, B) => { if (TICKS.some(t => tkHit(t.B, B))) return; TICKS.push({ svg, B }); OBB.push(B); };
-      if (p.o !== 'no') tkAdd(svgMath(f1(X(ox) - 7), f1(Y(oy) + tf + 6), '0', { fs: tf, a: 'end', c: '#222' }), bx(X(ox) - 7, Y(oy) + tf * .66 + 6, '0', tf, 'end'));
+      // ตัวเลขบนแกน: จดไว้ก่อน วางจริงหลังอ่านคำสั่งครบ (จะได้รู้ว่ากราฟ/จุดอยู่ตรงไหน แล้วหลบไปอีกฝั่งของแกนได้)
+      if (p.o !== 'no') TKQ.push({ k: 'o' });
       const byAbs = (u, w) => Math.abs(w) - Math.abs(u);   // เก็บตัวที่ไกลจุดกำเนิดก่อน ตัวที่ชิดจุดกำเนิดแล้วชนจึงถูกตัด
-      TK(p.tx, ax.xa, ax.xb).filter(v => Math.abs(v - ox) >= 1e-9).map(v => { bg += `<path d="M${f1(X(v))} ${f1(Y(oy) - 4)}V${f1(Y(oy) + 4)}" stroke="${AC}" stroke-width="1.3"/>`; return v; }).sort(byAbs).forEach(v => tkAdd(svgMath(f1(X(v)), f1(Y(oy) + tf + 6), fmtN(v), { fs: tf, c: '#222' }), bx(X(v), Y(oy) + tf * .66 + 6, fmtN(v), tf, 'middle')));
-      TK(p.ty, ax.ya, ax.yb).filter(v => Math.abs(v - oy) >= 1e-9).map(v => { bg += `<path d="M${f1(X(ox) - 4)} ${f1(Y(v))}H${f1(X(ox) + 4)}" stroke="${AC}" stroke-width="1.3"/>`; return v; }).sort(byAbs).forEach(v => tkAdd(svgMath(f1(X(ox) - 8), f1(Y(v) + tf * .35), fmtN(v), { fs: tf, a: 'end', c: '#222' }), bx(X(ox) - 8, Y(v), fmtN(v), tf, 'end')));
+      TK(p.tx, ax.xa, ax.xb).filter(v => Math.abs(v - ox) >= 1e-9).map(v => { bg += `<path d="M${f1(X(v))} ${f1(Y(oy) - 3.5)}V${f1(Y(oy) + 3.5)}" stroke="${AC}" stroke-width="1.1"/>`; return v; }).sort(byAbs).forEach(v => TKQ.push({ k: 'x', v }));
+      TK(p.ty, ax.ya, ax.yb).filter(v => Math.abs(v - oy) >= 1e-9).map(v => { bg += `<path d="M${f1(X(ox) - 3.5)} ${f1(Y(v))}H${f1(X(ox) + 3.5)}" stroke="${AC}" stroke-width="1.1"/>`; return v; }).sort(byAbs).forEach(v => TKQ.push({ k: 'y', v }));
+      ax.ox = ox; ax.oy = oy; ax.tf = tf;
       bg += '\u0001TK\u0001';
-      if (p.xl) OBB.push(bx(X(ax.xb) + ex + 4, Y(oy) + tf * .7 + 8, p.xl, tf * 1.1, 'middle')); if (p.yl) OBB.push(bx(X(ox) + 10, Y(ax.yb) - ex + 2 - tf * .35, p.yl, tf * 1.1, 'start'));
-      if (p.xl) bg += svgMath(f1(X(ax.xb) + ex + 4), f1(Y(oy) + tf + 8), p.xl, { fs: tf * 1.1, c: '#222' });
-      if (p.yl) bg += svgMath(f1(X(ox) + 10), f1(Y(ax.yb) - ex + 2), p.yl, { fs: tf * 1.1, a: 'start', c: '#222' });
+      bg += '\u0001XL\u0001'; if (p.yl) OBB.push(bx(X(ox) + 10, Y(ax.yb) - ex + 2 - tf * .35, p.yl, tf * 1.1, 'start'));
+      if (p.yl) bg += svgMath(f1(X(ox) + 10), f1(Y(ax.yb) - ex + 2), p.yl, { fs: tf * 1.1, a: 'start', c: '#333' });
       bg = `<defs><clipPath id="${cid}"><rect x="${f1(X(ax.xa) - 2)}" y="${f1(Y(ax.yb) - 2)}" width="${f1((ax.xb - ax.xa) * sx + 4)}" height="${f1((ax.yb - ax.ya) * sy + 4)}"/></clipPath></defs>` + bg;
     }
     const posOff = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0], ne: [.75, -.75], nw: [-.75, -.75], se: [.75, .75], sw: [-.75, .75], c: [0, 0] };
@@ -130,22 +140,29 @@ document.addEventListener('load', e => { const t = e.target; if (t && t.tagName 
           if (P.length < 2) return; const Q = P.map(S); const cc = c || WC.bk;
           s += pl(Q, sty(cc, w || 2.2, dash)); addPoly(Q); if (o.flags.arrow) s += arrowHead(Q[Q.length - 2], Q[Q.length - 1], cc, 11);
         } else if (k === 'poly' || k === 'รูปหลายเหลี่ยม') {
-          if (P.length < 3) return; addPoly(P.map(S), true); s += pg(P.map(S), sty(c || WC.rd, w || 2.2, dash).replace('fill="none"', `fill="${col(o.fill, 'none')}"${o.op ? ` fill-opacity="${o.op}"` : ''}`));
+          if (P.length < 3) return; addPoly(P.map(S), true); const fc = col(o.fill, 'none'), fo = o.op ? ` fill-opacity="${o.op}"` : '';
+          if (ax.on && fc !== 'none') { fl += pg(P.map(S), `fill="${fc}"${fo}`); addFill(P.map(S), fc, o.op); s += pg(P.map(S), sty(c || WC.rd, w || 2.2, dash)); }
+          else s += pg(P.map(S), sty(c || WC.rd, w || 2.2, dash).replace('fill="none"', `fill="${fc}"${fo}`));
         } else if (k === 'rect' || k === 'กล่อง') {
           if (P.length < 2) return; const [a, b] = P.map(S); const xL = Math.min(a[0], b[0]), yT = Math.min(a[1], b[1]), ww = Math.abs(b[0] - a[0]), hh = Math.abs(b[1] - a[1]); const r = o.r ? num(o.r) : 0; const cc = c || WC.rd;
-          if (o.flags.shadow) s += `<rect x="${f1(xL + 4)}" y="${f1(yT + 4)}" width="${f1(ww)}" height="${f1(hh)}" rx="${r}" fill="#e3d3cf"/>`;
-          s += `<rect x="${f1(xL)}" y="${f1(yT)}" width="${f1(ww)}" height="${f1(hh)}" rx="${r}" ${sty(cc, w || 2.2, dash).replace('fill="none"', `fill="${col(o.fill, 'none')}"`)}/>`;
+          const fc = col(o.fill, 'none'), RA = `x="${f1(xL)}" y="${f1(yT)}" width="${f1(ww)}" height="${f1(hh)}" rx="${r}"`;
+          if (ax.on && fc !== 'none') { if (o.flags.shadow) fl += `<rect x="${f1(xL + 4)}" y="${f1(yT + 4)}" width="${f1(ww)}" height="${f1(hh)}" rx="${r}" fill="#e3d3cf"/>`; fl += `<rect ${RA} fill="${fc}"/>`; addFill([[xL, yT], [xL + ww, yT], [xL + ww, yT + hh], [xL, yT + hh]], fc); s += `<rect ${RA} ${sty(cc, w || 2.2, dash)}/>`; }
+          else { if (o.flags.shadow) s += `<rect x="${f1(xL + 4)}" y="${f1(yT + 4)}" width="${f1(ww)}" height="${f1(hh)}" rx="${r}" fill="#e3d3cf"/>`;
+            s += `<rect ${RA} ${sty(cc, w || 2.2, dash).replace('fill="none"', `fill="${fc}"`)}/>`; }
           addPoly([[xL, yT], [xL + ww, yT], [xL + ww, yT + hh], [xL, yT + hh]], true);
           if (rest) { s += txt(xL + ww / 2, yT + hh / 2, rest, { fs, c: col(o.tc, cc) }); OBB.push(bx(xL + ww / 2, yT + hh / 2, rest, fs, 'middle')); }
         } else if (k === 'circle' || k === 'วงกลม') {
           if (!P.length) return; const r = num(rest.split(/\s+/)[0]) || 1; const q = S(P[0]);
-          { const C = []; for (let i = 0; i <= 72; i++) C.push([q[0] + r * sx * Math.cos(i * Math.PI / 36), q[1] + r * sx * Math.sin(i * Math.PI / 36)]); addPoly(C); }
-          s += `<circle cx="${f1(q[0])}" cy="${f1(q[1])}" r="${f1(r * sx)}" ${sty(c || WC.rd, w || 2.2, dash).replace('fill="none"', `fill="${col(o.fill, 'none')}"${o.op ? ` fill-opacity="${o.op}"` : ''}`)}/>`;
+          const C = []; for (let i = 0; i <= 72; i++) C.push([q[0] + r * sx * Math.cos(i * Math.PI / 36), q[1] + r * sx * Math.sin(i * Math.PI / 36)]); addPoly(C);
+          const fc = col(o.fill, 'none'), fo = o.op ? ` fill-opacity="${o.op}"` : '', CA = `cx="${f1(q[0])}" cy="${f1(q[1])}" r="${f1(r * sx)}"`;
+          if (ax.on && fc !== 'none') { fl += `<circle ${CA} fill="${fc}"${fo}/>`; addFill(C, fc, o.op); s += `<circle ${CA} ${sty(c || WC.rd, w || 2.2, dash)}/>`; }
+          else s += `<circle ${CA} ${sty(c || WC.rd, w || 2.2, dash).replace('fill="none"', `fill="${fc}"${fo}`)}/>`;
         } else if (k === 'arc' || k === 'ส่วนโค้ง') {
           if (!P.length) return; const [rx, ry, a0, a1] = rest.split(/\s+/).map(num); const q = P[0]; let d = '';
           for (let i = 0; i <= 120; i++) { const t = (a0 + (a1 - a0) * i / 120) * Math.PI / 180; d += (i ? 'L' : 'M') + f1(X(q[0] + rx * Math.cos(t))) + ' ' + f1(Y(q[1] + ry * Math.sin(t))); if (i) addSeg([X(q[0] + rx * Math.cos((a0 + (a1 - a0) * (i - 1) / 120) * Math.PI / 180)), Y(q[1] + ry * Math.sin((a0 + (a1 - a0) * (i - 1) / 120) * Math.PI / 180))], [X(q[0] + rx * Math.cos(t)), Y(q[1] + ry * Math.sin(t))]); }
-          if (o.fill) d += 'Z';
-          s += `<path d="${d}" ${sty(c || WC.or, w || 2.2, dash).replace('fill="none"', `fill="${col(o.fill, 'none')}"`)}/>`;
+          if (o.fill) d += 'Z'; const fc = col(o.fill, 'none');
+          if (ax.on && fc !== 'none') { fl += `<path d="${d}" fill="${fc}"/>`; const C = []; for (let i = 0; i <= 60; i++) { const t = (a0 + (a1 - a0) * i / 60) * Math.PI / 180; C.push([X(q[0] + rx * Math.cos(t)), Y(q[1] + ry * Math.sin(t))]); } addFill(C, fc); s += `<path d="${d}" ${sty(c || WC.or, w || 2.2, dash)}/>`; }
+          else s += `<path d="${d}" ${sty(c || WC.or, w || 2.2, dash).replace('fill="none"', `fill="${fc}"`)}/>`;
         } else if (k === 'curve' || k === 'เส้นโค้ง') {
           if (P.length < 3) return; const Q = P.map(S); const d = P.length >= 4 ? `M${Q[0].map(f1)}C${Q[1].map(f1)} ${Q[2].map(f1)} ${Q[3].map(f1)}` : `M${Q[0].map(f1)}Q${Q[1].map(f1)} ${Q[2].map(f1)}`;
           { const B = t => Q.length >= 4 ? [0, 1].map(j => (1 - t) ** 3 * Q[0][j] + 3 * (1 - t) ** 2 * t * Q[1][j] + 3 * (1 - t) * t * t * Q[2][j] + t ** 3 * Q[3][j]) : [0, 1].map(j => (1 - t) ** 2 * Q[0][j] + 2 * (1 - t) * t * Q[1][j] + t * t * Q[2][j]); const C = []; for (let i = 0; i <= 40; i++) C.push(B(i / 40)); addPoly(C); }
@@ -174,6 +191,30 @@ document.addEventListener('load', e => { const t = e.target; if (t && t.tagName 
         }
       } catch (e) { }
     });
+    // ---------- ตัวเลขบนแกน: ถ้าตำแหน่งปกติถูกกราฟ/จุดทับ ให้ย้ายไปอีกฝั่งของแกน · ตัวที่ชนกันเองไม่วาด ----------
+    if (ax.on && TKQ.length) {
+      const tn = ax.tf * .92, TC = '#555555', ox = ax.ox, oy = ax.oy, DP = OBP.slice(nAx);
+      const cnt = B => { let n = 0; for (const q of DP) if (q[0] > B[0] - 1 && q[0] < B[2] + 1 && q[1] > B[1] && q[1] < B[3]) n++; for (const d of OBD) { const cx = Math.max(B[0], Math.min(d[0], B[2])), cy = Math.max(B[1], Math.min(d[1], B[3])); if (Math.hypot(cx - d[0], cy - d[1]) < d[2] + 1.5) n += 6; } return n; };
+      const tkHit = (A, B) => A[0] < B[2] - .5 && A[2] > B[0] + .5 && A[1] < B[3] - .5 && A[3] > B[1] + .5;
+      const inside = B => B[0] >= 0 && B[1] >= 0 && B[2] <= W && B[3] <= H;
+      TKQ.forEach(t => {
+        const str = t.k === 'o' ? '0' : fmtN(t.v), C = [];
+        if (t.k === 'o') C.push({ x: X(ox) - 7, y: Y(oy) + tn + 6, a: 'end', cy: Y(oy) + tn * .66 + 6 });
+        else if (t.k === 'x') { C.push({ x: X(t.v), y: Y(oy) + tn + 6, a: 'middle', cy: Y(oy) + tn * .66 + 6 }); C.push({ x: X(t.v), y: Y(oy) - 8, a: 'middle', cy: Y(oy) - 8 - tn * .34 }); }
+        else { C.push({ x: X(ox) - 8, y: Y(t.v) + tn * .35, a: 'end', cy: Y(t.v) }); C.push({ x: X(ox) + 8, y: Y(t.v) + tn * .35, a: 'start', cy: Y(t.v) }); }
+        // ตำแหน่งปกติ (ใต้แกน x / ซ้ายแกน y) ใช้เสมอ เว้นแต่ถูกกราฟทับยาว ๆ หรือล้นขอบรูป และอีกฝั่งของแกนว่าง จึงย้ายไปอีกฝั่ง
+        let best = null;
+        C.forEach((c, i) => { const B = bx(c.x, c.cy, str, tn, c.a); if (TICKS.some(q => tkHit(q.B, B))) return; const n = cnt(B), out = !inside(B); if (!i) best = { c, B, n, out }; else if (!out && n === 0 && (!best || best.out || best.n >= 5)) best = { c, B, n, out }; });
+        if (!best) return;
+        TICKS.push({ svg: halo(svgMath(f1(best.c.x), f1(best.c.y), str, { fs: tn, a: best.c.a, c: TC }), '#ffffff', tn), B: best.B, over: best.n >= 1 }); OBB.push(best.B);
+      });
+      // ชื่อแกน x: ปกติอยู่ใต้ปลายแกน · ถ้ายาวจนทับตัวเลขบนแกนหรือล้นขอบรูป ให้ย้ายขึ้นเหนือปลายแกน (ชิดขวา)
+      if (p.xl) { const fx = ax.tf * 1.1, ex = 12, C = [{ x: X(ax.xb) + ex + 4, y: Y(oy) + ax.tf + 8, a: 'middle', cy: Y(oy) + ax.tf * .7 + 8 }, { x: Math.min(W - 2, X(ax.xb) + ex + 8), y: Y(oy) - 9, a: 'end', cy: Y(oy) - 9 - fx * .34 }];
+        let best = null; C.forEach((c, i) => { const B = bx(c.x, c.cy, p.xl, fx, c.a); const n = TICKS.filter(q => tkHit(q.B, B)).length * 10 + (B[2] > W + 1 || B[3] > H + 1 ? 20 : 0) + Math.min(9, cnt(B)) + i; if (!best || n < best.n) best = { c, B, n }; });
+        for (let i = TICKS.length - 1; i >= 0; i--) if (tkHit(TICKS[i].B, best.B)) TICKS.splice(i, 1);
+        OBB.push(best.B); bg = bg.replace('\u0001XL\u0001', halo(svgMath(f1(best.c.x), f1(best.c.y), p.xl, { fs: fx, a: best.c.a, c: '#333' }), '#ffffff', fx)); }
+    }
+    bg = bg.replace('\u0001XL\u0001', '');
     // ---------- วางป้าย/ข้อความไม่ให้ทับกัน ----------
     const ov = [];
     const hits = B => { let n = 0; const e = 1; if (B[0] < 0 || B[1] < 0 || B[2] > W || B[3] > H) n += 3;
@@ -184,21 +225,22 @@ document.addEventListener('load', e => { const t = e.target; if (t && t.tagName 
     LAB.forEach(L => {
       let cands = [];
       if (L.kind === 'pt') { const order = [L.pos, 'ne', 'nw', 'se', 'sw', 'n', 's', 'e', 'w'].filter((v, i, a) => a.indexOf(v) === i);
-        [1, 1.7].forEach(m => order.forEach(ps => { const po = posOff[ps] || posOff.ne; const dd = (L.r + 7) * m; const a = po[0] > .1 ? 'start' : po[0] < -.1 ? 'end' : 'middle'; cands.push({ x: L.q[0] + po[0] * dd, y: L.q[1] + po[1] * dd * (po[0] ? 1 : 1.25), a }); })); }
+        (ax.on ? [1, 1.7, 2.5] : [1, 1.7]).forEach(m => order.forEach(ps => { const po = posOff[ps] || posOff.ne; const dd = (L.r + 7) * m; const a = po[0] > .1 ? 'start' : po[0] < -.1 ? 'end' : 'middle'; cands.push({ x: L.q[0] + po[0] * dd, y: L.q[1] + po[1] * dd * (po[0] ? 1 : 1.25), a }); })); }
       else if (L.pin) cands.push({ x: L.q[0], y: L.q[1], a: L.a });   // pin = วางตรงพิกัดที่กำหนดเสมอ ไม่ขยับหลบ
-      else { const k = L.fs * .55; [[0, 0], [0, -1], [0, 1], [1, 0], [-1, 0], [1, -1], [-1, -1], [1, 1], [-1, 1], [0, -2], [0, 2], [2, 0], [-2, 0]].forEach(([i, j]) => cands.push({ x: L.q[0] + i * k * 1.4, y: L.q[1] + j * k, a: L.a })); }
+      else { const k = L.fs * .55; [[0, 0], [0, -1], [0, 1], [1, 0], [-1, 0], [1, -1], [-1, -1], [1, 1], [-1, 1], [0, -2], [0, 2], [2, 0], [-2, 0]].concat(ax.on ? [[2, -2], [-2, -2], [2, 2], [-2, 2], [0, -3], [0, 3], [3, 0], [-3, 0]] : []).forEach(([i, j]) => cands.push({ x: L.q[0] + i * k * 1.4, y: L.q[1] + j * k, a: L.a })); }
       let best = null, bn = 1e9;
       for (const c of cands) { const B = bx(c.x, c.y, L.str, L.fs, c.a); const n = hits(B); if (n < bn) { bn = n; best = { c, B }; } if (n === 0) break; }
       if (bn > 0 && !L.pin) ov.push(L.LI);
       // ป้ายล้นขอบรูป (ถูกตัดขาด) → เลื่อนกลับเข้ามาในกรอบ
       { const B = best.B; let dx = 0, dy = 0; if (B[2] > W - 2) dx = W - 2 - B[2]; if (B[0] + dx < 2) dx = 2 - B[0]; if (B[3] > H - 1) dy = H - 1 - B[3]; if (B[1] + dy < 1) dy = 1 - B[1]; if (dx || dy) { best = { c: { x: best.c.x + dx, y: best.c.y + dy, a: best.c.a }, B: [B[0] + dx, B[1] + dy, B[2] + dx, B[3] + dy] }; } }
-      OBB.push(best.B); LBX.push(best.B); top += txt(best.c.x, best.c.y, L.str, { fs: L.fs, c: L.c, a: best.c.a, b: L.b });
+      OBB.push(best.B); LBX.push(best.B); const lt = txt(best.c.x, best.c.y, L.str, { fs: L.fs, c: L.c, a: best.c.a, b: L.b }); top += ax.on ? halo(lt, bgAt(best.B), L.fs) : lt;
     });
     window.__wbOv = ov;
     // ตัวเลขบนแกนที่ถูกจุดหรือป้ายข้อความทับ → ไม่วาด
     const tkOK = t => !LBX.some(B => t.B[0] < B[2] + 4 && t.B[2] > B[0] - 4 && t.B[1] < B[3] + 1.5 && t.B[3] > B[1] - 1.5) && !OBD.some(d => { const cx = Math.max(t.B[0], Math.min(d[0], t.B[2])), cy = Math.max(t.B[1], Math.min(d[1], t.B[3])); return Math.hypot(cx - d[0], cy - d[1]) < d[2] + 1; });
-    bg = bg.replace('\u0001TK\u0001', TICKS.filter(tkOK).map(t => t.svg).join(''));
-    return svgW(W, H, bg + s + top);
+    const TKS = TICKS.filter(tkOK);
+    bg = bg.replace('\u0001FL\u0001', fl).replace('\u0001TK\u0001', TKS.filter(t => !t.over).map(t => t.svg).join(''));
+    return svgW(W, H, bg + s + TKS.filter(t => t.over).map(t => t.svg).join('') + top);
   }
 
   /* แผนภาพต้นไม้: tree: ป้ายระดับ1 ; ป้ายระดับ2 ; ... | at=(x,y) w=.. h=.. mode=edge|node cols=rd,or,nv out=ผล1;ผล2;... outbox */
@@ -267,7 +309,7 @@ document.addEventListener('load', e => { const t = e.target; if (t && t.tagName 
     }
     LIBCAT[i][1] = LIBCAT[i][1].concat(kinds.filter(k => !LIBCAT[i][1].includes(k)));
   };
-  wbAdd('แบบฝึกทักษะ: วาดเอง', [['wbfree', 'วาดเอง: จุด เส้น กล่อง ข้อความ กราฟ (ไม่ต้องพิมพ์โค้ด)', 'f: x^2/2 | or\npt: (1,0.5) P(1, 1/2) | pos=se', { x0: '-3', x1: '3', y0: '-1', y1: '4', sx: '50', ax: 'yes' }]]);
+  wbAdd('แบบฝึกทักษะ: วาดเอง', [['wbfree', 'วาดเอง: จุด เส้น กล่อง ข้อความ กราฟ (ไม่ต้องพิมพ์โค้ด)', 'f: x^2/2 | or\npt: (1,0.5) P(1, \\frac{1}{2}) | pos=se', { x0: '-3', x1: '3', y0: '-1', y1: '4', sx: '50', ax: 'yes' }]]);
 })();
 // คำบรรยายใต้รูปวาด (b.cap) — ใช้เมื่อรูปมีคำบรรยาย เช่น รูปจากแบบฝึกทักษะ
 (function () {
@@ -570,6 +612,7 @@ body.wbo .blk.sidew .wbo2{margin-right:calc(var(--sw,34%) + 14px)}
 .wbe details.wbadv{border-top:1px solid #eee;padding-top:6px;margin-top:4px}.wbe details.wbadv>summary{cursor:pointer;font-weight:700;color:#7a3608;margin-bottom:6px}
 #lbPrev .wbh-dot{cursor:grab}#lbPrev .wbh-dot:hover{r:9}
 .wbhint{font-size:14px;color:#8a6d55;margin:2px 0 8px}
+.wbtex{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 8px}.wbtex button{font:inherit;font-size:15px;min-width:34px;height:30px;padding:0 7px;border:1px solid #e3d6c9;border-radius:7px;background:#fff;cursor:pointer}.wbtex button:hover{background:#fdeee0}
 .wbr.ov{border-color:#e39a3c}.wbr .ovt{flex:0 0 auto;font-size:13px;color:#b45f06;background:#fff3e0;border-radius:6px;padding:1px 6px}`;
   document.head.appendChild(st);
 
@@ -615,7 +658,7 @@ body.wbo .blk.sidew .wbo2{margin-right:calc(var(--sw,34%) + 14px)}
     if (o.k === 'f') v = [o.expr, o.a, o.b].filter((x, i) => x !== '' || i === 0).join(' ; ').replace(/( ; )+$/, '');
     else if (o.k === 'axes') v = (o.ax || []).join(' ');
     else if (o.k === 'tree') v = o.lv || '';
-    else { v = (o.P || []).map(p => `(${r2(p[0])},${r2(p[1])})`).join(' '); const rest = o.k === 'circle' ? o.rad : o.k === 'arc' ? (o.arcv || []).join(' ') : o.rest; if (rest) v += ' ' + rest; }
+    else { v = (o.P || []).map(p => `(${r2(p[0])},${r2(p[1])})`).join(' '); const rest = o.k === 'circle' ? o.rad : o.k === 'arc' ? (o.arcv || []).join(' ') : String(o.rest || '').replace(/\|/g, '∣'); if (rest) v += ' ' + rest; }   // | เป็นตัวคั่นตัวเลือกของคำสั่ง → ในข้อความใช้ ∣ แทน
     const opts = [o.c].concat(Object.keys(o.flags || {})).concat(Object.entries(o.opt || {}).filter(([, x]) => x !== '' && x !== undefined).map(([a, b]) => a + '=' + b)).filter(Boolean);
     return `${o.k}: ${v}${opts.length ? ' | ' + opts.join(' ') : ''}`;
   }
@@ -635,7 +678,7 @@ body.wbo .blk.sidew .wbo2{margin-right:calc(var(--sw,34%) + 14px)}
     if (o.P) { h += `<div class="fr"><label>${t[1] === 2 && o.k === 'rect' ? 'มุมตรงข้าม' : 'ตำแหน่ง'}</label>${o.P.map((p, j) => `<span class="pt"><small>${o.P.length > 1 ? j + 1 + '.' : ''}x</small><input type="number" step="0.1" data-px="${j}" value="${r2(p[0])}"><small>y</small><input type="number" step="0.1" data-py="${j}" value="${r2(p[1])}">${t[1] === 'n' && o.P.length > 2 ? `<button class="tb" data-pdel="${j}" title="ลบจุดนี้">✕</button>` : ''}</span>`).join(' ')}${t[1] === 'n' ? '<button class="tb" data-padd="1">+ เพิ่มจุด</button>' : ''}</div>`; }
     t[2].forEach(f => {
       const [key, lab] = f.split(':');
-      if (key === 'text') h += `<div class="fr"><label>${lab}</label><input type="text" data-f="rest" value="${esc(o.rest || '')}" placeholder="เช่น P(2, 3) หรือ y = x^2"></div>`;
+      if (key === 'text') h += `<div class="fr"><label>${lab}</label><input type="text" data-f="rest" value="${esc(o.rest || '')}" placeholder="เช่น P(2, 3) หรือ y = \\frac{x^2}{4}"></div>`;
       if (key === 'c') h += `<div class="fr"><label>สี</label>${swatches(COLS, o.c, 'c')}</div>`;
       if (key === 'fill') h += `<div class="fr"><label>สีพื้น</label>${swatches(FILLS, o.opt.fill || '', 'fill')}</div>`;
       if (key === 'w') h += `<div class="fr"><label>ความหนา</label><input type="number" step="0.2" min="0.5" data-o="w" value="${o.opt.w || ''}" placeholder="ปกติ"></div>`;
@@ -660,7 +703,7 @@ body.wbo .blk.sidew .wbo2{margin-right:calc(var(--sw,34%) + 14px)}
     let h = '', n = 0;
     objs.forEach((o, i) => { if (o.k === '#') { if (o.note) h += `<div class="qh">${esc(o.note)}</div>`; return; } const q = QK[o.k]; if (!q) return; const v = o[q[1]] || ''; if (!v && o.k !== 'text' && o.k !== 'f') return; n++; h += `<label>${q[0]}</label><input type="text" data-q="${i}" data-qf="${q[1]}" value="${esc(v)}">`; });
     h = h.replace(/(<div class="qh">[^<]*<\/div>)+(?=<div class="qh">|$)/g, '');
-    box.innerHTML = n ? `<div class="wbq-t">ข้อความและสูตรในรูป <small>พิมพ์แก้ได้เลย · ตัวยก x^2 ตัวห้อย x_1</small></div><div class="wbq">${h}</div>` : '';
+    box.innerHTML = n ? `<div class="wbq-t">ข้อความและสูตรในรูป <small>พิมพ์แก้ได้เลย · สมการพิมพ์แบบ LaTeX ได้ หรือกดปุ่มด้านบน</small></div><div class="wbq">${h}</div>` : '';
     const adv = $('.wbe details.wbadv'); if (adv && !n) adv.open = true;
   }
   function cards() { quick(); setTimeout(() => { if (typeof markOv === 'function') markOv(); }, 0);
@@ -728,7 +771,8 @@ body.wbo .blk.sidew .wbo2{margin-right:calc(var(--sw,34%) + 14px)}
     const srcRow = ta.closest('.row'); const rows = $$('#lbForm > .row').filter(r => r !== srcRow);
     const help = $('#lbForm .fnhelpbox'); if (help) help.remove();
     const ed = document.createElement('div'); ed.className = 'wbe';
-    ed.innerHTML = `<div id="wbQuick"></div><details class="wbadv"><summary>ตำแหน่ง สี เพิ่มหรือลบชิ้นส่วน (แก้ละเอียด)</summary><div class="wbhint">คลิกการ์ดเพื่อแก้ · <b>ลากจุดบนภาพตัวอย่าง</b>เพื่อย้ายตำแหน่ง</div>
+    const TEXB = [['a/b', '\\frac{|}{}', 'เศษส่วน'], ['√', '\\sqrt{|}', 'รากที่สอง'], ['x²', '^{|}', 'ตัวยก'], ['x₁', '_{|}', 'ตัวห้อย'], ['v→', '\\vec{|}', 'เวกเตอร์'], ['A̅B̅', '\\overline{|}', 'ขีดบน'], ['θ', '\\theta '], ['α', '\\alpha '], ['β', '\\beta '], ['π', '\\pi '], ['Δ', '\\Delta '], ['μ', '\\mu '], ['λ', '\\lambda '], ['ω', '\\omega '], ['°', '^\\circ '], ['×', '\\times '], ['·', '\\cdot '], ['≤', '\\le '], ['≥', '\\ge '], ['≠', '\\ne '], ['≈', '\\approx '], ['หน่วย', '\\ \\mathrm{|}', 'หน่วย (ตัวตรง) เช่น m/s']];
+    ed.innerHTML = `<div class="wbtex" title="คลิกช่องข้อความก่อน แล้วกดปุ่มเพื่อแทรกสมการ">${TEXB.map(([n, v, t], i) => `<button type="button" data-tex="${i}" title="${t || v.trim()}">${n}</button>`).join('')}</div><div id="wbQuick"></div><details class="wbadv"><summary>ตำแหน่ง สี เพิ่มหรือลบชิ้นส่วน (แก้ละเอียด)</summary><div class="wbhint">คลิกการ์ดเพื่อแก้ · <b>ลากจุดบนภาพตัวอย่าง</b>เพื่อย้ายตำแหน่ง</div>
 <div class="wbtop"><button class="tb primary" data-wb="add">+ เพิ่ม</button><button class="tb" data-wb="code">แก้แบบโค้ด (ขั้นสูง)</button></div>
 <div class="wbadd" style="display:none">${ADD.map(k => `<button data-new="${k}">${T[k][0]}</button>`).join('')}</div>
 <div id="wbCards"></div><textarea class="wbcode" style="display:none"></textarea></details>
@@ -737,6 +781,14 @@ body.wbo .blk.sidew .wbo2{margin-right:calc(var(--sw,34%) + 14px)}
     const det = $('details.wbframe', ed); rows.forEach(r => det.appendChild(r));
     cards(); handles();
     ed.addEventListener('focusin', e => { const t = e.target; if (t.dataset && t.dataset.q !== undefined) { sel = +t.dataset.q; handles(); } });
+    // ปุ่มแทรกสมการ LaTeX ลงช่องข้อความที่กำลังพิมพ์
+    let lastIn = null; ed.addEventListener('focusin', e => { const t = e.target; if (t.matches && t.matches('input[type=text]') && (t.dataset.qf === 'rest' || t.dataset.f === 'rest')) lastIn = t; });
+    $('.wbtex', ed).addEventListener('pointerdown', e => { const b = e.target.closest('[data-tex]'); if (!b) return; e.preventDefault();
+      let t = lastIn && ed.contains(lastIn) ? lastIn : $('#wbQuick input[data-qf="rest"]', ed) || $('#wbCards input[data-f="rest"]', ed); if (!t) return;
+      const v = TEXB[+b.dataset.tex][1], a = t.selectionStart ?? t.value.length, z = t.selectionEnd ?? a, selTxt = t.value.slice(a, z), at = v.indexOf('|');
+      const ins = at < 0 ? v : v.slice(0, at) + selTxt + v.slice(at + 1); t.value = t.value.slice(0, a) + ins + t.value.slice(z);
+      const cp = at < 0 ? a + ins.length : a + at + selTxt.length; t.focus(); try { t.setSelectionRange(cp, cp); } catch (err) { } lastIn = t;
+      t.dispatchEvent(new Event('input', { bubbles: true })); });
     const code = $('.wbcode', ed);
     ed.onclick = e => {
       const b = e.target.closest('button'), card = e.target.closest('.wbr'); if (!b && !card) return;
