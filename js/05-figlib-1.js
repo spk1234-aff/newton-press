@@ -332,6 +332,7 @@ function svgMath(x, y, str, o = {}) {
   const L = /[a-zA-Zα-ωΑ-Ωϕϑ]/;
   while (i < src.length) {
     let ch = src[i];
+    if (ch === '\\' && src.startsWith('\\mathrm{', i)) { const e = src.indexOf('}', i); if (e > 0) { out += span(src.slice(i + 8, e), false); i = e + 1; continue; } } // \mathrm{m/s} = ตัวตรง (หน่วย)
     if ((ch === '^' || ch === '_') && i + 1 < src.length) { const up = ch === '^'; i++; let t = ''; if (src[i] === '{') { i++; while (i < src.length && src[i] !== '}') t += src[i++]; i++; } else if (src[i] === '(' && up) { let dep = 0; do { if (src[i] === '(') dep++; if (src[i] === ')') dep--; t += src[i++]; } while (i < src.length && dep > 0); } else { while (i < src.length && /[\d.a-zA-Z′'+−]/.test(src[i]) && t.length < 4 && !(t.length && /[+−]/.test(src[i]))) { t += src[i++]; if (/[a-z]/i.test(t) && !up) break; if (/[a-z]/i.test(t)) break; } }
       const d = up ? -fs * 0.38 : fs * 0.22; out += t.split(/([a-zA-Zα-ω]+)/).filter(Boolean).map((w, k) => span(w, L.test(w), k ? 0 : d) ).join('').replace(/<tspan([^>]*)>/g, (m0, at, off) => at.includes('font-size=') ? m0 : `<tspan${at} font-size="${fs * 0.72}">`); pend += -d; continue; }
     if (/[฀-๿]/.test(ch)) { let w = ''; while (i < src.length && /[฀-๿\s]/.test(src[i])) w += src[i++]; out += `<tspan font-family="THS" font-size="${fs * 1.12}"${pd()}>${esc(w)}</tspan>`; continue; }
