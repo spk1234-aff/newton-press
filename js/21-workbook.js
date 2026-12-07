@@ -521,6 +521,7 @@ body.wbo .blk.sidew .wbo2{margin-right:calc(var(--sw,34%) + 14px)}
     $$('#flow > .blk').forEach(el => {
       const b = byId(el.dataset.id); if (!b) return;
       if (el.classList.contains('acthead')) { av = b.var || ''; if (av) el.dataset.var = av; else delete el.dataset.var; }
+      if (b.t === 'activity') el.style.counterReset = b.tfs > 1 ? 'tfn ' + (b.tfs - 1) : '';   // กรอบจริงหรือไม่ที่แบ่งเป็นสองกรอบ: tfs = เลขข้อแรกของกรอบนี้ (นับต่อจากกรอบก่อน)
       if (el.classList.contains('inact') && av) el.dataset.av = av; else delete el.dataset.av;
       el.classList.toggle('thmst', !!b.thmst);
       el.classList.remove('sidew');
