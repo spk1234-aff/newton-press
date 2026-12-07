@@ -539,7 +539,7 @@ body.wbo .blk.sidew .wbo2{margin-right:calc(var(--sw,34%) + 14px)}
     const PH = PAGE_H - TOP - BOT, res = []; let i = 0;
     while (i < out.length) {
       const u = out[i]; const h = u.els.find(el => el.dataset.t === 'activity'); const b = h && byId(h.dataset.id);
-      if (b && !u.els.some(el => el.dataset.t === 'actend')) {
+      if (b && !b.split && !u.els.some(el => el.dataset.t === 'actend')) {   // กรอบที่ตั้ง split:true ให้ต่อหน้าถัดไปได้ (หัวกรอบซ้ำ “(ต่อ)”)
         let j = i; const els = [...u.els];
         while (j + 1 < out.length) { j++; els.push(...out[j].els); if (out[j].els.some(el => el.dataset.t === 'actend')) break; }
         const tot = els.reduce((a, el) => a + el.offsetHeight, 0);
