@@ -226,7 +226,7 @@ $('#lbOk').onclick = () => {
 /* ---------------- บุคคลสำคัญ ---------------- */
 function peopleHTML(b) {
   const items = b.items || [];
-  return `<div class="b-people" style="grid-template-columns:repeat(${b.cols || 3},1fr)">${items.map((it, i) => `<div class="pc">
+  return `<div class="b-people" style="grid-template-columns:repeat(${b.cols || 3},minmax(0,1fr))">${items.map((it, i) => `<div class="pc">
     <div class="pimg" data-pi="${i}" title="คลิกเพื่อใส่รูปจริง">${it.img ? `<img src="${it.img}" alt="">` : `<div class="sil"><i></i><b></b><span class="psym" contenteditable="true" data-pf="${i}.sym" data-ph="สัญลักษณ์"></span><small>ภาพสัญลักษณ์</small></div>`}</div>
     <div class="pn" contenteditable="true" data-pf="${i}.name" data-ph="ชื่อ"></div><div class="pe" contenteditable="true" data-pf="${i}.en" data-ph="ชื่อภาษาอังกฤษ"></div>
     <div class="py" contenteditable="true" data-pf="${i}.yrs" data-ph="ปี"></div><div class="pd" contenteditable="true" data-pf="${i}.desc" data-ph="ผลงาน"></div></div>`).join('')}</div>`;

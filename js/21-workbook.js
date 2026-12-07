@@ -65,7 +65,7 @@ document.addEventListener('load', e => { const t = e.target; if (t && t.tagName 
 
   const TK = (t, a, b) => { t = String(t || '').trim(); if (!t || t === '0') return []; if (t.includes(',')) return t.split(',').map(num).filter(isFinite); const st = num(t); const r = []; for (let x = Math.ceil(a / st - 1e-9) * st; x <= b + 1e-9; x += st) r.push(Math.round(x * 1e6) / 1e6); return r; };
   function wbGen(p) {
-    const x0 = num(p.x0), x1 = num(p.x1), y0 = num(p.y0), y1 = num(p.y1), sx = num(p.sx) || 40, sy = num(p.sy) || sx, pad = 14, FS = num(p.fs) || 16;
+    const x0 = num(p.x0), x1 = num(p.x1), y0 = num(p.y0), y1 = num(p.y1), sx = num(p.sx) || 40, sy = num(p.sy) || sx, pad = 14, TS = Math.min(3, Math.max(.3, (num(p.ts) || 100) / 100)), FS = (num(p.fs) || 16) * TS;   // ts = ย่อ/ขยายตัวอักษรทั้งรูป (%)
     const axOn = p.ax === 'yes', pR = axOn ? 34 : pad, pT = axOn ? 26 : pad;
     const X = x => pad + (x - x0) * sx, Y = y => pT + (y1 - y) * sy, S = q => [X(q[0]), Y(q[1])];
     const W = (x1 - x0) * sx + pad + pR, H = (y1 - y0) * sy + pad + pT;
@@ -124,7 +124,7 @@ document.addEventListener('load', e => { const t = e.target; if (t && t.tagName 
       const bar = line.indexOf('|'); const main = bar < 0 ? line : line.slice(0, bar), o = opts(bar < 0 ? '' : line.slice(bar + 1));
       const m = /^([a-zก-๙]+)\s*:\s*(.*)$/i.exec(main.trim()); if (!m) return;
       const k = m[1].toLowerCase(), v = m[2]; const P = PTS(v), rest = after(v, (k === 'rect' || k === 'กล่อง') ? 2 : 1);
-      const c = o.c, w = o.w ? num(o.w) : null, dash = o.flags.dash ? true : (o.dash || false), fs = o.size ? num(o.size) : FS;
+      const c = o.c, w = o.w ? num(o.w) : null, dash = o.flags.dash ? true : (o.dash || false), fs = o.size ? num(o.size) * TS : FS;
       try {
         if (k === 'f' || k === 'กราฟ') {
           const [ex, a, b] = v.split(';').map(t => t.trim()); const fn = evalFunc(ex); const lo = a !== undefined && a !== '' ? num(a) : ax.xa, hi = b !== undefined && b !== '' ? num(b) : ax.xb;
@@ -285,7 +285,7 @@ document.addEventListener('load', e => { const t = e.target; if (t && t.tagName 
     ['ax', 'แกน x–y', d.ax || 'no', ['yes:แสดง', 'no:ไม่แสดง']], ['tx', 'ระยะตัวเลขแกน x (0 = ไม่แสดง)', d.tx || '1'], ['ty', 'ระยะตัวเลขแกน y (0 = ไม่แสดง)', d.ty || '1'],
     ['grid', 'เส้นตาราง', d.grid || 'yes', ['yes:แสดง', 'no:ไม่แสดง']], ['gx', 'ระยะเส้นตารางแนวตั้ง (เว้น = ตามตัวเลข)', d.gx || ''], ['gy', 'ระยะเส้นตารางแนวนอน (เว้น = ตามตัวเลข)', d.gy || ''],
     ['xl', 'ชื่อแกนนอน', d.xl === undefined ? 'x' : d.xl], ['yl', 'ชื่อแกนตั้ง', d.yl === undefined ? 'y' : d.yl], ['yb', 'แกน y เริ่มไม่ใช่ 0 (หยัก)', d.yb || 'no', ['yes:ใช่', 'no:ไม่ใช่']],
-    ['fs', 'ขนาดตัวอักษร', d.fs || '16']];
+    ['fs', 'ขนาดตัวอักษร', d.fs || '16'], ['ts', 'ย่อ/ขยายตัวอักษรทั้งรูป (%)', d.ts || '100']];
   window.WBFIG_P = P; window.wbGen = wbGen;
     const HELP = 'คำสั่งบรรทัดละ 1 อย่าง ตัวเลือกต่อท้ายหลัง | เช่น สี (or ส้ม · nv น้ำเงิน · rd แดง · lo ส้มอ่อน · gr เทา · bk ดำ · pu ม่วง · gn เขียว หรือ #รหัสสี) dash = เส้นประ w=ความหนา<br>' +
       '<code>f: x^2 ; -1 ; 2</code> กราฟ (ช่วง x ใส่หรือไม่ก็ได้) · <code>pt: (2,3) P(2,3) | pos=se open</code> จุด · <code>line: (0,0) (1,2) | dash</code> เส้นตรงยาวตลอด · <code>seg: (0,0) (1,2) (3,1) | arrow</code> เส้นต่อจุด<br>' +
@@ -774,7 +774,7 @@ body.wbo .blk.sidew .wbo2{margin-right:calc(var(--sw,34%) + 14px)}
     const ed = document.createElement('div'); ed.className = 'wbe';
     const TEXB = [['a/b', '\\frac{|}{}', 'เศษส่วน'], ['√', '\\sqrt{|}', 'รากที่สอง'], ['x²', '^{|}', 'ตัวยก'], ['x₁', '_{|}', 'ตัวห้อย'], ['v→', '\\vec{|}', 'เวกเตอร์'], ['A̅B̅', '\\overline{|}', 'ขีดบน'], ['θ', '\\theta '], ['α', '\\alpha '], ['β', '\\beta '], ['π', '\\pi '], ['Δ', '\\Delta '], ['μ', '\\mu '], ['λ', '\\lambda '], ['ω', '\\omega '], ['°', '^\\circ '], ['×', '\\times '], ['·', '\\cdot '], ['≤', '\\le '], ['≥', '\\ge '], ['≠', '\\ne '], ['≈', '\\approx '], ['หน่วย', '\\ \\mathrm{|}', 'หน่วย (ตัวตรง) เช่น m/s']];
     ed.innerHTML = `<div class="wbtex" title="คลิกช่องข้อความก่อน แล้วกดปุ่มเพื่อแทรกสมการ">${TEXB.map(([n, v, t], i) => `<button type="button" data-tex="${i}" title="${t || v.trim()}">${n}</button>`).join('')}</div><div id="wbQuick"></div><details class="wbadv"><summary>ตำแหน่ง สี เพิ่มหรือลบชิ้นส่วน (แก้ละเอียด)</summary><div class="wbhint">คลิกการ์ดเพื่อแก้ · <b>ลากจุดบนภาพตัวอย่าง</b>เพื่อย้ายตำแหน่ง</div>
-<div class="wbtop"><button class="tb primary" data-wb="add">+ เพิ่ม</button><button class="tb" data-wb="code">แก้แบบโค้ด (ขั้นสูง)</button></div>
+<div class="wbtop"><button class="tb primary" data-wb="add">+ เพิ่ม</button><button class="tb" data-wb="code">แก้แบบโค้ด (ขั้นสูง)</button><span style="margin-left:auto;display:inline-flex;gap:4px;align-items:center">ตัวอักษรในรูป <button class="tb" data-wb="tsm" title="ตัวอักษรในรูปเล็กลง">A−</button><b id="wbTs" style="min-width:3em;text-align:center">100%</b><button class="tb" data-wb="tsp" title="ตัวอักษรในรูปใหญ่ขึ้น">A+</button></span></div>
 <div class="wbadd" style="display:none">${ADD.map(k => `<button data-new="${k}">${T[k][0]}</button>`).join('')}</div>
 <div id="wbCards"></div><textarea class="wbcode" style="display:none"></textarea></details>
 <details class="wbframe"><summary>ขนาดรูป แกน และเส้นตาราง</summary></details>`;
@@ -791,8 +791,10 @@ body.wbo .blk.sidew .wbo2{margin-right:calc(var(--sw,34%) + 14px)}
       const cp = at < 0 ? a + ins.length : a + at + selTxt.length; t.focus(); try { t.setSelectionRange(cp, cp); } catch (err) { } lastIn = t;
       t.dispatchEvent(new Event('input', { bubbles: true })); });
     const code = $('.wbcode', ed);
+    { const i0 = $('#lbForm [data-k="ts"]'), o0 = $('#wbTs', ed); if (i0 && o0) o0.textContent = (parseFloat(i0.value) || 100) + '%'; }
     ed.onclick = e => {
       const b = e.target.closest('button'), card = e.target.closest('.wbr'); if (!b && !card) return;
+      if (b && (b.dataset.wb === 'tsm' || b.dataset.wb === 'tsp')) { const inp = $('#lbForm [data-k="ts"]'); if (inp) { const v = Math.min(300, Math.max(30, (parseFloat(inp.value) || 100) + (b.dataset.wb === 'tsp' ? 10 : -10))); inp.value = String(v); inp.dispatchEvent(new Event('input', { bubbles: true })); inp.dispatchEvent(new Event('change', { bubbles: true })); const o = $('#wbTs', ed); if (o) o.textContent = v + '%'; } return; }
       if (b && b.dataset.wb === 'add') { const a = $('.wbadd', ed); a.style.display = a.style.display === 'none' ? 'grid' : 'none'; return; }
       if (b && b.dataset.wb === 'code') { const on = code.style.display === 'none'; code.style.display = on ? 'block' : 'none'; $('#wbCards').style.display = on ? 'none' : ''; code.value = ta.value; b.textContent = on ? 'กลับไปแก้แบบคลิก' : 'แก้แบบโค้ด (ขั้นสูง)'; if (!on) { objs = ta.value.split('\n').map(parse).filter(Boolean); cards(); handles(); } return; }
       if (b && b.dataset.new) { objs.push(newObj(b.dataset.new)); sel = objs.length - 1; $('.wbadd', ed).style.display = 'none'; push(true); handles(); return; }
