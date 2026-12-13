@@ -191,7 +191,7 @@ document.addEventListener('load', e => { const t = e.target; if (t && t.tagName 
         }
       } catch (e) { }
     });
-    // ---------- ตัวเลขบนแกน: ถ้าตำแหน่งปกติถูกกราฟ/จุดทับ ให้ย้ายไปอีกฝั่งของแกน · ตัวที่ชนกันเองไม่วาด ----------
+    // ---------- ตัวเลขบนแกน: ถ้าตำแหน่งปกติถูกกราฟ/จุดทับ ให้เลื่อนข้างขีดหรือย้ายไปอีกฝั่งของแกน · ตัวที่ชนกันเองไม่วาด ----------
     if (ax.on && TKQ.length) {
       const tn = ax.tf * .92, TC = '#555555', ox = ax.ox, oy = ax.oy, DP = OBP.slice(nAx);
       const cnt = B => { let n = 0; for (const q of DP) if (q[0] > B[0] - 1 && q[0] < B[2] + 1 && q[1] > B[1] && q[1] < B[3]) n++; for (const d of OBD) { const cx = Math.max(B[0], Math.min(d[0], B[2])), cy = Math.max(B[1], Math.min(d[1], B[3])); if (Math.hypot(cx - d[0], cy - d[1]) < d[2] + 1.5) n += 6; } return n; };
@@ -199,12 +199,15 @@ document.addEventListener('load', e => { const t = e.target; if (t && t.tagName 
       const inside = B => B[0] >= 0 && B[1] >= 0 && B[2] <= W && B[3] <= H;
       TKQ.forEach(t => {
         const str = t.k === 'o' ? '0' : fmtN(t.v), C = [];
-        if (t.k === 'o') C.push({ x: X(ox) - 7, y: Y(oy) + tn + 6, a: 'end', cy: Y(oy) + tn * .66 + 6 });
-        else if (t.k === 'x') { C.push({ x: X(t.v), y: Y(oy) + tn + 6, a: 'middle', cy: Y(oy) + tn * .66 + 6 }); C.push({ x: X(t.v), y: Y(oy) - 8, a: 'middle', cy: Y(oy) - 8 - tn * .34 }); }
-        else { C.push({ x: X(ox) - 8, y: Y(t.v) + tn * .35, a: 'end', cy: Y(t.v) }); C.push({ x: X(ox) + 8, y: Y(t.v) + tn * .35, a: 'start', cy: Y(t.v) }); }
-        // ตำแหน่งปกติ (ใต้แกน x / ซ้ายแกน y) ใช้เสมอ เว้นแต่ถูกกราฟทับยาว ๆ หรือล้นขอบรูป และอีกฝั่งของแกนว่าง จึงย้ายไปอีกฝั่ง
+        // ตำแหน่งที่ลองตามลำดับความชอบ: ที่ปกติก่อน แล้วเลื่อนชิดข้างขีดบนแกนเดิม แล้วจึงข้ามไปอีกฝั่งของแกน (แก้ 13 ธ.ค. 2569: เลขแกนชนเส้นกราฟ)
+        const P = (x, cy, a) => C.push({ x, y: cy + tn * .34, a, cy });
+        const yb = Y(oy) + tn * .66 + 6, ya = Y(oy) - 8 - tn * .34, sh = tn * .55;
+        if (t.k === 'o') { P(X(ox) - 7, yb, 'end'); P(X(ox) + 5, yb, 'start'); P(X(ox) - 7, ya, 'end'); }
+        else if (t.k === 'x') { const x = X(t.v); P(x, yb, 'middle'); P(x + 3, yb, 'start'); P(x - 3, yb, 'end'); P(x, ya, 'middle'); P(x + 3, ya, 'start'); P(x - 3, ya, 'end'); }
+        else { const y = Y(t.v); P(X(ox) - 8, y, 'end'); P(X(ox) - 8, y - sh, 'end'); P(X(ox) - 8, y + sh, 'end'); P(X(ox) + 8, y, 'start'); P(X(ox) + 8, y - sh, 'start'); P(X(ox) + 8, y + sh, 'start'); }
+        // ใช้ที่ปกติถ้าไม่ถูกกราฟ/จุดทับและไม่ล้นขอบ · ไม่เช่นนั้นเลือกตำแหน่งที่ถูกทับน้อยที่สุด (ถ้าเท่ากันเอาตำแหน่งที่มาก่อน) · ตัวที่ชนเลขแกนตัวอื่นไม่ใช้
         let best = null;
-        C.forEach((c, i) => { const B = bx(c.x, c.cy, str, tn, c.a); if (TICKS.some(q => tkHit(q.B, B))) return; const n = cnt(B), out = !inside(B); if (!i) best = { c, B, n, out }; else if (!out && n === 0 && (!best || best.out || best.n >= 5)) best = { c, B, n, out }; });
+        C.forEach((c, i) => { const B = bx(c.x, c.cy, str, tn, c.a), G = i ? [B[0] - 4, B[1] - 1, B[2] + 4, B[3] + 1] : B; if (TICKS.some(q => tkHit(q.B, G))) return; const n = cnt(B), out = !inside(B), sc = n * 10 + (out ? 50 : 0) + i * .6; if (!best || sc < best.sc) best = { c, B, n, out, sc }; if (!i && !n && !out) best.sc = -1; });
         if (!best) return;
         TICKS.push({ svg: halo(svgMath(f1(best.c.x), f1(best.c.y), str, { fs: tn, a: best.c.a, c: TC }), '#ffffff', tn), B: best.B, over: best.n >= 1 }); OBB.push(best.B);
       });
