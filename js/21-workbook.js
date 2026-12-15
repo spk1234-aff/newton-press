@@ -575,9 +575,10 @@ body.wbo .blk.sidew .wbo2{margin-right:calc(var(--sw,34%) + 14px)}
         const ws = []; L.forEach(el => { const w = $('.b-work', el), bb = byId(el.dataset.id); if (w && bb) ws.push([w, (bb.h || 40) * 3.7795]); });
         if (ws.length) { const cap = (lastPg || nx.dataset.t === 'section' || nx.dataset.t === 'pagebreak') ? 4.5 : 2.5, room = ws.map(([w, h0]) => Math.max(0, h0 * cap - w.offsetHeight)), tot = room.reduce((x, y) => x + y, 0);
           if (tot > 0) { const o0 = nx.offsetTop, use = Math.min(left, tot); ws.forEach(([w], i) => { w.style.height = (w.offsetHeight + use * room[i] / tot) + 'px'; }); fix(); left = p * P + PAGE_H - BOT - bot() - 3; } }
-        if (left < 10 || lastPg) return;
-        // 2) ที่เหลือเฉลี่ยเป็นระยะห่างระหว่างกรอบ/ข้อ
-        const cand = L.filter((el, k) => { if (!k || el.classList.contains('inact')) return false; const t = el.dataset.t, pt = el.previousElementSibling ? el.previousElementSibling.dataset.t : ''; if (['pill', 'skull', 'wbban', 'section', 'subsection'].includes(pt)) return false; return ['activity', 'box', 'problem', 'pill', 'wbban', 'skull', 'reflect', 'para', 'image'].includes(t); });
+        if (left < 10 || lastPg || doc.settings.wbnf) return;   // ปิด "เกลี่ยที่ว่างท้ายหน้า" = ทำแค่ขั้นที่ 1
+        // 2) ที่เหลือเฉลี่ยเป็นระยะห่างก่อนกรอบ/ข้อเท่านั้น (ไม่เกลี่ยก่อนย่อหน้า/รูป และไม่แทรกระหว่างบล็อกในเนื้อหาเดียวกัน)
+        const GAP = ['activity', 'box', 'problem', 'pill', 'wbban', 'skull', 'reflect'];
+        const cand = L.filter((el, k) => { if (!k || el.classList.contains('inact') || el.classList.contains('actcont')) return false; const t = el.dataset.t, pv = el.previousElementSibling, pt = pv ? pv.dataset.t : ''; if (!GAP.includes(t)) return false; if (['pill', 'skull', 'wbban', 'section', 'subsection'].includes(pt)) return false; if (pv && pv.dataset.side) return false; return true; });
         if (!cand.length) return; const add = Math.min(left / cand.length, 34), o0 = nx.offsetTop;
         cand.forEach(el => { el.style.marginTop = ((parseFloat(getComputedStyle(el).marginTop) || 0) + add) + 'px'; });
         fix();
@@ -587,6 +588,14 @@ body.wbo .blk.sidew .wbo2{margin-right:calc(var(--sw,34%) + 14px)}
   };
   const _as = applySettings;
   applySettings = function () { const r = _as.apply(this, arguments); document.body.classList.toggle('wbo', on()); return r; };
+  // สวิตช์ "เกลี่ยที่ว่างท้ายหน้า" (ค่าเริ่มต้นเปิด · ปิดแล้วเก็บเป็น settings.wbnf = true)
+  const _os = openSettings;
+  openSettings = function () {
+    const r = _os.apply(this, arguments); const box = $('#sThemes'); if (!box) return r;
+    let w = $('#sWbnf');
+    if (!w) { w = document.createElement('label'); w.id = 'sWbnf'; w.style.cssText = 'display:flex;gap:6px;align-items:center;margin-top:6px'; w.innerHTML = '<input type="checkbox"> เกลี่ยที่ว่างท้ายหน้า (เพิ่มระยะห่างก่อนกรอบ/ข้อ)'; const ref = $('#sWbh') || $('#sBxth') || box; ref.parentNode.insertBefore(w, ref.nextSibling); $('input', w).onchange = e => { doc.settings.wbnf = e.target.checked ? undefined : true; applySettings(); renderAll(); changed(true); }; }
+    w.style.display = on() ? 'flex' : 'none'; $('input', w).checked = !doc.settings.wbnf; return r;
+  };
 })();
 
 /* ===================== ตัวแก้รูปแบบคลิก (ไม่ต้องพิมพ์โค้ด) สำหรับรูปสไตล์แบบฝึก =====================
