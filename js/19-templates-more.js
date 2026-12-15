@@ -386,7 +386,7 @@ async function lfxFlush() {
       doc = data; curId = null; applySettings(); renderAll();
       if (doc !== data) return; // เปิดไม่ได้ (เช่น แท็บเต็ม) → ไม่ผูกไฟล์กับงานเดิม
       await lfSet(h); hist.stack = []; hist.pos = -1; snapshot(); autosave(); refreshInspector(); $('#scroller').scrollTop = 0; if (typeof clStatus === 'function') clStatus();
-      LFX.dirty.delete(doc.lfid); LFX.saved[doc.lfid] = ''; lfxStat(); if (typeof tplAsk === 'function') setTimeout(() => tplAsk(true), 700); toast(`เปิด “${f.name}” แล้ว · แก้ไขแล้วจะบันทึกลงไฟล์นี้ให้อัตโนมัติ`);
+      LFX.dirty.delete(doc.lfid); LFX.saved[doc.lfid] = ''; lfxStat(); toast(`เปิด “${f.name}” แล้ว · แก้ไขแล้วจะบันทึกลงไฟล์นี้ให้อัตโนมัติ`);
     } catch (e) { if (!(e && e.name === 'AbortError')) toast('เปิดไฟล์ไม่ได้: ' + (e.message || e)); }
   };
   // ย้อนกลับ/ทำซ้ำ ต้องไม่ทำให้งานหลุดจากไฟล์ในเครื่อง / Drive
@@ -694,7 +694,7 @@ async function tplAsk(auto) {
 }
 (function () {
   const css = document.createElement('style'); css.textContent = `.tplk{display:flex;flex-direction:column;gap:8px;min-width:min(460px,84vw)}.tplk label{display:block;font-size:17px;padding:7px 10px;border:1px solid var(--ui-line,#d9cfc4);border-radius:10px;cursor:pointer}.tplk label:has(input:checked){border-color:#b45309;background:#fff7ed}.tplk small{color:#7b746c;font-size:14px}`; document.head.appendChild(css);
-  const fo = $('#fileOpen'); if (fo) fo.addEventListener('change', () => setTimeout(() => { if (doc && doc.lfl) tplAsk(true); }, 1500));
+  // ไม่ถามชนิดแม่แบบอัตโนมัติตอนเปิดไฟล์ · เลือกเองจากเมนู “ชนิดแม่แบบของไฟล์นี้…”
 })();
 
 
