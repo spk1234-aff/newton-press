@@ -19,20 +19,27 @@ function exec(cmd, val) {
   fmtDone();
 }
 
-/* ขนาดตัวอักษรของข้อความที่เลือก (หน่วย pt) */
+/* ขนาดตัวอักษรของข้อความที่เลือก (หน่วย pt แบบเดียวกับ Word/Pages)
+   ไฟล์ TH Sarabun New ที่ฝังในแอป (fonts/THSarabunNew-*.ttf, 2048 หน่วย) ตัวอักษรใหญ่กว่า TH Sarabun New ของ SIPA ที่ติดตั้งในเครื่อง (1000 หน่วย)
+   1.5295 เท่า (ความสูง “ก” 1253/2048 เทียบ 400/1000) → ตัวเลขที่แสดง/ที่เลือก = pt ของ Word ส่วนค่าที่เก็บใน HTML ยังเป็น pt ของ CSS เหมือนเดิม
+   (ไฟล์เดิมแสดงผลเหมือนเดิมทุกจุด เปลี่ยนแค่ตัวเลขที่เห็น) */
+const NP_K = 1.5295;
+function npFK(el) { try { const f = getComputedStyle(el || $('#flow')).fontFamily.split(',')[0].replace(/["']/g, '').trim(); return f === 'THS' ? NP_K : 1; } catch (e) { return 1; } }
+function npPtOf(el) { const px = parseFloat(getComputedStyle(el).fontSize) || 0; return Math.round(px * 0.75 * npFK(el) * 10) / 10; }
 function setFontSize(pt) {
   restoreSel(); const ed = curEditable(); if (!ed) { toast('เลือกข้อความที่จะเปลี่ยนขนาดก่อน'); return; }
+  const n = getSelection().anchorNode, an = n && (n.nodeType === 1 ? n : n.parentElement), css = Math.round(pt / npFK(an && ed.contains(an) ? an : ed) * 100) / 100;
   document.execCommand('styleWithCSS', false, false);
   document.execCommand('fontSize', false, '7');
-  $$('font[size="7"]', ed).forEach(f => { const sp = document.createElement('span'); sp.style.fontSize = pt + 'pt'; sp.innerHTML = f.innerHTML; f.replaceWith(sp); });
-  $$('span[style*="xxx-large"]', ed).forEach(sp => sp.style.fontSize = pt + 'pt');
+  $$('font[size="7"]', ed).forEach(f => { const sp = document.createElement('span'); sp.style.fontSize = css + 'pt'; sp.innerHTML = f.innerHTML; f.replaceWith(sp); });
+  $$('span[style*="xxx-large"]', ed).forEach(sp => sp.style.fontSize = css + 'pt');
   syncFrom(ed);
 }
 function stepFont(d) {
   const ed = curEditable() || (lastRange && (lastRange.startContainer.nodeType === 1 ? lastRange.startContainer : lastRange.startContainer.parentElement).closest('[contenteditable="true"]'));
   if (!ed) return;
   const n = getSelection().anchorNode; const e = n && (n.nodeType === 1 ? n : n.parentElement);
-  const px = parseFloat(getComputedStyle(e || ed).fontSize); const pt = Math.round(px * 0.75 / (+$('#zoom').value || 1) * 10) / 10;
+  const pt = npPtOf(e || ed);
   const list = [8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 36, 48, 60, 72];
   let i = list.findIndex(v => v > pt - 0.3); if (i < 0) i = list.length - 1;
   const nv = d > 0 ? list[Math.min(list.length - 1, list[i] > pt + 0.3 ? i : i + 1)] : list[Math.max(0, i - 1)];
@@ -50,7 +57,10 @@ function initFormat() {
   const fs = $('#fSize');
   fs.innerHTML = '<option value="">ขนาด</option>' + [8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 36, 48, 60, 72].map(v => `<option value="${v}">${v} pt</option>`).join('');
   fs.addEventListener('mousedown', () => { const ed = curEditable(); if (ed) lastRange = getSelection().getRangeAt(0).cloneRange(); });
-  fs.onchange = () => { if (fs.value) setFontSize(+fs.value); fs.value = ''; };
+  fs.onchange = () => { if (fs.value) setFontSize(+fs.value); fs.value = ''; setTimeout(fsShow, 30); };
+  // ช่องขนาดแสดงขนาดปัจจุบันของข้อความที่เคอร์เซอร์อยู่ (pt แบบ Word)
+  const fsShow = () => { const sn = getSelection().anchorNode, el = sn && (sn.nodeType === 1 ? sn : sn.parentElement), ok = el && el.closest && el.closest('#flow [contenteditable="true"]'); const v = ok ? Math.round(npPtOf(el) * 2) / 2 : 0; fs.options[0].textContent = v ? v + ' pt' : 'ขนาด'; };
+  document.addEventListener('selectionchange', () => { clearTimeout(fsShow.t); fsShow.t = setTimeout(fsShow, 120); });
   $('#fBig').onmousedown = e => { e.preventDefault(); stepFont(1); };
   $('#fSmall').onmousedown = e => { e.preventDefault(); stepFont(-1); };
   $$('[data-x]').forEach(b => b.addEventListener('mousedown', e => {

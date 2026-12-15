@@ -26,6 +26,45 @@
   window.npFitApply = apply; setTimeout(apply, 200);
 })();
 
+/* ---------- 1b) ซูมเฉพาะเนื้อหา (แถบเครื่องมือ/แผงข้างไม่ขยายตาม) ----------
+   บีบนิ้วบนแทร็กแพด/ Ctrl+ล้อเมาส์ / บีบนิ้วบน iPad = ซูมหน้ากระดาษ แทนการซูมทั้งหน้าจอของเบราว์เซอร์ · ปุ่ม − + ข้างช่องซูม */
+(function npContentZoom() {
+  const zs = $('#zoom'), sc = $('#scroller'), zw = $('#zoomwrap'); if (!zs || !sc || !zw) return;
+  const cur = () => parseFloat(zw.style.zoom) || 1;
+  const oc = document.createElement('option'); oc.id = 'zCus'; oc.hidden = true; zs.appendChild(oc);
+  function setZ(z, cx, cy) {
+    z = Math.max(0.3, Math.min(3, Math.round(z * 100) / 100)); const z0 = cur(); if (Math.abs(z - z0) < 0.005) return;
+    const sr = sc.getBoundingClientRect(); cx = cx ?? sr.left + sr.width / 2; cy = cy ?? sr.top + sr.height / 2;
+    const r0 = zw.getBoundingClientRect(), ux = (cx - r0.left) / z0, uy = (cy - r0.top) / z0; // จุดใต้นิ้ว/เมาส์ (พิกัดเนื้อหา)
+    let o = [...zs.options].find(x => x !== oc && x.id !== 'zFit' && Math.abs(+x.value - z) < 0.005);
+    if (!o) { o = oc; oc.value = String(z); oc.textContent = Math.round(z * 100) + '%'; oc.hidden = false; } else oc.hidden = true;
+    o.selected = true; zs.dispatchEvent(new Event('change'));
+    if (Math.abs(cur() - z) > 0.005) zw.style.zoom = z;
+    const r1 = zw.getBoundingClientRect(); sc.scrollLeft += r1.left + ux * z - cx; sc.scrollTop += r1.top + uy * z - cy; // จุดเดิมอยู่ใต้นิ้วเหมือนเดิม
+  }
+  window.npSetZoom = setZ;
+  const busy = () => document.body.classList.contains('exporting') || $('#npPrint');
+  // Mac: บีบนิ้วบนแทร็กแพด (Chrome/Safari ส่งเป็น wheel + ctrlKey) และ Ctrl+ล้อเมาส์
+  let acc = null, raf = 0;
+  document.addEventListener('wheel', e => {
+    if (!e.ctrlKey || e.defaultPrevented || busy()) return; e.preventDefault();
+    const d = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY; acc = acc || { z: cur(), x: e.clientX, y: e.clientY }; acc.z *= Math.exp(-Math.max(-100, Math.min(100, d)) * (Math.abs(d) >= 40 ? 0.0025 : 0.01)); // ล้อเมาส์ ~25% ต่อคลิก · แทร็กแพดละเอียด acc.x = e.clientX; acc.y = e.clientY;
+    if (!raf) raf = requestAnimationFrame(() => { raf = 0; const a = acc; acc = null; if (a) setZ(a.z, a.x, a.y); });
+  }, { passive: false });
+  // Safari / iPad: gesture events (กันเบราว์เซอร์ขยายทั้งหน้า)
+  let g0 = 1;
+  document.addEventListener('gesturestart', e => { if (busy()) return; e.preventDefault(); g0 = cur(); }, { passive: false });
+  document.addEventListener('gesturechange', e => { if (busy()) return; e.preventDefault(); setZ(g0 * e.scale, e.clientX, e.clientY); }, { passive: false });
+  document.addEventListener('gestureend', e => { e.preventDefault(); }, { passive: false });
+  // ปุ่ม − +
+  const STEP = [0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3];
+  const mkb = (t, tip, f) => { const b = document.createElement('button'); b.className = 'tb sm npzb'; b.type = 'button'; b.textContent = t; b.title = tip; b.addEventListener('mousedown', e => e.preventDefault()); b.onclick = f; return b; };
+  const zIn = mkb('+', 'ขยายเนื้อหา (บีบนิ้วบนแทร็กแพด/จอ ก็ได้)', () => { const z = cur(); setZ(STEP.find(v => v > z + 0.005) || 3); });
+  const zOut = mkb('−', 'ย่อเนื้อหา', () => { const z = cur(); setZ([...STEP].reverse().find(v => v < z - 0.005) || 0.3); });
+  zs.before(zOut); zs.after(zIn);
+  const st = document.createElement('style'); st.textContent = '.npzb{min-width:26px;padding:0 6px!important;font-size:18px;line-height:1;font-weight:700}body.exporting .npzb{display:none}'; document.head.appendChild(st);
+})();
+
 /* ---------- 2) ข้อความยาวเกินหน้าไหลต่อหน้าถัดไป ---------- */
 (function () { const s = document.createElement('style'); s.textContent = '.pgfl{display:block!important;margin:0!important;padding:0!important;border:0!important;pointer-events:none}'; document.head.appendChild(s); })();
 const NP_FLOW_SKIP = new Set(['figure', 'image', 'work', 'lines', 'cover', 'examcover', 'pjcover', 'asheet', 'keytable', 'pagebreak', 'spacer']);

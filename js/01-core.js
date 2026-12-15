@@ -515,7 +515,7 @@ function applySettings() {
 }
 function openSettings() {
   const s = doc.settings;
-  { const p = s.page || {}; [['sPgT', 't'], ['sPgB', 'b'], ['sPgL', 'l'], ['sPgR', 'r'], ['sPgFs', 'fs'], ['sPgLh', 'lh']].forEach(([id, k]) => $('#' + id).value = p[k] ?? ''); }
+  { const p = s.page || {}; [['sPgT', 't'], ['sPgB', 'b'], ['sPgL', 'l'], ['sPgR', 'r'], ['sPgFs', 'fs'], ['sPgLh', 'lh']].forEach(([id, k]) => $('#' + id).value = p[k] ?? ''); const fk = npFK($('#flow')); if (p.fs) $('#sPgFs').value = Math.round(p.fs * fk * 10) / 10; $('#sPgFs').placeholder = p.fs ? '' : String(Math.round(npPtOf($('#flow')) * 2) / 2); }
   $('#sHl').value = s.hl; $('#sHr').value = s.hr; $('#sAu').value = s.au; $('#sSize').value = s.size; $('#sFt').value = s.ft ?? 'Earth & Newton Education';
   $('#sLogoImg').src = headLogo(s); $('#sCLogoImg').src = coverLogo(null); $('#sNoLogo').checked = !!s.nologo;
   pnFill();
@@ -542,7 +542,7 @@ $('#sLogoReset').onclick = () => { delete doc.settings.logo; $('#sLogoImg').src 
 $('#sNoLogo').onchange = e => { doc.settings.nologo = e.target.checked || undefined; applySettings(); changed(true); };
 ['sHl', 'sHr', 'sAu', 'sFt'].forEach(id => $('#' + id).addEventListener('input', e => { const k = { sHl: 'hl', sHr: 'hr', sAu: 'au', sFt: 'ft' }[id]; doc.settings[k] = e.target.value; applySettings(); changed(); }));
 $('#sSize').addEventListener('change', e => { doc.settings.size = e.target.value; applySettings(); changed(); });
-[['sPgT', 't'], ['sPgB', 'b'], ['sPgL', 'l'], ['sPgR', 'r'], ['sPgFs', 'fs'], ['sPgLh', 'lh']].forEach(([id, k]) => $('#' + id).addEventListener('change', e => { const p = doc.settings.page = doc.settings.page || {}; const v = parseFloat(e.target.value); if (v > 0) p[k] = v; else delete p[k]; if (!Object.keys(p).length) delete doc.settings.page; applySettings(); renderAll(); changed(true); }));
+[['sPgT', 't'], ['sPgB', 'b'], ['sPgL', 'l'], ['sPgR', 'r'], ['sPgFs', 'fs'], ['sPgLh', 'lh']].forEach(([id, k]) => $('#' + id).addEventListener('change', e => { const p = doc.settings.page = doc.settings.page || {}; let v = parseFloat(e.target.value); if (k === 'fs' && v > 0) v = Math.round(v / npFK($('#flow')) * 1000) / 1000; if (v > 0) p[k] = v; else delete p[k]; if (!Object.keys(p).length) delete doc.settings.page; applySettings(); renderAll(); changed(true); }));
 $('#sOk').onclick = () => closeDlg('#dSet');
 /* ---------- เลขหน้าและเส้นหัวกระดาษ ---------- */
 function pnFill() {

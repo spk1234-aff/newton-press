@@ -340,7 +340,7 @@ function fpPaste() {
   if (!FPT.text) { toast('ยังไม่ได้คัดลอกรูปแบบ'); return; } const b = curId && byId(curId); let did = false;
   if (FPT.cell && b && b.t === 'table' && tbCtx()) { const T = cfTarget(b); T.keys.forEach(k => { b.cf = b.cf || {}; b.ca = b.ca || {}; if (FPT.cell.cf[0] || FPT.cell.cf[1]) b.cf[k] = FPT.cell.cf.slice(); else delete b.cf[k]; if (FPT.cell.ca[0] || FPT.cell.ca[1]) b.ca[k] = FPT.cell.ca.slice(); else delete b.ca[k]; }); if (!Object.keys(b.cf).length) delete b.cf; if (!Object.keys(b.ca).length) delete b.ca; txDone(b); did = true; }
   const s = getSelection(); if (PG.xs || (s.rangeCount && !s.isCollapsed && curEditable())) { const t = FPT.text; ['bold', 'italic', 'underline'].forEach((c, k) => { if (document.queryCommandState(c) !== [t.b, t.i, t.u][k]) exec(c); }); exec('foreColor', t.col); if (t.hi) exec('hiliteColor', t.hi);
-    const n = getSelection().anchorNode, el = n && (n.nodeType === 1 ? n : n.parentElement); if (el && Math.abs(parseFloat(getComputedStyle(el).fontSize) - t.px) > 0.3) setFontSize(Math.round(t.px * 0.75 / (+$('#zoom').value || 1) * 10) / 10); if (t.font) setTextFont(t.font); did = true; }
+    const n = getSelection().anchorNode, el = n && (n.nodeType === 1 ? n : n.parentElement); if (el && Math.abs(parseFloat(getComputedStyle(el).fontSize) - t.px) > 0.3) setFontSize(Math.round(t.px * 0.75 * npFK(el) * 10) / 10); if (t.font) setTextFont(t.font); did = true; }
   if (!did) toast('ลากคลุมข้อความ หรือคลิกช่องตาราง ที่จะรับรูปแบบ');
 }
 function fpArm(on) { FPT.armed = on; document.body.classList.toggle('fparm', on); const b = $('#bFp'); if (b) b.classList.toggle('on', on); }
