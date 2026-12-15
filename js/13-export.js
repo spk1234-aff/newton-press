@@ -151,12 +151,15 @@ function npGradPNG(bg) {
     const parts = []; let d = 0, cur = '';
     for (const ch of (m ? m[1] : '')) { if (ch === '(') d++; if (ch === ')') d--; if (ch === ',' && !d) { parts.push(cur.trim()); cur = ''; } else cur += ch; }
     if (cur.trim()) parts.push(cur.trim());
-    if (m && /^(90deg|to right)$/.test(parts[0]) && parts.length >= 3) {
+    // แนวนอน (90deg/to right) หรือแนวตั้ง (180deg/to bottom — ค่าที่คำนวณแล้วจะไม่มีมุม ขึ้นต้นด้วยสีเลย)
+    const hz = m && /^(90deg|to right)$/.test(parts[0]), vt = m && !hz && (/^(180deg|to bottom)$/.test(parts[0]) || !/^(-?[\d.]+(deg|turn|rad|grad)|to )/.test(parts[0]));
+    if ((hz || vt) && parts.length >= (vt && !/^(180deg|to bottom)$/.test(parts[0]) ? 2 : 3)) {
+      if (vt && /^(180deg|to bottom)$/.test(parts[0])) parts.shift(); else if (vt) parts.unshift('');
       const stops = parts.slice(1).map(t => { const q = /^(.*?)\s+(-?[\d.]+)%$/.exec(t); return q ? { c: q[1], p: +q[2] / 100 } : { c: t, p: null }; });
       if (stops[0].p == null) stops[0].p = 0; if (stops[stops.length - 1].p == null) stops[stops.length - 1].p = 1;
       for (let i = 1; i < stops.length - 1; i++) if (stops[i].p == null) { let j = i; while (stops[j].p == null) j++; const a = stops[i - 1].p, n = j - i + 1; for (let k = i; k < j; k++) stops[k].p = a + (stops[j].p - a) * (k - i + 1) / n; }
-      const cv = document.createElement('canvas'); cv.width = 2048; cv.height = 4;
-      const g = cv.getContext('2d'), lg = g.createLinearGradient(0, 0, cv.width, 0);
+      const cv = document.createElement('canvas'); cv.width = hz ? 2048 : 4; cv.height = hz ? 4 : 2048;
+      const g = cv.getContext('2d'), lg = hz ? g.createLinearGradient(0, 0, cv.width, 0) : g.createLinearGradient(0, 0, 0, cv.height);
       stops.forEach(s => lg.addColorStop(Math.min(1, Math.max(0, s.p)), s.c));
       g.fillStyle = lg; g.fillRect(0, 0, cv.width, cv.height); url = cv.toDataURL('image/png');
     }
@@ -165,9 +168,10 @@ function npGradPNG(bg) {
 }
 function npGradFix(st) {
   try {
-    const SEL = '.b-section,.b-wbban,.b-chapter', o = $$(SEL, $('#stage')), c = $$(SEL, st);
+    const SEL = '.b-section,.b-wbban,.b-chapter,.k-key,.b-soltitle,.cv-top', // พื้นไล่สีกว้าง ๆ → PDF เวกเตอร์ของ Chrome แบ่งเป็นแผ่นแล้วเห็นรอยต่อ (ขีดแนวตั้ง) จึงแปลงเป็นภาพ PNG ก่อนพิมพ์
+    o = $$(SEL, $('#stage')), c = $$(SEL, st);
     if (o.length !== c.length) return;
-    o.forEach((el, i) => { const bg = getComputedStyle(el).backgroundImage; if (!/^linear-gradient/.test(bg)) return; const u = npGradPNG(bg); if (!u) return; const y = c[i].style; y.backgroundImage = `url(${u})`; y.backgroundSize = '100% 100%'; y.backgroundRepeat = 'no-repeat'; y.backgroundPosition = '0 0'; });
+    o.forEach((el, i) => { const bg = getComputedStyle(el).backgroundImage; if (!/^linear-gradient/.test(bg)) return; const u = npGradPNG(bg); if (!u) return; const y = c[i].style, I = 'important'; y.setProperty('background-image', `url(${u})`, I); y.setProperty('background-size', '100% 100%', I); y.setProperty('background-repeat', 'no-repeat', I); y.setProperty('background-position', '0 0', I); y.setProperty('background-origin', 'border-box', I); });
   } catch (e) { console.warn('gradfix', e); }
 }
 async function pageRenderer(scale = 2.5) {
