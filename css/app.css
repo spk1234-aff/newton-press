@@ -719,3 +719,14 @@ body.dzcol #dzPanel{display:none}
 .dzh.h-ne{margin:calc(var(--out) * -1) 0 0 calc(var(--in) * -1)}.dzh.h-ne::after{left:var(--in);top:var(--out)}
 .dzh.h-se{margin:calc(var(--in) * -1) 0 0 calc(var(--in) * -1)}.dzh.h-se::after{left:var(--in);top:var(--in)}
 .dzh.h-sw{margin:calc(var(--in) * -1) 0 0 calc(var(--out) * -1)}.dzh.h-sw::after{left:var(--out);top:var(--in)}
+
+/* ===== ชุดหน้าตา 2026-12: ปุ่มและเมนูนูนมีเงาล่าง (ชุดเดียวกับปลูกเงิน) · เฉพาะแถบเครื่องมือ เมนู แผงข้าง หน้าต่าง · ไม่แตะหน้ากระดาษและไม่เปลี่ยนขนาด ===== */
+:root{--ui-edge:#d2cbc1}
+#bar .tb,#fbar .tb,#insp .tb,.dlg .tb{border-radius:10px;box-shadow:0 2px 0 var(--ui-edge);transition:transform .08s}
+#bar .tb.primary,#fbar .tb.primary,#insp .tb.primary,.dlg .tb.primary{box-shadow:0 2px 0 #4a2205}
+#bar .tb:active,#fbar .tb:active,#insp .tb:active,.dlg .tb:active{transform:translateY(2px);box-shadow:none}
+.menu{border-radius:14px;box-shadow:0 3px 0 var(--ui-edge),0 14px 34px rgba(0,0,0,.16)}
+.menu button{border-radius:9px}
+.dlg{border-radius:20px}
+.seg{border-radius:10px;box-shadow:0 2px 0 var(--ui-edge)}
+#insp select,#insp input[type=text],#insp input[type=number]{border-radius:9px}
