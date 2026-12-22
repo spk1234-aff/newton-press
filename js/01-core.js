@@ -484,7 +484,27 @@ function drawSheets(n) {
       h += `<div class="fw fwl">${pos === 'bl' ? pn : fl}</div><div class="fw fwr">${pos === 'br' ? pn : pos === 'bl' ? fl : ''}</div>${pos === 'bc' ? `<div class="fw fwc">${pn}</div>` : ''}`;
       d.innerHTML = h; box.appendChild(d);
     }
+    fitHead();
   }
+}
+/* หัวกระดาษยาวจนชนโลโก้ (หรือซ้ายชนขวา) → ลดขนาดตัวอักษรทั้งสองข้างให้พอดี ต่ำสุด 10px ถ้ายังยาวอีกให้ขึ้นสองบรรทัด · ไม่เขียนค่าลงไฟล์ */
+let HEAD_K = 1;
+function fitHead() {
+  HEAD_K = 1; const box = $('#sheets'), s = doc.settings, FS = 14, MIN = 10, GAP = 8;
+  const sh = [...box.children].find(e => e.classList.contains('sheet') && !e.classList.contains('blankpg')); if (!sh) return;
+  const l = sh.querySelector('.hwl'), r = sh.querySelector('.hwr'), im = sh.querySelector('.logo'); if (!l || !r || !sh.offsetWidth) return;
+  if (im && !im.complete) { im.addEventListener('load', () => { if (im.isConnected) fitHead(); }, { once: true }); return; }
+  const all = $$('.hwl,.hwr', box), W = sh.offsetWidth, x0 = l.offsetLeft, x1 = 64;
+  all.forEach(e => e.removeAttribute('style'));
+  const lw = im ? im.offsetWidth : 0, half = (W - lw) / 2 - GAP;
+  const wl = l.offsetWidth, wr = r.offsetWidth;
+  const ml = im ? half - x0 : W - x0 - x1 - GAP * 2 - wr, mr = im ? half - x1 : W - x0 - x1 - GAP * 2 - wl;
+  const over = im ? wl > ml || wr > mr : wl + wr > W - x0 - x1 - GAP * 2; if (!over) return;
+  let f = FS; const ok = () => im ? l.offsetWidth <= ml && r.offsetWidth <= mr : l.offsetWidth + r.offsetWidth <= W - x0 - x1 - GAP * 2;
+  while (f > MIN && !ok()) { f = Math.max(MIN, f - 0.25); l.style.fontSize = r.style.fontSize = f + 'px'; }
+  const css = e => { const left = e.classList.contains('hwl'), m = im ? (left ? ml : mr) : (W - x0 - x1 - GAP * 2) / 2;
+    return `font-size:${f}px;` + (ok2 ? `top:${34 + (FS - f) * 0.9}px` : `top:auto;bottom:${sh.offsetHeight - 58}px;max-width:${m}px;line-height:1.1;align-items:flex-end;${left ? '' : 'text-align:right'}`); };
+  const ok2 = ok(); HEAD_K = f / FS; all.forEach(e => { e.style.cssText = css(e); });
 }
 
 /* ---------------- ตั้งค่า / ธีม ---------------- */
