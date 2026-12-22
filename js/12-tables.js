@@ -237,12 +237,12 @@ document.addEventListener('pointermove', e => {
 });
 document.addEventListener('pointerup', () => {
   const d = tzDrag; if (!d) return; tzDrag = null; document.body.classList.remove('tzdragging'); if (d.now === undefined) return; const b = d.b;
-  if (d.kind === 'c') b.cw = d.now.map(x => Math.round(x)).join(',');
-  if (d.kind === 'w') { if (d.now >= 100) { b.full = true; delete b.tw; } else { b.full = false; b.tw = d.now; } }
+  if (d.kind === 'c') { b.cw = d.now.map(x => Math.round(x)).join(','); b.cwm = 1; }
+  if (d.kind === 'w') { if (d.now >= 100) { b.full = true; delete b.tw; } else { b.full = false; b.tw = d.now; } if (!b.cw && d.blk) b.cw = tblCols(d.t).map(x => Math.round(x)).join(','); b.cwm = 1; }
   if (d.kind === 'r') { b.rh = b.rh || {}; b.rh[d.i] = d.now; }
   d.blk.dataset.tz = ''; rerender(b.id); changed(true); if (curId === b.id) refreshInspector();
 });
-function tblResetSize() { const b = byId(curId); if (!b || b.t !== 'table') return; delete b.cw; delete b.rh; delete b.rha; delete b.tw; delete b.pad; delete b.tfs; rerender(b.id); changed(true); refreshInspector(); }
+function tblResetSize() { const b = byId(curId); if (!b || b.t !== 'table') return; delete b.cw; delete b.cwm; delete b.rh; delete b.rha; delete b.tw; delete b.pad; delete b.tfs; rerender(b.id); changed(true); refreshInspector(); }
 const _extInspZ = extInspector;
 extInspector = function (b) {
   let h = _extInspZ(b); if (b.t !== 'table') return h;
@@ -270,8 +270,8 @@ function shiftMg(b, axis, at, d) { // axis 0 = แถว, 1 = คอลัมน
 function tblInsRow(b, i) { tPrep(b); const n = tNcol(b); b.rows.splice(i, 0, Array(n).fill('')); b.rs = shiftObj(b.rs, i, 1); b.rh = shiftObj(b.rh, i, 1); shiftMg(b, 0, i, 1); }
 function tblDelRow(b, i) { if (b.rows.length <= 1) { toast('ตารางต้องมีอย่างน้อย 1 แถว'); return false; } tPrep(b); b.rows.splice(i, 1); b.rs = shiftObj(b.rs, i, -1); b.rh = shiftObj(b.rh, i, -1); shiftMg(b, 0, i, -1); return true; }
 function tblCwArr(b, n) { const c = cwOf(b); return c ? Array.from({ length: n }, (_, j) => c[j] || c[c.length - 1]) : null; }
-function tblInsCol(b, j) { tPrep(b); const n = tNcol(b); const cw = tblCwArr(b, n); b.rows.forEach(r => r.splice(j, 0, '')); if (cw) { const w = Math.round(cw.reduce((a, x) => a + x, 0) / n); cw.splice(j, 0, w); b.cw = cw.join(','); } shiftMg(b, 1, j, 1); }
-function tblDelCol(b, j) { const n = tNcol(b); if (n <= 1) { toast('ตารางต้องมีอย่างน้อย 1 คอลัมน์'); return false; } tPrep(b); const cw = tblCwArr(b, n); b.rows.forEach(r => r.splice(j, 1)); if (cw) { cw.splice(j, 1); b.cw = cw.join(','); } shiftMg(b, 1, j, -1); return true; }
+function tblInsCol(b, j) { tPrep(b); const n = tNcol(b); const cw = tblCwArr(b, n), lk = tblUserW(b); if (cw) b.cwm = lk ? 1 : 0; b.rows.forEach(r => r.splice(j, 0, '')); if (cw) { const w = Math.round(cw.reduce((a, x) => a + x, 0) / n); cw.splice(j, 0, w); b.cw = cw.join(','); } shiftMg(b, 1, j, 1); }
+function tblDelCol(b, j) { const n = tNcol(b); if (n <= 1) { toast('ตารางต้องมีอย่างน้อย 1 คอลัมน์'); return false; } tPrep(b); const cw = tblCwArr(b, n), lk = tblUserW(b); if (cw) b.cwm = lk ? 1 : 0; b.rows.forEach(r => r.splice(j, 1)); if (cw) { cw.splice(j, 1); b.cw = cw.join(','); } shiftMg(b, 1, j, -1); return true; }
 function tblAfter(b, focus) { rerender(b.id); changed(true); if (curId === b.id) refreshInspector(); const el = $(`.blk[data-id="${b.id}"]`); if (el) el.dataset.tz = ''; if (focus) { const td = $(`.blk[data-id="${b.id}"] td[data-cell="${focus}"]`); if (td) placeCaretEnd(td); } }
 function tblTabAdd(blk) { const b = byId(blk.dataset.id); if (!b || b.t !== 'table') return; const i = b.rows.length; tblInsRow(b, i); tblAfter(b, i + ',0'); }
 /* ---------- เมนู ---------- */
@@ -347,14 +347,14 @@ document.addEventListener('pointerup', () => {
 /* ---------- ปรับความกว้างคอลัมน์: ใช้ได้บน iPad (แตะช่องแล้วมีที่จับ) + ตั้งตัวเลขที่แผงขวา ---------- */
 document.addEventListener('focusin', e => { const blk = e.target.closest && e.target.closest('#flow .blk[data-t="table"]'); if (!blk || tzDrag || tzc) return; blk.dataset.tz = '1'; tblHandles(blk); });
 document.addEventListener('focusout', e => { const blk = e.target.closest && e.target.closest('#flow .blk[data-t="table"]'); if (!blk) return; setTimeout(() => { if (!blk.contains(document.activeElement) && !blk.matches(':hover') && !tzDrag && !tzc) { blk.dataset.tz = ''; $$('.tz', blk).forEach(x => x.remove()); } }, 200); });
-function tblColPct(b) { const n = tNcol(b); const cw = tblCwArr(b, n) || Array(n).fill(1); const t = cw.reduce((a, x) => a + x, 0); return cw.map(x => Math.round(x / t * 1000) / 10); }
-function tblSetCol(id, j, v) { const b = byId(id); if (!b) return; const n = tNcol(b); let p = tblColPct(b); v = Math.max(3, Math.min(94, +v || 0)); const rest = 100 - v, others = p.reduce((a, x, k) => k === j ? a : a + x, 0) || 1; p = p.map((x, k) => k === j ? v : x / others * rest); b.cw = p.map(x => Math.max(1, Math.round(x * 10))).join(','); rerender(id); changed(true); refreshInspector(); }
+function tblColPct(b) { const n = tNcol(b); const lt = $(`#flow .blk[data-id="${b.id}"] table`), cw = (lt && lt._tfW && lt._tfW.length === n && lt._tfW) || tblCwArr(b, n) || Array(n).fill(1); const t = cw.reduce((a, x) => a + x, 0); return cw.map(x => Math.round(x / t * 1000) / 10); }
+function tblSetCol(id, j, v) { const b = byId(id); if (!b) return; const n = tNcol(b); let p = tblColPct(b); v = Math.max(3, Math.min(94, +v || 0)); const rest = 100 - v, others = p.reduce((a, x, k) => k === j ? a : a + x, 0) || 1; p = p.map((x, k) => k === j ? v : x / others * rest); b.cw = p.map(x => Math.max(1, Math.round(x * 10))).join(','); b.cwm = 1; rerender(id); changed(true); refreshInspector(); }
 function tblNudgeCol(id, j, d) { const b = byId(id); if (b) tblSetCol(id, j, tblColPct(b)[j] + d); }
 const _extInspCW = extInspector;
 extInspector = function (b) {
   let h = _extInspCW(b); if (b.t !== 'table') return h;
   const p = tblColPct(b);
-  return h + `<div class="ir col"><label>ความกว้างแต่ละคอลัมน์ (% ของตาราง)</label><div class="cwgrid">${p.map((x, j) => `<div class="cwc"><span>ค.${j + 1}</span><button class="tb" onclick="tblNudgeCol('${b.id}', ${j}, -5)">−</button><input type="number" min="3" max="94" step="1" value="${Math.round(x)}" onchange="tblSetCol('${b.id}', ${j}, this.value)"><button class="tb" onclick="tblNudgeCol('${b.id}', ${j}, 5)">+</button></div>`).join('')}</div><button class="tb" onclick="const x = byId('${b.id}'); delete x.cw; rerender(x.id); changed(true); refreshInspector()">แบ่งเท่ากันทุกคอลัมน์</button></div>`;
+  return h + `<div class="ir col"><label>ความกว้างแต่ละคอลัมน์ (% ของตาราง)</label><div class="cwgrid">${p.map((x, j) => `<div class="cwc"><span>ค.${j + 1}</span><button class="tb" onclick="tblNudgeCol('${b.id}', ${j}, -5)">−</button><input type="number" min="3" max="94" step="1" value="${Math.round(x)}" onchange="tblSetCol('${b.id}', ${j}, this.value)"><button class="tb" onclick="tblNudgeCol('${b.id}', ${j}, 5)">+</button></div>`).join('')}</div><button class="tb" onclick="const x = byId('${b.id}'); delete x.cw; x.cwm = 1; rerender(x.id); changed(true); refreshInspector()">แบ่งเท่ากันทุกคอลัมน์</button></div>`;
 };
 /* ---------- ปรับขนาดพอดีเนื้อหาอัตโนมัติ (ทั้งตาราง) ---------- */
 function tblFitMeasure(b) {
@@ -367,7 +367,7 @@ function tblFitMeasure(b) {
   // ความกว้างที่อยากได้ = ข้อความยาวสุดแบบไม่ตัดบรรทัด, ต่ำสุด = คำยาวสุด
   const want = Array(n).fill(0), min = Array(n).fill(30);
   rows.forEach(r => { let j = 0; Array.from(r.cells).forEach(cell => { const s = cell.colSpan || 1; if (s === 1) { cell.style.whiteSpace = 'nowrap'; want[j] = Math.max(want[j], cell.getBoundingClientRect().width / TZ()); cell.style.whiteSpace = ''; } j += s; }); });
-  c.style.width = '1px'; rows.forEach(r => { let j = 0; Array.from(r.cells).forEach(cell => { const s = cell.colSpan || 1; if (s === 1) min[j] = Math.max(min[j], cell.getBoundingClientRect().width / TZ()); j += s; }); });
+  $$('.mx, .mx .katex, .mx .katex-html', c).forEach(x => x.style.setProperty('white-space', 'nowrap', 'important')); c.style.width = '1px'; rows.forEach(r => { let j = 0; Array.from(r.cells).forEach(cell => { const s = cell.colSpan || 1; if (s === 1) min[j] = Math.max(min[j], cell.getBoundingClientRect().width / TZ()); j += s; }); });
   box.remove();
   for (let j = 0; j < n; j++) { if (!want[j]) want[j] = 60; want[j] = Math.max(want[j] + 2, min[j]); }
   let tot = want.reduce((a, x) => a + x, 0), w = want.slice();
@@ -380,7 +380,7 @@ function tblFitMeasure(b) {
 function tblAutoFit(id, quiet) {
   const b = byId(id || curId); if (!b || b.t !== 'table') return;
   const m = tblFitMeasure(b); if (!m) return;
-  b.cw = m.cols.map(x => Math.round(x)).join(','); delete b.rh; delete b.rha;
+  b.cw = m.cols.map(x => Math.round(x)).join(','); b.cwm = 0; delete b.rh; delete b.rha;
   if (m.pct >= 96) { b.full = true; delete b.tw; } else { b.full = false; b.tw = Math.max(20, m.pct); }
   rerender(b.id); if (!quiet) { changed(true); if (curId === b.id) refreshInspector(); toast('ปรับขนาดตารางให้พอดีเนื้อหาแล้ว · ลากเส้นเพื่อปรับเองต่อได้'); }
 }
@@ -579,3 +579,65 @@ qBody = function (t, k, q, c) { const B = _qBodySB(t, k, q, c); if (c && c.xc &&
 const _buildExamSB = buildExam;
 buildExam = function (c) { const B = _buildExamSB(c); if (!c.xc) return B; const i = B.findIndex(b => b.xc === 'name'); if (i >= 0) B.splice(i + 1, 0, newBlock('scoresum', { h0: 'ส่วน' })); return B; };
 
+/* ===================== กฎตาราง (ครูสั่ง 22 ธ.ค. 2569): คอลัมน์ต้องกว้างพอกับเนื้อหา =====================
+   ก่อนจัดหน้า ทุกตารางที่สมการ/ข้อความสั้นถูกตัดบรรทัดเพราะคอลัมน์แคบ จะถูกขยายคอลัมน์ (และตารางถ้าจำเป็น) เฉพาะตอนแสดงผล/ส่งออก
+   ไม่เขียนค่าลงไฟล์ · ข้ามตารางที่ครูตั้งความกว้างเอง: b.cwm = 1 หรือไฟล์เก่าที่ลากเส้นไว้ (cw เป็นข้อความหน่วยพิกเซล) · b.cwm = 0 = ให้ปรับอัตโนมัติ */
+function tblUserW(b) { if (b.cwm !== undefined) return !!b.cwm; return typeof b.cw === 'string' && (cwOf(b) || []).reduce((a, x) => a + x, 0) > 150; }
+const tblMxBroken = root => { let n = 0; root.querySelectorAll('.mx').forEach(m => { const B = m.querySelectorAll('.katex-html > .base'); for (let i = 1; i < B.length; i++) if (B[i].getBoundingClientRect().left < B[i - 1].getBoundingClientRect().left - 1) { n++; break; } }); return n; };
+const TF_WORDS = 'กล้ามเนื้อ ส่วนเบี่ยงเบนมาตรฐาน การดำเนินการตามแถว ภาคตัดกรวยและวงกลม มุมที่จุดศูนย์กลาง ระดับความเข้มเสียง อีเอ็มเอฟเหนี่ยวนำ เครื่องกำเนิดไฟฟ้า แนวการพิสูจน์สมการ โทรศัพท์เคลื่อนที่ การหาค่าลอการิทึม ความชันของเส้นตรง ความถี่และฐานนิยม ค่าต่ำสุดสัมพัทธ์ ค่าสูงสุดสัมพัทธ์ ด้านตรงข้ามมุมฉาก ผลคูณเชิงเวกเตอร์ พลังงานนิวเคลียร์ ฟังก์ชันลอการิทึม ลูกบาศก์เซนติเมตร หัวข้อที่พบบ่อยใน เส้นผ่านศูนย์กลาง ของจำนวนเชิงซ้อน ค่ากลางของข้อมูล ค่าเฉลี่ยเลขคณิต ทฤษฎีบทพีทาโกรัส ผลคูณเชิงสเกลาร์ เบี่ยงเบนมาตรฐาน เส้นสนามแม่เหล็ก การแจกแจงทวินาม การแยกตัวประกอบ กำลังสองสมบูรณ์ ความคลาดเคลื่อน ความถี่ขีดเริ่ม ความถี่สัมพัทธ์ ประเภทของข้อมูล ประโยคสัญลักษณ์ ปริภูมิตัวอย่าง ฟังก์ชันทั่วถึง อิเล็กตรอนโวลต์ เอกซ์โพเนนเชียล แนวคำตอบกิจกรรม แนวคำตอบปัญหานำ แผนภาพการกระจาย แผนภูมิรูปวงกลม การคูณเมทริกซ์ การเปลี่ยนแปลง ความเกี่ยวข้อง ดีเทอร์มิแนนต์ ตารางเซนติเมตร พื้นที่หน้าตัด มูลค่าปัจจุบัน รูปหลายเหลี่ยม ลำดับฮาร์มอนิก อนุกรมเรขาคณิต เครื่องตรวจวัด แกลแวนอมิเตอร์ แบบระบายตัวเลข แอนติลอการิทึม โฟโตอิเล็กตรอน ไฟฟ้ากระแสสลับ กฎของฟาราเดย์ การเคลื่อนที่ ความต่อเนื่อง ความต่างศักย์ ความน่าจะเป็น ความยาวรอบรูป ความเข้มเสียง จำนวนเชิงซ้อน ซึ่งกันและกัน ดอกเบี้ยทบต้น ตามเข็มนาฬิกา ทฤษฎีบททวินาม ทำนองเดียวกัน นักคณิตศาสตร์ ผลการเรียนรู้ ฟังก์ชันผกผัน ฟิสิกส์อนุภาค มีประสิทธิภาพ รูปสามเหลี่ยม รูปสี่เหลี่ยม ลำดับเรขาคณิต หนึ่งต่อหนึ่ง อนุกรมเลขคณิต อัตราดอกเบี้ย อัตราส่วนร่วม เกิดปฏิกิริยา เครื่องคิดเลข เท่ากับเท่าใด เปอร์เซ็นไทล์ เมทริกซ์ผกผัน แบบจำลองอะตอม แผนผังความคิด แผนภูมิรูปภาพ แรงนิวเคลียร์ ไม่ขาดไม่เกิน การทดลองสุ่ม ความยาวคลื่น ความสัมพันธ์ ความเป็นจริง จำนวนเต็มบวก ปฏิยานุพันธ์ รหัสไปรษณีย์ รูปหกเหลี่ยม ลำดับเลขคณิต ลูกบาศก์เมตร สนามแม่เหล็ก สัมประสิทธิ์ ส่วนที่เหลือ องศาเซลเซียส อนุกรมอนันต์ อันตรภาคชั้น เช่นเดียวกับ เท่ากับข้อใด เป็นส่วนใหญ่ เป็นไปไม่ได้ แจกแจงสมาชิก แยกตัวประกอบ ไม่ต่อเนื่อง กฎของโคไซน์ การตัดสินใจ การประยุกต์ การย้อนกลับ การอนุรักษ์ กำเนิดวิทย์ ขนมเปียกปูน คลาดเคลื่อน ความต้านทาน ความพึงพอใจ ความหนาแน่น ความแปรปรวน คะแนนเฉลี่ย ค่าความจริง ค่านอกเกณฑ์ ค่าสัมบูรณ์ จุดกึ่งกลาง จุดเริ่มต้น ตรวจกับเฉลย ตัวแปรเดียว ตามเงื่อนไข ทิศตะวันออก ทุกครั้งที่ นอกเหนือจาก นักโบราณคดี น่าเชื่อถือ ปกติมาตรฐาน พารามิเตอร์ ฟังก์ชันงาน มีค่าเท่าใด ราชวิทยาลัย วันพรุ่งนี้ วิทยานุสรณ์ ส่วนจินตภาพ หน้าสุดท้าย อนุภาคแอลฟา อวัยวะภายใน ออกกำลังกาย อันตรกิริยา อ่านหนังสือ เครื่องชั่ง เครื่องหมาย เครื่องเล่น เจ้าหน้าที่ เชิงสเกลาร์ เปรียบเทียบ เปลี่ยนเป็น เป็นอันตราย เพราะเหตุใด เส้นทแยงมุม แผนภาพกล่อง แผนภูมิแท่ง แรงเสียดทาน แรงแม่เหล็ก แรงโน้มถ่วง แหล่งกำเนิด ไฟฟ้าสามเฟส ไฮเพอร์โบลา กฎของเลนซ์ กระแสไฟฟ้า กัมมันตภาพ การพิสูจน์ กำลังไฟฟ้า ก็ต่อเมื่อ ขนาดของมุม ข้อขัดแย้ง ข้อผิดพลาด ข้อมูลจริง ข้อสอบเข้า คณิตศาสตร์ ครึ่งชีวิต ครึ่งวงกลม ครึ่งหนึ่ง ความตั้งใจ ค่าคาดหมาย ค่ามาตรฐาน จำนวนเฉพาะ จำเป็นต้อง จุดสิ้นสุด ชาวเยอรมัน ด้านประชิด ตรีโกณมิติ ตัวแปรสุ่ม ตั้งฉากกัน ตารางคำตอบ ตารางหน่วย ทิศตะวันตก น้อยที่สุด บุคคลสำคัญ ประกอบด้วย ผลต่างร่วม พจน์ทั่วไป พีระมิดตรง มีความหมาย ยึดเหนี่ยว รวมทั้งหมด รังสีแกมมา รายละเอียด สมเหตุสมผล สับเปลี่ยน สัมพัทธภาพ ส่วนประกอบ หลักการคูณ องค์ประกอบ อิเล็กทริก เกรดเฉลี่ย เกินขอบเขต เครื่องมือ เคลื่อนที่ เชิงคุณภาพ เชิงปริมาณ เปิดสวิตช์ เป็นตัวแทน เป็นสมาชิก เรียงลำดับ เลขยกกำลัง เลออนฮาร์ด เส้นสัมผัส แต่ละครั้ง แนบในวงกลม แหล่งที่มา โพรเจกไทล์ ได้มาตรฐาน ไม่ต้องการ ไม่เท่ากัน ไม่เปลี่ยน กรณีพิเศษ การกระจัด การควบคุม การแจกแจง ขั้นบันได ข้อมูลออก ข้อสังเกต ครัวเรือน ควอร์ไทล์ คู่อันดับ ค่าต่ำสุด ค่าบริการ ค่ารายงวด ค่าสินไหม ค่าสูงสุด ค่าเฉลี่ย จำนวนจริง จุดกำเนิด จุดสูงสุด ชีวิตจริง ดำเนินการ ตารางเมตร ต่อเนื่อง ต้นกำเนิด ทรงกระบอก ทั้งเมือง ทำให้เกิด นักปรัชญา นิวคลีออน บทพิสูจน์ บ่อยครั้ง ประกอบการ ปิดสวิตช์ ผลบวกย่อย ผู้สังเกต ผู้โดยสาร ผ่านเมือง ภาพสะท้อน มากที่สุด มีแนวโน้ม มุมประชิด รองประธาน ระดับชั้น รับประกัน รับประทาน รับสัญญาณ รากที่สอง ลอการิทึม ลิมิตซ้าย วางรากฐาน วิเคราะห์ สัญลักษณ์ สิ้นเดือน ส่วนหนึ่ง หรือเปล่า หลักหน่วย อย่างน้อย อัตราเร็ว อินทิกรัล อีเอ็มเอฟ ฮิสโทแกรม เงินเดือน เงินโบนัส เชิงบันได เชิงวงกลม เบี่ยงเบน เปลี่ยนไป เป็นกำลัง เป็นอิสระ เป็นไปได้ เพราะอะไร เพิ่มขึ้น เพิ่มเติม เส้นกำกับ เส้นจำนวน เส้นรอบวง เหตุการณ์ เหนี่ยวนำ เหมือนกัน เหล่านั้น แนวพรมแดน แปรผันตรง แอมพลิจูด โดยทั่วไป โดยประมาณ โดยเฉลี่ย ใกล้เคียง กลศาสตร์ กลับเป็น การจำแนก การทดลอง การเรียง กำลังสอง กี่จำนวน ก่อนหน้า ข้างหน้า ครั้งแรก ความจริง ความหมาย ความเร็ว คือข้อใด ค่าคงตัว ค่ายังผล ค่าวิกฤต ค่าไฟฟ้า จำกัดเขต จำนวนคู่ จำนวนบวก จำนวนมาก จุดโปร่ง จุฬาภรณฯ ช่วงเวลา ดาวเทียม ตลอดเวลา ตอบคำถาม ตัวผกผัน ตัวเลือก ตามลำดับ ต่อไปนี้ ทางเลือก ทิศเหนือ ทุกครั้ง ท้ายเรือ นักเรียน นัยสำคัญ นาโนเมตร นิรันดร์ นิวทริโน น้อยกว่า ปริพันธ์ ผลตอบแทน ผลสำเร็จ ผู้นิยาม ผู้พัฒนา ผู้เขียน ฝึกทันที พร้อมกัน พาราโบลา ฟังก์ชัน ฟาราเดย์ ย้อนหลัง ระดับน้ำ ระยะห่าง ลวดตัวนำ ลิมิตขวา ส่วนโค้ง หยุดนิ่ง หลักร้อย อนุพันธ์ ออยเลอร์ อีกครั้ง เข้าใกล้ เชิงเส้น เซตคำตอบ เท่าเดิม เป็นจริง เป็นช่วง เป็นระบบ เป็นระยะ เป็นเวลา เพื่อให้ เมทริกซ์ เริ่มต้น เรียกว่า เรียงแถว เล็กน้อย เวกเตอร์ เศษเหลือ เส้นขนาน เส้นโค้ง เหมาจ่าย เห็นด้วย แคลคูลัส แต่งเติม แนวระดับ แบบจำลอง แบบทดสอบ แบบปรนัย แผ่รังสี แม่เหล็ก แสงสว่าง โน้มถ่วง ไม่จำกัด ไหลเวียน กลับกัน การท่อง การหมุน การแสดง กิจกรรม ขนานกัน ขั้นตอน ขึ้นกับ ข้อความ คนขับรถ ควอนตัม ความชัน ความยาว ความสูง คาดหมาย คู่ขนาน ค่ากลาง ค่าเล่น จากนั้น จำนวนลบ จุดอ่อน จุฬาภรณ ชั่วขณะ ชั้นแรก ชาวสวิส ซ้ำซ้อน ฐานนิยม ดังนั้น ตรงข้าม ตรวจสอบ ตอนหลัง ตัวส่วน ตั้งฉาก ตามขวาง ตำแหน่ง ติดตั้ง ตีพิมพ์ ต่างกัน ต่ำกว่า ต้องตาม ถูกต้อง ถ่ายโอน ทั้งวัน ทั้งสอง ทั้งสาม ทางซ้าย ทางเรือ ทางโค้ง นำไปสู่ น้ำหนัก น้ำหวาน บทนิยาม บางส่วน บุตรสาว ปัญหานำ ปิดล้อม ผลลัพธ์ ผู้อ่าน ผู้เสนอ พลังงาน พิจารณา พื้นฐาน พื้นที่ พื้นราบ ฟิสิกส์ มองเห็น มัธยฐาน มากกว่า มากขึ้น มิเตอร์ มีชีวิต มีโอกาส มุมป้าน มุมแย้ง มุมแหลม ยกกำลัง ยอดเงิน ยุ่งยาก ย้ายออก ระยะทาง รูปร่าง ร่วมกัน ร่วมกับ ร่วมงาน ร้านค้า ลูกตุ้ม วานิลลา สองเท่า สูญเสีย สเกลาร์ ส่งผ่าน ส่วนสูง หมายถึง หมุนรอบ หรือไม่ หลักการ หลักสิบ หักล้าง อิ่มตัว เข็มทิศ เงินรวม เดซิเบล เดินทาง เต็มตัว เท่ากัน เป็นตัว เพศหญิง เส้นตรง เส้นทาง เส้นประ แต่ละคน แท้จริง แนวดิ่ง แม่บ้าน แรงผลัก แสดงว่า โต๊ะกลม ใช้เวลา ได้ขนาด ไม่จริง ไม่ต้อง ไม่อยู่ ไม่เกิน ไม่เป็น กระจาย กลับมา กลับลำ การคูณ การตาม การนับ การบวก การโยน กี่บาท กเกอร์ ขากลับ ขึ้นไป คงเดิม ค่าของ ค่างวด จับคู่ จึงได้ จุดตัด จุดทึบ จุดยอด ฉายแสง ชั้นใน ดังรูป ดีกว่า ด้านบน ด้านใน ตรงกัน ตอนที่ ตัดแกน ตัวเอง ตามที่ ตามน้ำ ติดกัน ติดกับ ต่ำสุด ทรงกลม ทวินาม ทับกัน ทางขวา นำเสนอ นิวตัน น้อยลง ประมาณ ปาสคาล ปูพื้น ผลกำไร ผลต่าง ผู้ชนะ ผู้ตอบ ผู้ใช้ พหุนาม ฟลักซ์ ฟิชชัน มวลรวม มหิดลฯ มองตาม มีส่วน ยอดขาย รวมกัน รอยตัด รอยต่อ รากที่ รายการ รูปแทน รูปแบบ ร้อยละ ลูกบอล วงโคจร วันที่ วาดรูป วินาที สมบัติ สมาชิก สับเซต สุดแต่ สูงสุด ส่งออก หลอดไฟ ออกจาก เดไซล์ เลขคี่ เลขที่ เหตุใด เหมือน เอกนาม แกนเอก แทนค่า แนวตรง แนวนอน แนวราบ ใช้กับ ได้รับ ไฟหน้า ไม่คิด ไม่ถึง ไม่รวม ไม่เคย ไม่ได้ กระทบ กว่าน การชน การลบ กำหนด กี่คน ขดลวด ขว้าง ข้อใด คะแนน คำตอบ ค้นพบ จำนวน ต่อไป ถัดไป ทบต้น ทำตาม ทำต่อ ทุกปี ปัญหา ผลคูณ ผลบวก ผลรวม ผลหาร พบกัน มหิดล มาจาก มาสู่ มีค่า ยังผล ลิมิต ลูกศร วงกลม วัตถุ วันใด สมการ สายไฟ สีแดง หนึ่ง ออกมา เฉพาะ เอกซ์ โจทย์ โฟตอน ให้ผล ให้หา ได้ผล กรอบ กราฟ กลับ ก้อน ด้วย ทีละ นำมา ระบบ ลดลง วงรี หลาย อยล์ อยู่ เมตร เสมอ'.split(' ');
+let _tfRe = null, _tfReK = '';
+function tblWordRe() { const own = String((doc.settings && doc.settings.nbw) || ''); if (_tfRe && _tfReK === own) return _tfRe; _tfReK = own; const a = [...new Set([...(typeof lyWords === 'function' ? lyWords() : []), ...TF_WORDS])].filter(w => w.length > 3).sort((x, y) => y.length - x.length); return _tfRe = new RegExp(a.map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'g'); }
+function tblWordCut(t) { // จำนวนคำไทยที่ถูกฉีกคนละบรรทัดในตาราง
+  const re = tblWordRe(); let n = 0; t.querySelectorAll('td').forEach(td => { if (!/[ก-๙]/.test(td.textContent)) return;
+    const tw = document.createTreeWalker(td, NodeFilter.SHOW_TEXT, { acceptNode: x => x.parentElement.closest('.nw,.mx') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT }); let tn;
+    while ((tn = tw.nextNode())) { const v = tn.nodeValue; const all = document.createRange(); all.selectNodeContents(tn); if (all.getClientRects().length < 2) continue; re.lastIndex = 0; let m; while ((m = re.exec(v))) { const r = document.createRange(); r.setStart(tn, m.index); r.setEnd(tn, m.index + m[0].length); const q = r.getClientRects(); if (q.length > 1 && Math.abs(q[0].top - q[q.length - 1].top) > 4) n++; } } });
+  return n; }
+function tblGuardOne(blk, b) {
+  const w = $('.b-table', blk), t = w && $('table', w); if (!t || !t.rows.length || !w.offsetWidth) return;
+  const sig = [JSON.stringify(b.rows), JSON.stringify(b.cw || 0), b.cwm, b.tw, b.full, b.tfs, b.pad, w.offsetWidth, t.querySelectorAll('.mx').length, document.fonts ? document.fonts.status : ''].join('|');
+  if (t._tfSig === sig) return; t._tfSig = sig;
+  if (t._tfBase) { t.style.width = t._tfBase.w; t.style.tableLayout = t._tfBase.l; t.style.height = ''; const g = $('colgroup', t); if (g) g.remove(); if (t._tfBase.g) t.prepend(t._tfBase.g.cloneNode(true)); t._tfBase = null; } t._tfW = null;
+  if (tblUserW(b)) return;
+  const z = TZ(), W = el => el.getBoundingClientRect().width / z, H = () => t.getBoundingClientRect().height / z;
+  const cur = tblCols(t), n = cur.length; if (n < 2) return; const flowW = W(w) - 1, curT = Math.min(flowW, W(t));
+  const data = Array.from(t.rows).filter(r => !r.classList.contains('pgsp') && !r.classList.contains('rephd'));
+  const c = t.cloneNode(true); $$('colgroup', c).forEach(x => x.remove()); $$('tr.pgsp, tr.rephd', c).forEach(x => x.remove()); $$('tr', c).forEach(tr => tr.style.height = '');
+  const box = document.createElement('div'); box.className = w.className; box.style.cssText = 'position:absolute;left:-99999px;top:0;width:' + flowW + 'px'; c.style.tableLayout = 'auto'; c.style.width = '1px'; box.appendChild(c); w.parentNode.appendChild(box);
+  $$('.mx, .mx .katex, .mx .katex-html', c).forEach(x => x.style.setProperty('white-space', 'nowrap', 'important')); $$('td', c).forEach(td => { td.style.minWidth = '0'; });
+  const each = f => Array.from(c.rows).forEach((r, i) => { let j = 0; Array.from(r.cells).forEach(td => { const s = td.colSpan || 1; if (s === 1 && j < n) f(td, i, j); j += s; }); });
+  const min = Array(n).fill(12), want = Array(n).fill(12), blank = Array(n).fill(0), tot = Array(n).fill(0);
+  each((td, i, j) => { min[j] = Math.max(min[j], W(td)); if (i) { tot[j]++; if (!td.textContent.trim() && !td.querySelector('svg,img,.mx')) blank[j]++; } });
+  each(td => { td.style.whiteSpace = 'nowrap'; }); const cells = []; each((td, i, j) => { const x = W(td); want[j] = Math.max(want[j], x); cells.push([j, x]); }); box.remove();
+  const sum = a => a.reduce((s, x) => s + x, 0); for (let j = 0; j < n; j++) { min[j] = Math.ceil(min[j]) + 1; want[j] = Math.max(Math.ceil(want[j]) + 1, min[j]); }
+  const br0 = tblMxBroken(t); if (!br0 && !want.some((x, j) => x > cur[j] + 1.5)) return;
+  const fill = j => tot[j] && blank[j] / tot[j] >= .5;                                  // คอลัมน์ให้นักเรียนเขียน: คงความกว้างไว้ให้มากที่สุด
+  const short = j => want[j] <= flowW * .4;
+  const solve = (T, L) => { // เริ่มจากสัดส่วนเดิม แล้วยกคอลัมน์ที่ต่ำกว่าขั้นต่ำขึ้นให้พอ
+    const v = cur.map(x => x * T / sum(cur)), lock = Array(n).fill(false);
+    for (let k = 0; k <= n; k++) { let hit = false; const free = v.map((_, j) => j).filter(j => !lock[j]); const rest = T - sum(L.filter((_, j) => lock[j])), base = sum(free.map(j => cur[j])) || 1; free.forEach(j => { v[j] = cur[j] / base * rest; }); free.forEach(j => { if (v[j] < L[j] - .01) { v[j] = L[j]; lock[j] = hit = true; } }); if (!hit) break; }
+    return v; };
+  const opts = [], add = L => { const s = sum(L); if (s > flowW + .5) return; const T0 = Math.max(curT, s); opts.push([T0, solve(T0, L)]); if (T0 < flowW - 2) opts.push([flowW, solve(flowW, L)]); };
+  for (const k of [.92, .8, .65]) { add(want.map((x, j) => fill(j) ? Math.max(x, cur[j] * k) : x)); add(want.map((x, j) => fill(j) ? Math.max(min[j], cur[j] * k) : short(j) ? x : min[j])); }
+  add(min.map((x, j) => fill(j) ? Math.max(x, cur[j] * .65) : x)); add(min.slice());
+  if (!opts.length) return;
+  const old = $('colgroup', t), base = { w: t.style.width, l: t.style.tableLayout, g: old ? old.cloneNode(true) : null }, h0 = H();
+  const apply = (T, v) => { const g = $('colgroup', t); if (g) g.remove(); const cg = document.createElement('colgroup'), s = sum(v); v.forEach(x => { const q = document.createElement('col'); q.style.width = (x / s * 100) + '%'; cg.appendChild(q); }); t.prepend(cg); t.style.tableLayout = 'fixed'; t.style.width = Math.min(100, T / (flowW + 1) * 100) + '%'; };
+  let best = null; const seen = new Set(), one = cells.filter(([j, x]) => x <= cur[j] + .5); const wc0 = tblWordCut(t);
+  const tryIt = ([T, v]) => { const k = Math.round(T) + ':' + v.map(x => Math.round(x)).join(); if (seen.has(k)) return; seen.add(k); apply(T, v); const br = tblMxBroken(t), h = H(); if (br > br0 || h > h0 + (br < br0 ? 40 : 1)) return; if (best && br > best.br) return;
+    const wc = tblWordCut(t), nl = one.filter(([j, x]) => x > v[j] + .5).length; // wc = คำไทยถูกฉีก · nl = ช่องที่เดิมบรรทัดเดียวแล้วกลายเป็นหลายบรรทัด
+    const wr = sum(v.map((x, j) => fill(j) ? Math.max(0, cur[j] * T / curT * .9 - x) : 0)); // wr = ช่องเขียนที่แคบลง
+    const sc = br * 1e5 + wc * 2e4 + wr * 60 + nl * 300 + h * 10 + (T - curT) * .05 + sum(v.map((x, j) => Math.abs(x - cur[j]))) * .02; if (!best || sc < best.sc - .5) best = { sc, T, v, br, h, wc, nl }; };
+  opts.forEach(tryIt);
+  if (best && (best.wc > 0 || best.nl > 0) && (best.br < br0 || best.h < h0 - 9)) { // ยังมีคำถูกฉีก: ขยับความกว้างทีละน้อยระหว่างคอลัมน์
+    for (let round = 0; round < 2 && (best.wc > 0 || (round === 0 && best.nl > 0)); round++) { const s0 = best.T < flowW - 2 ? [best.T, flowW] : [best.T], bv = best.v.slice(), bs = sum(bv); s0.forEach(T => { for (let a = 0; a < n; a++) for (const d of [5, 11, 18, 27]) for (let c2 = -1; c2 < n; c2++) { if (c2 === a || (c2 >= 0 && n > 5)) continue; const v = bv.map(x => x * T / bs); v[a] += d; if (c2 >= 0) v[c2] -= d; else { const o = T - v[a] + d; v.forEach((x, j) => { if (j !== a) v[j] = x - d * x / o; }); } if (v.some((x, j) => x < min[j] - .5)) continue; tryIt([T, v]); } }); } }
+  if (best && best.br === br0 && best.wc > wc0) best = null;
+  if (best && (best.br < br0 || best.h < h0 - 9)) { apply(best.T, best.v); if (best.h < h0) t.style.height = h0 + 'px'; /* คงความสูงเดิม หน้าของเล่มเดิมจึงไม่เลื่อน */ t._tfBase = base; t._tfW = best.v.slice(); }
+  else { const g = $('colgroup', t); if (g) g.remove(); if (base.g) t.prepend(base.g); t.style.width = base.w; t.style.tableLayout = base.l; }
+}
+function tblGuard() { if (tzDrag) return; $$('#flow > .blk[data-t="table"]').forEach(blk => { const b = byId(blk.dataset.id); if (b) try { tblGuardOne(blk, b); } catch (e) { console.error('ตาราง', e); } }); }
+const _pagTG = paginate; paginate = function () { if (!document.getElementById('npPrint')) tblGuard(); return _pagTG.apply(this, arguments); };
+const _extInspTG = extInspector;
+extInspector = function (b) {
+  const h = _extInspTG(b); if (b.t !== 'table') return h;
+  return h.replace('<div class="ir flowctl"><b>ขนาดตาราง</b></div>', `<div class="ir flowctl"><b>ขนาดตาราง</b></div><div class="ir"><label><input type="checkbox" ${tblUserW(b) ? '' : 'checked'} onchange="const x = byId('${b.id}'); x.cwm = this.checked ? 0 : 1; rerender(x.id); changed(true); refreshInspector()"> ขยายคอลัมน์ให้พอดีเนื้อหาอัตโนมัติ</label></div>`);
+};

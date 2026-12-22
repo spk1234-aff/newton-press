@@ -197,7 +197,7 @@ function refreshInspector() {
     else if (d.sts !== undefined) setSt(d.sts, t.value);
     else if (d.stt !== undefined) setSt(d.stt, t.value.trim() === (LABELS[b.t] || '') ? '' : t.value.trim());
     else if (d.bn !== undefined) setB(d.bn, +t.value);
-    else if (d.bt !== undefined) setB(d.bt, t.value);
+    else if (d.bt !== undefined) { if (d.bt === 'cw') { const x = byId(curId); if (x) { if (t.value.trim()) x.cwm = 1; else delete x.cwm; } } setB(d.bt, t.value); }
     else if (d.bc !== undefined) setB(d.bc, t.checked ? (b[d.bc] || 'ทักษะ: ') : undefined);
     else if (d.kpn !== undefined || d.kpp !== undefined) { const i = +(d.kpn ?? d.kpp); b.parts[i][d.kpn !== undefined ? 'name' : 'pts'] = t.value; rerender(b.id); changed(true); }
     else if (d.bv !== undefined) setB(d.bv, t.checked ? 'box' : undefined);
