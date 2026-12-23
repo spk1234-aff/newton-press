@@ -434,7 +434,7 @@ function initNav() {
   $('#navTabs').onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; navTab = b.dataset.t; $$('#navTabs button').forEach(x => x.classList.toggle('on', x === b)); buildNav(); };
   $('#bNav').onclick = () => { document.body.classList.toggle('nonav'); };
 }
-function scrollToY(y) { const z = +($('#zoom').value) || 1; const sc = $('#scroller'); sc.scrollTo({ top: $('#stage').offsetTop + y * z - 20, behavior: 'smooth' }); }
+function scrollToY(y) { const z = +($('#zoom').value) || 1; const sc = $('#scroller'); sc.scrollTo({ top: sc.scrollTop + $('#stage').getBoundingClientRect().top - sc.getBoundingClientRect().top + y * z - 20, behavior: 'smooth' }); }
 function buildNav() {
   const box = $('#navBody'); if (!box || document.body.classList.contains('nonav')) return;
   if (navTab === 'out') {
@@ -443,7 +443,7 @@ function buildNav() {
     box.onclick = e => { const b = e.target.closest('.ol'); if (!b) return; scrollToY(+b.dataset.y); selectBlock(b.dataset.id); };
   } else {
     const n = $('#sheets').childElementCount, P = PAGE_H + PAGE_G, k = 0.2;
-    const st = $('#stage').cloneNode(true); st.removeAttribute('id');
+    const st = $('#stage').cloneNode(true); st.removeAttribute('id'); st.style.transform = '';
     $$('[contenteditable]', st).forEach(e => e.removeAttribute('contenteditable')); $$('.tools,.wh,.grip,[id]', st).forEach(e => e.classList.contains('tools') || e.classList.contains('wh') || e.classList.contains('grip') ? e.remove() : e.removeAttribute('id'));
     box.innerHTML = '';
     const wrap = document.createElement('div'); wrap.className = 'thumbs'; wrap.style.height = (n * P * k) + 'px';
@@ -1015,6 +1015,23 @@ $('#bNew').onclick = async () => {
   if (!(await ask('เริ่มเอกสารใหม่', '<p>งานที่ยังไม่ได้บันทึกเป็นไฟล์จะหายไป ต้องการเริ่มใหม่ไหม</p>', 'เลือกแม่แบบ'))) return;
   openTemplates();
 };
+/* ย่อขยายหน้ากระดาษโดยไม่ให้การจัดหน้าขยับ (23 ธ.ค. 2569)
+   เดิมใช้ CSS zoom ซึ่งเบราว์เซอร์จัดบรรทัดและปัดความสูงใหม่ทุกครั้งที่ย่อขยาย → บล็อกเลื่อนหลุดหน้า ข้อความทับหัวกระดาษ เกิดหน้าว่าง
+   ใหม่: จัดหน้าที่ 100% เสมอ แล้วขยายทั้งแผ่นด้วย transform · โค้ดเดิมทุกไฟล์ยังอ่าน/เขียน $('#zoomwrap').style.zoom ได้ตามปกติ (ดักไว้ตรงนี้) */
+const NP_ZW = (() => {
+  const zw = $('#zoomwrap'), st = $('#stage'), css = zw.style; let val = ''; // เก็บ css ไว้ในตัวแปรเพื่อไม่ให้ตัวดักหาย
+  const fit = () => {
+    const z = parseFloat(val) || 1;
+    if (z === 1) { st.style.transform = st.style.transformOrigin = css.width = css.height = ''; return; }
+    st.style.transformOrigin = '0 0'; st.style.transform = `scale(${z})`; css.width = st.offsetWidth * z + 'px'; css.height = st.offsetHeight * z + 'px';
+  };
+  Object.defineProperty(css, 'zoom', { configurable: true, get: () => val, set: v => { val = v == null ? '' : String(v); fit(); } });
+  if (window.ResizeObserver) new ResizeObserver(fit).observe(st);
+  // จอเปลี่ยนความละเอียด (ย้ายจอ / Cmd +−) ความหนาเส้นถูกปัดใหม่ จึงต้องจัดหน้าใหม่
+  const dpr = () => matchMedia(`(resolution:${devicePixelRatio}dppx)`).addEventListener('change', () => { dpr(); schedulePaginate(); }, { once: true });
+  try { dpr(); } catch (e) { }
+  return { css, fit };
+})();
 $('#zoom').onchange = e => { $('#zoomwrap').style.zoom = e.target.value; };
 
 /* ---------------- เริ่มต้น ---------------- */
