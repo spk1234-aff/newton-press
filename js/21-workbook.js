@@ -64,6 +64,18 @@ document.addEventListener('load', e => { const t = e.target; if (t && t.tagName 
   const sty = (c, w, dash) => `fill="none" stroke="${c}" stroke-width="${w}"${dash ? ` stroke-dasharray="${typeof dash === 'string' && /\d/.test(dash) ? dash.replace(/,/g, ' ') : '7 5'}"` : ''} stroke-linejoin="round" stroke-linecap="round"`;
 
   const TK = (t, a, b) => { t = String(t || '').trim(); if (!t || t === '0') return []; if (t.includes(',')) return t.split(',').map(num).filter(isFinite); const st = num(t); const r = []; for (let x = Math.ceil(a / st - 1e-9) * st; x <= b + 1e-9; x += st) r.push(Math.round(x * 1e6) / 1e6); return r; };
+  // หากระดาษตารางในรูปที่วาดด้วยเส้น seg: คืน { first, last, cell } (ลำดับคำสั่งของเส้นแรก/สุดท้าย และพื้นที่หนึ่งช่องเป็นพิกเซล²) หรือ null
+  function wbGridOf(lines, sx, sy, lum) {
+    const V = [], H = [];
+    lines.forEach(({ l, i }) => {
+      const m = /^(?:seg|เส้น)\s*:\s*\(\s*([-\d.]+)\s*,\s*([-\d.]+)\s*\)\s*\(\s*([-\d.]+)\s*,\s*([-\d.]+)\s*\)\s*\|\s*(#[0-9a-f]{6})\b/i.exec(l); if (!m || lum(m[5]) < .7) return;
+      const [a, b, c, d] = m.slice(1, 5).map(Number);
+      if (Math.abs(a - c) < 1e-6 && b !== d) V.push({ i, u: a * sx, k: [Math.min(b, d), Math.max(b, d)] }); else if (Math.abs(b - d) < 1e-6 && a !== c) H.push({ i, u: b * sy, k: [Math.min(a, c), Math.max(a, c)] });
+    });
+    const pick = A => { let best = null; A.forEach(q => { const G = A.filter(z => Math.abs(z.k[0] - q.k[0]) < .05 && Math.abs(z.k[1] - q.k[1]) < .05); if (!best || G.length > best.length) best = G; }); if (!best || best.length < 4) return null; const u = best.map(z => z.u).sort((x, y) => x - y), g = (u[u.length - 1] - u[0]) / (u.length - 1); if (!(g > 0) || u.some((x, j) => j && Math.abs(x - u[j - 1] - g) > g * .06)) return null; return { G: best, g }; };
+    const v = pick(V), h = pick(H); if (!v || !h || v.g / h.g < .5 || v.g / h.g > 2) return null;
+    const ix = v.G.concat(h.G).map(z => z.i); return { first: Math.min(...ix), last: Math.max(...ix), cell: v.g * h.g };
+  }
   function wbGen(p) {
     const x0 = num(p.x0), x1 = num(p.x1), y0 = num(p.y0), y1 = num(p.y1), sx = num(p.sx) || 40, sy = num(p.sy) || sx, pad = 14, TS = Math.min(3, Math.max(.3, (num(p.ts) || 100) / 100)), FS = (num(p.fs) || 16) * TS;   // ts = ย่อ/ขยายตัวอักษรทั้งรูป (%)
     const axOn = p.ax === 'yes', pR = axOn ? 34 : pad, pT = axOn ? 26 : pad;
@@ -91,8 +103,16 @@ document.addEventListener('load', e => { const t = e.target; if (t && t.tagName 
     const addSeg = (a, b) => { const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 4)); for (let i = 0; i <= n; i++) OBP.push([a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n]); };
     const addPoly = (Q, close) => { for (let i = 0; i < Q.length - 1; i++) addSeg(Q[i], Q[i + 1]); if (close && Q.length > 2) addSeg(Q[Q.length - 1], Q[0]); };
     const clipSeg = (a, b) => { let t0 = 0, t1 = 1; const dx = b[0] - a[0], dy = b[1] - a[1]; const ck = (pp, q) => { if (!pp) return q >= 0; const r = q / pp; if (pp < 0) { if (r > t1) return false; if (r > t0) t0 = r; } else { if (r < t0) return false; if (r < t1) t1 = r; } return true; }; if (!(ck(-dx, a[0]) && ck(dx, W - a[0]) && ck(-dy, a[1]) && ck(dy, H - a[1]))) return null; return [[a[0] + t0 * dx, a[1] + t0 * dy], [a[0] + t1 * dx, a[1] + t1 * dy]]; };
+    // ---------- กฎ (ครูสั่ง 23 ธ.ค. 2569): รูปที่วางทับตาราง ต้องเห็นเส้นตารางผ่านพื้นรูป (นับช่องได้) → สีพื้นอยู่ใต้เส้นตารางเสมอ ----------
+    // กระดาษตาราง = เส้นตารางของแกน หรือเส้นตรงสีอ่อนที่วาดเรียงห่างเท่ากันทั้งสองแนว ช่องเกือบจัตุรัส · สีพื้นขาว (ใช้บังเส้น) สีเข้ม (หัวลูกศร จุด) และรูปเล็กไม่เกิน 1.5 ช่อง (กล่องอักษร ไอคอน) คงเดิม
+    let fu = '';
+    const lum = h => { const q = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255); return .299 * q[0] + .587 * q[1] + .114 * q[2]; };
+    const GR = ax.on ? null : wbGridOf(lines, sx, sy, lum);
+    const GCELL = ax.on ? (() => { if (p.grid !== 'yes') return null; const g = (a, b) => num(a) || (String(b).includes(',') ? 0 : num(b)) || 0, a = g(p.gx, p.tx) * sx, b = g(p.gy, p.ty) * sy; return a && b && a / b > .5 && a / b < 2 ? a * b : null; })() : GR && GR.cell;
+    const under = (fc, op, Q, LI) => { if (!GCELL || !/^#[0-9a-f]{6}$/i.test(fc) || (GR && LI < GR.last)) return false; const L = lum(op ? mixW(fc, op) : fc); if (L > .995 || L < .6) return false; let a = 0; for (let i = 0, j = Q.length - 1; i < Q.length; j = i++) a += (Q[j][0] + Q[i][0]) * (Q[j][1] - Q[i][1]); return Math.abs(a / 2) > GCELL * 1.5; };
     // ---------- แกนและเส้นตาราง ----------
     if (ax.on) {
+      bg += '\u0001FU\u0001';
       const tx = String(p.tx).includes(',') ? 0 : num(p.tx) || 0, ty = String(p.ty).includes(',') ? 0 : num(p.ty) || 0, gx = num(p.gx) || tx, gy = num(p.gy) || ty, brk = p.yb === 'yes';
       const oy = brk ? ax.ya : Math.min(Math.max(0, ax.ya), ax.yb), ox = Math.min(Math.max(0, ax.xa), ax.xb);
       if (p.grid === 'yes') {
@@ -126,6 +146,7 @@ document.addEventListener('load', e => { const t = e.target; if (t && t.tagName 
       const k = m[1].toLowerCase(), v = m[2]; const P = PTS(v), rest = after(v, (k === 'rect' || k === 'กล่อง') ? 2 : 1);
       const c = o.c, w = o.w ? num(o.w) : null, dash = o.flags.dash ? true : (o.dash || false), fs = o.size ? num(o.size) * TS : FS;
       try {
+        if (GR && LI === GR.first) s += '\u0001FU\u0001';
         if (k === 'f' || k === 'กราฟ') {
           const [ex, a, b] = v.split(';').map(t => t.trim()); const fn = evalFunc(ex); const lo = a !== undefined && a !== '' ? num(a) : ax.xa, hi = b !== undefined && b !== '' ? num(b) : ax.xb;
           let d = '', pen = false; const n = 400;
@@ -141,12 +162,14 @@ document.addEventListener('load', e => { const t = e.target; if (t && t.tagName 
           s += pl(Q, sty(cc, w || 2.2, dash)); addPoly(Q); if (o.flags.arrow) s += arrowHead(Q[Q.length - 2], Q[Q.length - 1], cc, 11);
         } else if (k === 'poly' || k === 'รูปหลายเหลี่ยม') {
           if (P.length < 3) return; addPoly(P.map(S), true); const fc = col(o.fill, 'none'), fo = o.op ? ` fill-opacity="${o.op}"` : '';
-          if (ax.on && fc !== 'none') { fl += pg(P.map(S), `fill="${fc}"${fo}`); addFill(P.map(S), fc, o.op); s += pg(P.map(S), sty(c || WC.rd, w || 2.2, dash)); }
+          if (under(fc, o.op, P.map(S), LI)) { fu += pg(P.map(S), `fill="${fc}"${fo}`); addFill(P.map(S), fc, o.op); s += pg(P.map(S), sty(c || WC.rd, w || 2.2, dash)); }
+          else if (ax.on && fc !== 'none') { fl += pg(P.map(S), `fill="${fc}"${fo}`); addFill(P.map(S), fc, o.op); s += pg(P.map(S), sty(c || WC.rd, w || 2.2, dash)); }
           else s += pg(P.map(S), sty(c || WC.rd, w || 2.2, dash).replace('fill="none"', `fill="${fc}"${fo}`));
         } else if (k === 'rect' || k === 'กล่อง') {
           if (P.length < 2) return; const [a, b] = P.map(S); const xL = Math.min(a[0], b[0]), yT = Math.min(a[1], b[1]), ww = Math.abs(b[0] - a[0]), hh = Math.abs(b[1] - a[1]); const r = o.r ? num(o.r) : 0; const cc = c || WC.rd;
           const fc = col(o.fill, 'none'), RA = `x="${f1(xL)}" y="${f1(yT)}" width="${f1(ww)}" height="${f1(hh)}" rx="${r}"`;
-          if (ax.on && fc !== 'none') { if (o.flags.shadow) fl += `<rect x="${f1(xL + 4)}" y="${f1(yT + 4)}" width="${f1(ww)}" height="${f1(hh)}" rx="${r}" fill="#e3d3cf"/>`; fl += `<rect ${RA} fill="${fc}"/>`; addFill([[xL, yT], [xL + ww, yT], [xL + ww, yT + hh], [xL, yT + hh]], fc); s += `<rect ${RA} ${sty(cc, w || 2.2, dash)}/>`; }
+          if (!o.flags.shadow && under(fc, 0, [[xL, yT], [xL + ww, yT], [xL + ww, yT + hh], [xL, yT + hh]], LI)) { fu += `<rect ${RA} fill="${fc}"/>`; addFill([[xL, yT], [xL + ww, yT], [xL + ww, yT + hh], [xL, yT + hh]], fc); s += `<rect ${RA} ${sty(cc, w || 2.2, dash)}/>`; }
+          else if (ax.on && fc !== 'none') { if (o.flags.shadow) fl += `<rect x="${f1(xL + 4)}" y="${f1(yT + 4)}" width="${f1(ww)}" height="${f1(hh)}" rx="${r}" fill="#e3d3cf"/>`; fl += `<rect ${RA} fill="${fc}"/>`; addFill([[xL, yT], [xL + ww, yT], [xL + ww, yT + hh], [xL, yT + hh]], fc); s += `<rect ${RA} ${sty(cc, w || 2.2, dash)}/>`; }
           else { if (o.flags.shadow) s += `<rect x="${f1(xL + 4)}" y="${f1(yT + 4)}" width="${f1(ww)}" height="${f1(hh)}" rx="${r}" fill="#e3d3cf"/>`;
             s += `<rect ${RA} ${sty(cc, w || 2.2, dash).replace('fill="none"', `fill="${fc}"`)}/>`; }
           addPoly([[xL, yT], [xL + ww, yT], [xL + ww, yT + hh], [xL, yT + hh]], true);
@@ -155,7 +178,8 @@ document.addEventListener('load', e => { const t = e.target; if (t && t.tagName 
           if (!P.length) return; const r = num(rest.split(/\s+/)[0]) || 1; const q = S(P[0]);
           const C = []; for (let i = 0; i <= 72; i++) C.push([q[0] + r * sx * Math.cos(i * Math.PI / 36), q[1] + r * sx * Math.sin(i * Math.PI / 36)]); addPoly(C);
           const fc = col(o.fill, 'none'), fo = o.op ? ` fill-opacity="${o.op}"` : '', CA = `cx="${f1(q[0])}" cy="${f1(q[1])}" r="${f1(r * sx)}"`;
-          if (ax.on && fc !== 'none') { fl += `<circle ${CA} fill="${fc}"${fo}/>`; addFill(C, fc, o.op); s += `<circle ${CA} ${sty(c || WC.rd, w || 2.2, dash)}/>`; }
+          if (under(fc, o.op, C, LI)) { fu += `<circle ${CA} fill="${fc}"${fo}/>`; addFill(C, fc, o.op); s += `<circle ${CA} ${sty(c || WC.rd, w || 2.2, dash)}/>`; }
+          else if (ax.on && fc !== 'none') { fl += `<circle ${CA} fill="${fc}"${fo}/>`; addFill(C, fc, o.op); s += `<circle ${CA} ${sty(c || WC.rd, w || 2.2, dash)}/>`; }
           else s += `<circle ${CA} ${sty(c || WC.rd, w || 2.2, dash).replace('fill="none"', `fill="${fc}"${fo}`)}/>`;
         } else if (k === 'arc' || k === 'ส่วนโค้ง') {
           if (!P.length) return; const [rx, ry, a0, a1] = rest.split(/\s+/).map(num); const q = P[0]; let d = '';
@@ -242,7 +266,7 @@ document.addEventListener('load', e => { const t = e.target; if (t && t.tagName 
     // ตัวเลขบนแกนที่ถูกจุดหรือป้ายข้อความทับ → ไม่วาด
     const tkOK = t => !LBX.some(B => t.B[0] < B[2] + 4 && t.B[2] > B[0] - 4 && t.B[1] < B[3] + 1.5 && t.B[3] > B[1] - 1.5) && !OBD.some(d => { const cx = Math.max(t.B[0], Math.min(d[0], t.B[2])), cy = Math.max(t.B[1], Math.min(d[1], t.B[3])); return Math.hypot(cx - d[0], cy - d[1]) < d[2] + 1; });
     const TKS = TICKS.filter(tkOK);
-    bg = bg.replace('\u0001FL\u0001', fl).replace('\u0001TK\u0001', TKS.filter(t => !t.over).map(t => t.svg).join(''));
+    s = s.replace('\u0001FU\u0001', () => fu); bg = bg.replace('\u0001FU\u0001', () => fu).replace('\u0001FL\u0001', fl).replace('\u0001TK\u0001', TKS.filter(t => !t.over).map(t => t.svg).join(''));
     return svgW(W, H, bg + s + TKS.filter(t => t.over).map(t => t.svg).join('') + top);
   }
 
