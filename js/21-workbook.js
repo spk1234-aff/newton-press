@@ -91,7 +91,7 @@ document.addEventListener('load', e => { const t = e.target; if (t && t.tagName 
     const X = x => pad + (x - x0) * sx, Y = y => pT + (y1 - y) * sy, S = q => [X(q[0]), Y(q[1])];
     const W = (x1 - x0) * sx + pad + pR, H = (y1 - y0) * sy + pad + pT;
     let ax = { on: p.ax === 'yes', xa: x0, xb: x1, ya: y0, yb: y1 };
-    const lines = String(p.src || '').split('\n').map((l, i) => ({ l: l.trim(), i })).filter(x => x.l && !x.l.startsWith('#'));
+    const lines = String(p.src || '').split('\n').map((l, i) => ({ l: l.trim(), i })).filter(x => x.l && !x.l.startsWith('#') && !/^[^|]*\|(.*\s)?hide(\s|$)/.test(x.l)), ZO = /^\s*#\s*!z\s*$/m.test(String(p.src || '')), LO = {};   // hide = ซ่อนวัตถุ · บรรทัด "# !z" = วาดตามลำดับบรรทัดจริง (ปกติ จุดและข้อความอยู่บนเสมอ)
     lines.forEach(({ l }) => { const m = /^(axes|แกน)\s*:\s*(.*)$/i.exec(l.split('|')[0]); if (m) { const v = m[2].trim().split(/[\s,]+/).map(num); if (v.length >= 4 && v.every(isFinite)) ax = { on: true, xa: v[0], xb: v[1], ya: v[2], yb: v[3] }; } });
     const cid = 'wbc' + Math.random().toString(36).slice(2, 8);
     let bg = '', s = '', top = '';
@@ -149,7 +149,7 @@ document.addEventListener('load', e => { const t = e.target; if (t && t.tagName 
     }
     const posOff = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0], ne: [.75, -.75], nw: [-.75, -.75], se: [.75, .75], sw: [-.75, .75], c: [0, 0] };
     // ---------- คำสั่ง ----------
-    lines.forEach(({ l: line, i: LI }) => {
+    const one = ({ l: line, i: LI }) => {
       const bar = line.indexOf('|'); const main = bar < 0 ? line : line.slice(0, bar), o = opts(bar < 0 ? '' : line.slice(bar + 1));
       const m = /^([a-zก-๙]+)\s*:\s*(.*)$/i.exec(main.trim()); if (!m) return;
       const k = m[1].toLowerCase(), v = m[2]; const P = PTS(v), rest = after(v, (k === 'rect' || k === 'กล่อง') ? 2 : 1), RO = o.rot ? num(o.rot) || 0 : 0;
@@ -233,7 +233,8 @@ document.addEventListener('load', e => { const t = e.target; if (t && t.tagName 
           s += treeDraw(v, o, X, Y, sx, sy, FS);
         }
       } catch (e) { }
-    });
+    };
+    lines.forEach(x => { const n = LAB.length; one(x); if (ZO) { s += top; top = ''; if (LAB.length > n) s += `\u0002${x.i}\u0002`; } });
     // ---------- ตัวเลขบนแกน: ถ้าตำแหน่งปกติถูกกราฟ/จุดทับ ให้เลื่อนข้างขีดหรือย้ายไปอีกฝั่งของแกน · ตัวที่ชนกันเองไม่วาด ----------
     if (ax.on && TKQ.length) {
       const tn = ax.tf * .92, TC = '#555555', ox = ax.ox, oy = ax.oy, DP = OBP.slice(nAx);
@@ -282,13 +283,14 @@ document.addEventListener('load', e => { const t = e.target; if (t && t.tagName 
       LBR[L.LI] = { B: best.B, x: best.c.x, y: best.c.y };
       let lt = txt(best.c.x, best.c.y, L.str, { fs: L.fs, c: L.c, a: best.c.a, b: L.b });
       if (L.rot) { const B = best.B, mx = (B[0] + B[2]) / 2, my = (B[1] + B[3]) / 2, C = [[B[0], B[1]], [B[2], B[1]], [B[2], B[3]], [B[0], B[3]]].map(q => rotP(q, L.rot, mx, my)), xs = C.map(q => q[0]), ys = C.map(q => q[1]); lt = `<g${rotA(L.rot, mx, my)}>${lt}</g>`; best.B = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]; }
-      OBB.push(best.B); LBX.push(best.B); top += ax.on ? halo(lt, bgAt(best.B), L.fs) : lt;
+      OBB.push(best.B); LBX.push(best.B); if (ax.on) lt = halo(lt, bgAt(best.B), L.fs); if (ZO) LO[L.LI] = lt; else top += lt;
     });
     window.__wbOv = ov; window.__wbLB = LBR;
     // ตัวเลขบนแกนที่ถูกจุดหรือป้ายข้อความทับ → ไม่วาด
     const tkOK = t => !LBX.some(B => t.B[0] < B[2] + 4 && t.B[2] > B[0] - 4 && t.B[1] < B[3] + 1.5 && t.B[3] > B[1] - 1.5) && !OBD.some(d => { const cx = Math.max(t.B[0], Math.min(d[0], t.B[2])), cy = Math.max(t.B[1], Math.min(d[1], t.B[3])); return Math.hypot(cx - d[0], cy - d[1]) < d[2] + 1; });
     const TKS = TICKS.filter(tkOK);
     s = s.replace('\u0001FU\u0001', () => fu); bg = bg.replace('\u0001FU\u0001', () => fu).replace('\u0001FL\u0001', fl).replace('\u0001TK\u0001', TKS.filter(t => !t.over).map(t => t.svg).join(''));
+    if (ZO) s = s.replace(/\u0002(\d+)\u0002/g, (m, i) => LO[i] || '');
     return svgW(W, H, bg + s + TKS.filter(t => t.over).map(t => t.svg).join('') + top);
   }
 

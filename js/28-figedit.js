@@ -1,9 +1,11 @@
 'use strict';
-/* ===================== ตัวแก้รูปแบบวัตถุ (ระยะที่ 1 · 24 ธ.ค. 2569) =====================
+/* ===================== ตัวแก้รูปแบบวัตถุ (ระยะที่ 1–2 · 24 ธ.ค. 2569) =====================
    ใช้กับรูปที่วาดด้วยคำสั่ง (WB_LIB) · 1 บรรทัดคำสั่ง = 1 วัตถุ · คลิกเลือกบนรูป ลากย้าย ลากมุม/ขอบย่อขยาย ลากจุดบนหมุน
    - ตอนเปิด: poly ที่เป็นวงกลม วงรี กล่องมุมมน และหัวลูกศร ถูกจับเป็นวัตถุจริง "ในหน่วยความจำ" (normalize)
      คำสั่งเดิมในช่อง src ไม่ถูกแตะจนกว่าจะแก้จริง → เปิดดูแล้วปิดหรือกดตกลงโดยไม่แก้ ไฟล์ไม่เปลี่ยน
    - เรขาคณิตทุกอย่างคิดบนพิกัดจอ (px ของ SVG) แล้วแปลงกลับเป็นหน่วยของรูป จึงหมุนถูกแม้ sx ≠ sy
+   - ตัวเลือกของวัตถุ: hide ซ่อน · lock ล็อก · nm= ชื่อ · gr= กลุ่ม (ซ้อนได้ คั่นด้วย / ตั้งชื่อกลุ่มด้วย ~)
+   - จุด/ข้อความวาดอยู่บนสุดเสมอ จนกว่าครูจะสลับเลเยอร์ข้ามกัน จึงเพิ่มบรรทัด "# !z" = วาดตามลำดับบรรทัดจริง
    - บรรทัดที่ไม่ได้แก้คงข้อความเดิมทุกตัวอักษร (o._raw) */
 (function () {
   const st = document.createElement('style');
@@ -22,6 +24,12 @@
 #wbBar .sp{flex:1}
 #wbBar .wbadd{display:none;position:absolute;left:0;top:42px;z-index:5;grid-template-columns:repeat(4,minmax(96px,auto));gap:6px;padding:8px;border:1px solid #e3d6c9;border-radius:12px;background:#fff;box-shadow:0 10px 30px rgba(0,0,0,.18)}#wbBar .wbadd.open{display:grid}
 @media(max-width:860px){.wbed #lbForm.wbmode{flex-basis:270px!important;width:270px}}
+.wbtab{display:flex;gap:4px;margin:0 0 10px;background:#f1ebe4;border-radius:10px;padding:3px}.wbtab button{flex:1;font:inherit;font-size:15.5px;border:0;background:none;border-radius:8px;height:32px;cursor:pointer;color:#6b6158}.wbtab button.on{background:#fff;color:#7a3608;font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+#wbLay{display:none;max-height:36vh;min-height:120px;overflow:auto;margin:0 0 10px;border:1px solid #e6dcd2;border-radius:10px;position:relative}.wbe.lay #wbLay{display:block}.wbe.lay>.wbtex,.wbe.lay>#wbQuick,.wbe.lay>.wbframe,.wbe.lay>.wbtop,#lbForm.laytab>.lbsty{display:none!important}
+.lyr{display:flex;align-items:center;gap:5px;height:36px;padding-right:4px;border-bottom:1px solid #f3ede6;box-sizing:border-box;cursor:default;user-select:none;-webkit-user-select:none}.lyr.on{background:#e8f0fe}.lyr.off .nm,.lyr.off i{opacity:.4}.lyr.dr{opacity:.45}.lyr.t{box-shadow:inset 0 2px 0 #1a73e8}.lyr.b{box-shadow:inset 0 -2px 0 #1a73e8}
+.lyr .gp{touch-action:none;cursor:grab;color:#b5aba1;display:flex}.lyr svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.lyr .gp svg{width:22px;height:30px}
+.lyr i{width:14px;height:14px;border:2px solid;border-radius:4px;flex:none;box-sizing:border-box}.lyr .nm{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:15px;line-height:1.7}.lyr input{flex:1;min-width:0;height:28px;font-size:15px!important;padding:0 6px!important}
+.lyr button{border:0;background:none;width:28px;height:32px;padding:0;cursor:pointer;color:#a59b91;display:inline-flex;align-items:center;justify-content:center;flex:none;font-size:15px}.lyr button.act{color:#d9682b}
 .wbe{font-size:16px}.wbe .wbtop{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 8px}
 .wbr{border:1px solid #e6dcd2;border-radius:10px;margin:0 0 6px;background:#fff}.wbr.on{border-color:#d9682b;box-shadow:0 0 0 2px #f7d9c2}
 .wbr .wh{display:flex;align-items:center;gap:6px;padding:6px 8px;cursor:pointer}.wbr .wh b{min-width:92px;color:#7a3608}.wbr .wh .sum{flex:1;color:#666;font-size:14px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
@@ -95,7 +103,6 @@
   }
   const lineOf = o => { const s = ser(o); return o._raw !== undefined && s === o._s ? o._raw : s; };
   function load(src) { const r = []; String(src).split('\n').forEach((l, i) => { const o = parse(l); if (!o) return; o._raw = l; o._s = ser(o); o._i = [i]; r.push(o); }); return r; }
-  const sumOf = o => o.k === '#' ? (o.note || '') : o.k === 'f' ? 'y = ' + (o.expr || '') : o.k === 'axes' ? (o.ax || []).join(' ') : o.k === 'tree' ? o.lv : ((o.rest && !/^(circle|arc|ellipse)$/.test(o.k)) ? o.rest + ' ' : '') + (o.P || []).slice(0, 3).map(p => `(${Math.round(p[0] * 100) / 100}, ${Math.round(p[1] * 100) / 100})`).join(' ') + ((o.P || []).length > 3 ? ' …' : '');
 
   /* ---------- เรขาคณิต ---------- */
   const D = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -153,12 +160,12 @@
     const px = p => [p[0] * F.sx, -p[1] * F.sy], un = q => [r3(q[0] / F.sx), r3(-q[1] / F.sy)], mk = (o, x) => { const q = Object.assign({ k: o.k, opt: Object.assign({}, o.opt), flags: Object.assign({}, o.flags), c: o.c, P: o.P, rest: '', _i: o._i.slice() }, x); return q; };
     // 1) พื้นรูป + เส้นขอบที่เขียนแยกเป็นเส้นปิดชุดเดียวกัน → รูปเดียว
     const A = []; for (let i = 0; i < L.length; i++) { const o = L[i], e = L[i + 1];
-      if (o.k === 'poly' && e && e.k === 'seg' && o.P.length > 2 && ring(e.P) && !o.flags.dash && !e.flags.arrow && !e.opt.he && +(o.opt.w || 2.2) <= .25 && o.c && hexOf(o.c) === hexOf(o.opt.fill) && !o.opt.op && sameRing(o.P, e.P.slice(0, -1))) { A.push(mk(o, { c: e.c || 'bk', flags: Object.assign({}, e.flags), opt: Object.assign({}, o.opt, { w: e.opt.w || '2.2' }, e.opt.dash ? { dash: e.opt.dash } : {}), _i: o._i.concat(e._i) })); i++; }
+      if (o.k === 'poly' && e && e.k === 'seg' && !meta(o) && !meta(e) && o.P.length > 2 && ring(e.P) && !o.flags.dash && !e.flags.arrow && !e.opt.he && +(o.opt.w || 2.2) <= .25 && o.c && hexOf(o.c) === hexOf(o.opt.fill) && !o.opt.op && sameRing(o.P, e.P.slice(0, -1))) { A.push(mk(o, { c: e.c || 'bk', flags: Object.assign({}, e.flags), opt: Object.assign({}, o.opt, { w: e.opt.w || '2.2' }, e.opt.dash ? { dash: e.opt.dash } : {}), _i: o._i.concat(e._i) })); i++; }
       else A.push(o); }
     // 2) เส้น + หัวลูกศรที่ตามมา → เส้นที่มีหัวลูกศร
-    const B = []; for (let i = 0; i < A.length; i++) { const o = A[i]; if (o.k !== 'seg' || o.P.length < 2 || ring(o.P) || o.flags.arrow || o.opt.he || o.opt.hs) { B.push(o); continue; }
+    const B = []; for (let i = 0; i < A.length; i++) { const o = A[i]; if (o.k !== 'seg' || o.P.length < 2 || ring(o.P) || o.flags.arrow || o.opt.he || o.opt.hs || meta(o)) { B.push(o); continue; }
       const Q = o.P.map(px), n = Q.length, c = hexOf(o.c || 'bk'), got = {}; let j = i + 1; const lw = +(o.opt.w || 2.2);
-      for (; j < A.length && !(got.he && got.hs); j++) { const h = A[j]; if (h.k !== 'poly' || h.opt.op || h.flags.dash || hexOf(h.c || 'rd') !== c || hexOf(h.opt.fill) !== c) break;
+      for (; j < A.length && !(got.he && got.hs); j++) { const h = A[j]; if (h.k !== 'poly' || meta(h) || h.opt.op || h.flags.dash || hexOf(h.c || 'rd') !== c || hexOf(h.opt.fill) !== c) break;
         let ok = false; const V = h.P.map(px);
         for (const [key, e, p] of [['he', n - 1, n - 2], ['hs', 0, 1]]) { if (got[key]) continue; const E = Q[e], v = Q[p], l = D(E, v); if (l < .5) continue; const g = asHead(V, E, [(E[0] - v[0]) / l, (E[1] - v[1]) / l]); if (!g || lw > g.W * 2.2) continue;
           const l2 = D(g.tip, v), d = [(g.tip[0] - v[0]) / l2, (g.tip[1] - v[1]) / l2], G = (g.tip[0] - E[0]) * d[0] + (g.tip[1] - E[1]) * d[1]; if (G < -.3 || G > g.L + 1 || Math.abs((g.tip[0] - E[0]) * d[1] - (g.tip[1] - E[1]) * d[0]) > .4) continue;
@@ -175,7 +182,20 @@
       return o; });
   }
 
+  /* ---------- เลเยอร์และกลุ่ม ---------- */
+  const enc = t => String(t).trim().replace(/[\s|%\/~=]/g, c => '%' + c.charCodeAt(0).toString(16).padStart(2, '0')), dec = t => String(t || '').replace(/%([0-9a-f]{2})/gi, (m, h) => String.fromCharCode(parseInt(h, 16)));
+  const isNote = o => o.k === '#', isZ = o => o.k === '#' && o.note === '!z', off = (o, k) => !!(o && o.flags && o.flags[k]);
+  const grp = o => o.opt && o.opt.gr ? o.opt.gr.split('/') : [], setG = (o, a) => { if (a.length) o.opt.gr = a.join('/'); else delete o.opt.gr; };
+  const meta = o => !!(o.opt && (o.opt.gr || o.opt.nm) || off(o, 'lock') || off(o, 'hide'));
+  const cls = o => o.k === 'text' ? 2 : /^(pt|node|person)$/.test(o.k) ? 1 : 0;
+  const strict = () => objs.some(isZ), zorder = () => { const a = objs.map((o, i) => i).filter(i => !isNote(objs[i])); return strict() ? a : a.sort((x, y) => cls(objs[x]) - cls(objs[y]) || x - y); };   // ล่าง → บน ตามที่เห็นจริง
+  function setZ(list) { // list = วัตถุเรียงล่าง → บน
+    const z = strict() || list.some((o, i) => i && cls(o) < cls(list[i - 1])), notes = objs.filter(o => isNote(o) && !isZ(o)); objs = (z ? [{ k: '#', note: '!z' }] : []).concat(notes, list); }
+
   /* ---------- สถานะ ---------- */
+  let S = new Set(), solo = false, multi = false, mag = true; const open = new Set();
+  const one = i => { sel = i; S = new Set(i < 0 ? [] : [i]); }, pickSet = a => { S = new Set(a); sel = S.size === 1 ? [...S][0] : -1; };
+  const unit = i => { const g = grp(objs[i])[0]; return g && !solo ? objs.map((o, j) => j).filter(j => grp(objs[j])[0] === g) : [i]; };
   let objs = [], sel = -1, ta = null, src0 = '', zoom = 1, K = 1, ptEdit = false, pv = -1, lock = false, open0 = '', hist = [], hx = -1, hT = 0;
   const isWB = () => typeof WB_LIB === 'object' && !!WB_LIB[libKind];
   const live = () => isWB() && ta && document.contains(ta) && $('#dLib').classList.contains('open');
@@ -187,9 +207,9 @@
 
   /* ---------- เลิกทำ / ทำซ้ำ ---------- */
   const vals = () => { const v = {}; $$('#lbForm [data-k]').forEach(e => v[e.dataset.k] = e.value); return v; };
-  function commit() { clearTimeout(hT); hT = 0; if (!ta) return; const v = vals(), s = JSON.stringify(v); if (hx >= 0 && hist[hx].s === s) { hist[hx].sel = sel; return; } hist = hist.slice(0, hx + 1); hist.push({ s, v, o: JSON.stringify(objs), sel }); if (hist.length > 200) hist.shift(); hx = hist.length - 1; bar(); }
+  function commit() { clearTimeout(hT); hT = 0; if (!ta) return; const v = vals(), s = JSON.stringify(v); if (hx >= 0 && hist[hx].s === s) { hist[hx].sel = [...S]; return; } hist = hist.slice(0, hx + 1); hist.push({ s, v, o: JSON.stringify(objs), sel: [...S] }); if (hist.length > 200) hist.shift(); hx = hist.length - 1; bar(); }
   const later = () => { clearTimeout(hT); hT = setTimeout(() => { if (live() && !drag) commit(); }, 450); };
-  function travel(d) { commit(); const h = hist[hx + d]; if (!h) return; hx += d; $$('#lbForm [data-k]').forEach(e => { if (h.v[e.dataset.k] !== undefined) e.value = h.v[e.dataset.k]; }); objs = JSON.parse(h.o); sel = h.sel < objs.length ? h.sel : -1; ptEdit = false; pv = -1; const o = $('#wbTs'); if (o) o.textContent = (parseFloat(fval('ts')) || 100) + '%'; libPrev(); clearTimeout(hT); hT = 0; panel(); }
+  function travel(d) { commit(); const h = hist[hx + d]; if (!h) return; hx += d; $$('#lbForm [data-k]').forEach(e => { if (h.v[e.dataset.k] !== undefined) e.value = h.v[e.dataset.k]; }); objs = JSON.parse(h.o); solo = false; pickSet(h.sel.filter(i => i < objs.length)); ptEdit = false; pv = -1; const o = $('#wbTs'); if (o) o.textContent = (parseFloat(fval('ts')) || 100) + '%'; libPrev(); clearTimeout(hT); hT = 0; panel(); }
 
   /* ---------- ขอบเขตของวัตถุ (px) ---------- */
   const li2o = () => { const m = {}; if (ta.value === src0) objs.forEach((o, i) => (o._i || []).forEach(l => m[l] = i)); else objs.forEach((o, i) => m[i] = i); return m; };
@@ -226,12 +246,12 @@
     return null;
   }
   function hitAll(q, tol) { // บนสุดก่อน · รูปโปร่งเลือกจากเส้นขอบก่อน แล้วจึงด้านใน
-    const F = frame(), A = [], B = [];
-    for (let i = objs.length - 1; i >= 0; i--) { const g = GEO[i] === undefined ? (GEO[i] = outline(objs[i], i, F)) : GEO[i]; if (!g) continue;
+    const F = frame(), A = [], B = [], Z = strict();
+    for (let i = objs.length - 1; i >= 0; i--) { if (off(objs[i], 'hide') || off(objs[i], 'lock')) continue; const g = GEO[i] === undefined ? (GEO[i] = outline(objs[i], i, F)) : GEO[i]; if (!g) continue;
       const lw = (+(objs[i].opt || {}).w || 2) / 2; let d = 1e9; for (const Q of [g.Q, g.Q2]) if (Q) for (let k = 0; k < Q.length - (g.cl ? 0 : 1); k++) d = Math.min(d, segD(q, Q[k], Q[(k + 1) % Q.length]));
-      const inn = g.cl && inside(q, g.Q); if (g.fill ? inn || d < tol * (g.top ? 1 : .6) : d < tol + lw) A.push([g.top ? 0 : 1, i]); else if (inn) { let a = 0; g.Q.forEach((u, k) => { const v = g.Q[(k + 1) % g.Q.length]; a += u[0] * v[1] - v[0] * u[1]; }); B.push([Math.abs(a), i]); } }
+      const inn = g.cl && inside(q, g.Q); if (g.fill ? inn || d < tol * (g.top ? 1 : .6) : d < tol + lw) A.push([g.top && !Z ? 0 : 1, i]); else if (inn) { let a = 0; g.Q.forEach((u, k) => { const v = g.Q[(k + 1) % g.Q.length]; a += u[0] * v[1] - v[0] * u[1]; }); B.push([Math.abs(a), i]); } }
     A.sort((a, b) => a[0] - b[0] || b[1] - a[1]); B.sort((a, b) => a[0] - b[0]); const r = A.concat(B).map(x => x[1]);
-    if (!r.length) { const L = Object.keys(LBX).map(Number).filter(i => objs[i] && objs[i].k === 'pt'); for (const i of L) { const b = LBX[i].B; if (q[0] > b[0] && q[0] < b[2] && q[1] > b[1] && q[1] < b[3]) r.push(i); } }
+    if (!r.length) { const L = Object.keys(LBX).map(Number).filter(i => objs[i] && objs[i].k === 'pt' && !off(objs[i], 'lock')); for (const i of L) { const b = LBX[i].B; if (q[0] > b[0] && q[0] < b[2] && q[1] > b[1] && q[1] < b[3]) r.push(i); } }
     return r;
   }
 
@@ -258,6 +278,19 @@
     if (o.k === 'arc') { const m = [(g.box[0] + g.box[2]) / 2, (g.box[1] + g.box[3]) / 2], C = add(g.c, rot(m, g.r)); o.P[0] = toU(sub(C, rot(m, g.r + a)), F); }
     setRot(o, g.r + a);
   }
+  // หลายชิ้นพร้อมกัน: ย่อขยายเท่ากันสองแกนรอบจุด A แล้วหมุน a องศา
+  const canX = o => !!(o && !isNote(o) && !/^(f|axes|\?)$/.test(o.k));
+  function xform(o, g, A, f, a, F) { const M = q => add(A, rot([(q[0] - A[0]) * f, (q[1] - A[1]) * f], a)); if (!canX(o)) return;
+    if (!g || g.baked) { o.P = (o.P || []).map(p => toU(M(toPx(p, F)), F)); return; }
+    if (f !== 1) { if (o.k !== 'pt') scaleBy(o, g, [0, 0], f, f, F); if (o.k === 'rect' && o.opt.r) o.opt.r = str(num(o.opt.r) * f); }
+    moveBy(o, sub(M(g.c), g.c), F); if (a && g.turn) setRot(o, g.r + a); }
+  function aabb(i, F) { const o = objs[i], g = obox(o, i, F), Q = g ? corners(g) : o.k === 'line' ? o.P.map(p => toPx(p, F)) : (outline(o, i, F) || {}).Q; if (!Q || !Q.length) return null; const x = Q.map(q => q[0]), y = Q.map(q => q[1]); return [Math.min(...x), Math.min(...y), Math.max(...x), Math.max(...y)]; }
+  const union = L => { L = L.filter(Boolean); return L.length ? [Math.min(...L.map(b => b[0])), Math.min(...L.map(b => b[1])), Math.max(...L.map(b => b[2])), Math.max(...L.map(b => b[3]))] : null; };
+  /* ---------- ดูดเข้าแนว: ขอบและกึ่งกลางของวัตถุอื่นและของรูป ---------- */
+  function guides(skip, F) { const X = [], Y = [], U = {}; const put = b => { if (!b || (b[2] - b[0] < 5 && b[3] - b[1] < 5 && b[4] !== 1)) return; X.push(b[0], (b[0] + b[2]) / 2, b[2]); Y.push(b[1], (b[1] + b[3]) / 2, b[3]); };
+    objs.forEach((o, i) => { if (skip.has(i) || !canX(o) || off(o, 'hide')) return; const b = aabb(i, F); if (!b) return; const g = grp(o)[0]; if (g) (U[g] = U[g] || []).push(b); else { if (/^(pt|node)$/.test(o.k)) b[4] = 1; put(b); if (o.P && (o.k === 'seg' || o.k === 'poly') && o.P.length < 9) o.P.forEach(p => { const q = toPx(p, F); X.push(q[0]); Y.push(q[1]); }); } });
+    Object.values(U).forEach(L => put(union(L))); const a = toPx([F.x0, F.y1], F), b = toPx([F.x1, F.y0], F); put([a[0], a[1], b[0], b[1]]); return { X, Y }; }
+  function near(vals, C) { let r = null; const th = 6 / K; for (const v of vals) for (const c of C) { const d = c - v; if (Math.abs(d) < th && (!r || Math.abs(d) < Math.abs(r.d) - .01)) r = { d, c }; } return r; }
   function pinText(o, i, F) { const b = o.k === 'text' && !o.flags.pin && lbOf(i); if (b) { o.P[0] = toU([b.x, b.y], F); o.flags.pin = 1; } }   // ข้อความที่ระบบจัดที่ให้: พอครูลาก ให้อยู่ตรงที่วางเสมอ
 
   /* ---------- แสดงผล + กรอบเลือก ---------- */
@@ -273,12 +306,15 @@
   }
   const canPts = o => !!(o && /^(poly|seg|curve|smooth)$/.test(o.k) && o.P.length > 2);
   function overlay(svg) {
-    svg = svg || $('#lbPrev svg'); if (!svg) return; $$('.wbh-g', svg).forEach(g => g.remove()); const o = objs[sel]; if (!o) return;
+    svg = svg || $('#lbPrev svg'); if (!svg) return; $$('.wbh-g', svg).forEach(g => g.remove()); const o = objs[sel]; if (!o && !S.size) return;
     const F = frame(), k = 1 / K, g = document.createElementNS(NS, 'g'); g.setAttribute('class', 'wbh-g'); let h = ''; const AC = '#1a73e8';
     const dot = (q, id, r, cur, sq) => { h += (sq ? `<rect x="${q[0] - r * k}" y="${q[1] - r * k}" width="${2 * r * k}" height="${2 * r * k}" rx="${1.5 * k}"` : `<circle cx="${q[0]}" cy="${q[1]}" r="${r * k}"`) + ` fill="${id === 'p' + pv ? AC : '#fff'}" stroke="${AC}" stroke-width="${1.6 * k}"/><circle cx="${q[0]}" cy="${q[1]}" r="${(r + 7) * k}" fill="transparent" data-h="${id}" style="cursor:${cur}"/>`; };
     const path = (Q, cl) => `<path d="M${Q.map(q => q.map(v => v.toFixed(2)).join(' ')).join('L')}${cl ? 'Z' : ''}" fill="none" stroke="${AC}" stroke-width="${1.3 * k}" stroke-dasharray="${4 * k} ${3 * k}" pointer-events="none"/>`;
-    const b = obox(o, sel, F);
-    if (ptEdit && canPts(o)) { const Q = o.P.map(p => toPx(p, F)); h += path(Q, o.k === 'poly'); Q.forEach((q, j) => dot(q, 'p' + j, Q.length > 40 ? 3.2 : 5, 'move')); }
+    const b = o && obox(o, sel, F);
+    if (!o) { const L = [...S].map(i => aabb(i, F)), u = union(L); if (S.size < 60) L.forEach(b => { if (b) h += path([[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]]], 1).replace('stroke-width', 'opacity=".45" stroke-width'); });
+      if (u) { h += path([[u[0], u[1]], [u[2], u[1]], [u[2], u[3]], [u[0], u[3]]], 1); if (![...S].some(i => off(objs[i], 'lock'))) { const mx = (u[0] + u[2]) / 2; h += `<path d="M${mx} ${u[1]}V${u[1] - 24 * k}" stroke="${AC}" stroke-width="${1.3 * k}"/>`; dot([mx, u[1] - 24 * k], 'rot', 6, 'grab'); [['nw', 0, 1], ['ne', 2, 1], ['se', 2, 3], ['sw', 0, 3]].forEach(([id, x, y]) => dot([u[x], u[y]], id, 5, id === 'nw' || id === 'se' ? 'nwse-resize' : 'nesw-resize', 1)); } } }
+    else if (off(o, 'lock')) { const u = b ? corners(b) : (outline(o, sel, F) || {}).Q; if (u) h += path(u, b).replace(AC, '#888'); }
+    else if (ptEdit && canPts(o)) { const Q = o.P.map(p => toPx(p, F)); h += path(Q, o.k === 'poly'); Q.forEach((q, j) => dot(q, 'p' + j, Q.length > 40 ? 3.2 : 5, 'move')); }
     else if (b) { const C = corners(b); h += path(C, 1); const [l, t, r, m] = b.box, big = (r - l) * K > 34, tall = (m - t) * K > 34;
       if (b.turn) { const top = add(b.c, rot([(l + r) / 2, t], b.r)), hd = add(b.c, rot([(l + r) / 2, t - 24 * k], b.r)); h += `<path d="M${top}L${hd}" stroke="${AC}" stroke-width="${1.3 * k}" pointer-events="none"/>`; dot(hd, 'rot', 6, 'grab'); }
       if (b.how === 'free') [['n', (l + r) / 2, t, big], ['s', (l + r) / 2, m, big], ['w', l, (t + m) / 2, tall], ['e', r, (t + m) / 2, tall]].forEach(([id, x, y, ok]) => { if (ok) dot(add(b.c, rot([x, y], b.r)), id, 4.5, id === 'n' || id === 's' ? 'ns-resize' : 'ew-resize'); });
@@ -286,7 +322,8 @@
     else { const u = outline(o, sel, F); if (u) { h += path(u.Q); if (u.Q2) h += path(u.Q2); } if (o.P) o.P.forEach((p, j) => dot(toPx(p, F), 'p' + j, 6, 'move')); }
     g.innerHTML = h; svg.appendChild(g);
   }
-  function select(i, keep) { if (i !== sel) { ptEdit = false; pv = -1; } sel = i; overlay(); if (!keep) panel(); }
+  function select(i, keep) { if (i !== sel) { ptEdit = false; pv = -1; } one(i); overlay(); if (!keep) panel(); }
+  function pick(a, addTo) { ptEdit = false; pv = -1; pickSet(addTo ? [...S].concat(a) : a); overlay(); panel(); }
 
   /* ---------- เมาส์ นิ้ว และ Apple Pencil ---------- */
   let drag = null, raf = 0, lastTap = { t: 0, q: [0, 0], i: -1 };
@@ -295,67 +332,89 @@
   box.addEventListener('pointerdown', e => {
     if (!live() || drag || (e.pointerType === 'mouse' && e.button)) return; const q = ptr(e); if (!q) return; e.preventDefault(); commit();
     const a = document.activeElement; if (a && a.blur && a.closest && a.closest('#dLib')) a.blur(); $('.wbadd', $('#wbBar')).classList.remove('open');
-    const h = e.target.dataset && e.target.dataset.h; let mode = 'pan';
-    if (h && objs[sel]) { mode = h; if (h[0] === 'p') { pv = +h.slice(1); overlay(); } }
-    else { const H = hitAll(q, (e.pointerType === 'mouse' ? 5 : 11) / K); if (H.length) { mode = 'move'; if (!H.includes(sel)) select(H[0]); } else H.none = 1; drag = { H }; }
-    const F = frame(), o = objs[sel];
-    drag = { mode, id: e.pointerId, q0: q, x: e.clientX, y: e.clientY, sl: box.scrollLeft, st: box.scrollTop, o0: o && clone(o), F, H: drag && drag.H, moved: false }; if (o && mode !== 'pan') { drag.g = obox(o, sel, F); if (mode === 'move' || mode === 'rot' || mode.length < 3) pinText(drag.o0, sel, F); }
+    const h = e.target.dataset && e.target.dataset.h, plus = e.shiftKey || multi; let mode = plus || e.pointerType === 'mouse' ? 'area' : 'pan', H = [], tog = null;
+    if (h && S.size) { mode = h; if (h[0] === 'p') { pv = +h.slice(1); overlay(); } }
+    else { H = hitAll(q, (e.pointerType === 'mouse' ? 5 : 11) / K);
+      if (H.length) { mode = 'move'; if (plus) { solo = false; const u = unit(H[0]); if (u.every(x => S.has(x))) tog = u; else pick(u, true); } else if (!H.some(x => S.has(x))) { solo = false; pick(unit(H[0])); } } }
+    const F = frame(), o = S.size === 1 ? objs[sel] : null;
+    drag = { mode, id: e.pointerId, q0: q, x: e.clientX, y: e.clientY, sl: box.scrollLeft, st: box.scrollTop, F, H, tog, plus, moved: false };
+    if (mode !== 'pan' && mode !== 'area') { if ([...S].some(x => off(objs[x], 'lock'))) drag.mode = 'none'; const L = [...S].filter(x => canX(objs[x])); drag.b0 = union(L.map(x => aabb(x, F))); drag.C = guides(S, F);
+      if (o) { drag.o0 = clone(o); drag.g = obox(o, sel, F); if (mode[0] !== 'p') pinText(drag.o0, sel, F); if (!canX(o)) drag.mode = 'none'; } else drag.many = L.map(x => { const z = clone(objs[x]); pinText(z, x, F); return { i: x, o0: z, g: obox(objs[x], x, F) }; }); }
     try { box.setPointerCapture(e.pointerId); } catch (x) { }
   });
   box.addEventListener('pointermove', e => {
     if (!drag) { if (live() && e.pointerType === 'mouse' && !(e.target.dataset && e.target.dataset.h)) { const q = ptr(e); if (q) box.style.cursor = hitAll(q, 5 / K).length ? 'move' : ''; } return; }
     if (e.pointerId !== drag.id) return; if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < (e.pointerType === 'mouse' ? 3 : 6)) return; drag.moved = true;
-    if (drag.mode === 'pan') { box.scrollLeft = drag.sl - (e.clientX - drag.x); box.scrollTop = drag.st - (e.clientY - drag.y); return; }
-    drag.q = ptr(e); drag.sh = e.shiftKey || lock; if (!raf) raf = requestAnimationFrame(() => { raf = 0; if (drag) apply(); });
+    if (drag.mode === 'pan') { box.scrollLeft = drag.sl - (e.clientX - drag.x); box.scrollTop = drag.st - (e.clientY - drag.y); return; } if (drag.mode === 'none') return;
+    if (drag.mode === 'area') { const q = ptr(e), a = drag.q0; drag.r = [Math.min(q[0], a[0]), Math.min(q[1], a[1]), Math.max(q[0], a[0]), Math.max(q[1], a[1])]; const s = $('#lbPrev svg'); let m = $('.wbh-m', s); if (!m) { m = document.createElementNS(NS, 'rect'); m.setAttribute('class', 'wbh-m'); m.setAttribute('fill', 'rgba(26,115,232,.1)'); m.setAttribute('stroke', '#1a73e8'); s.appendChild(m); } const r = drag.r; Object.entries({ x: r[0], y: r[1], width: r[2] - r[0], height: r[3] - r[1], 'stroke-width': 1 / K }).forEach(([k, v]) => m.setAttribute(k, v)); return; }
+    drag.q = ptr(e); drag.sh = (e.shiftKey && !(drag.plus && drag.mode === 'move')) || lock; drag.free = e.metaKey || e.ctrlKey || !mag; if (!raf) raf = requestAnimationFrame(() => { raf = 0; if (drag) apply(); });
   });
   const snapU = (p, F) => { if (F.sx < 15 || F.sy < 15) return p; const s = Math.max(.05, Math.pow(10, Math.floor(Math.log10(Math.abs(F.x1 - F.x0) / 40)))); return p.map(v => Math.round(v / s) * s); };   // รูปที่วาดเป็นหน่วย (1 หน่วย ≥ 15 px): จุดลงตำแหน่งเลขกลม
   function apply() {
-    const { mode, q0, q, F, g, sh } = drag, o = clone(drag.o0); if (!q) return;
-    if (mode === 'move') { let d = sub(q, q0); if (sh) d = Math.abs(d[0]) > Math.abs(d[1]) ? [d[0], 0] : [0, d[1]]; if (o.P && o.P.length && o.k !== 'text') { const p = snapU([o.P[0][0] + d[0] / F.sx, o.P[0][1] - d[1] / F.sy], F); d = [(p[0] - o.P[0][0]) * F.sx, (o.P[0][1] - p[1]) * F.sy]; } moveBy(o, d, F); }
+    const { mode, q0, q, F, g, sh, many, C, b0, free } = drag; if (!q) return; const o = many ? null : clone(drag.o0), GL = [];
+    const snapD = d => { // ระยะเลื่อน d → ปรับให้ขอบ/กึ่งกลางตรงแนวกับวัตถุอื่น ถ้าไม่มีแนวใกล้ รูปแบบหน่วยลงเลขกลม
+      const m = many ? (many.find(x => x.o0.P && x.o0.k !== 'text') || {}).o0 : o, p0 = m && m.P && m.P.length && m.k !== 'text' ? m.P[0] : null, p = p0 && snapU([p0[0] + d[0] / F.sx, p0[1] - d[1] / F.sy], F), gd = p ? [(p[0] - p0[0]) * F.sx, (p0[1] - p[1]) * F.sy] : d;
+      return [0, 1].map(k => { if (sh && !d[k]) return 0; const v = b0 && [b0[k] + d[k], (b0[k] + b0[k + 2]) / 2 + d[k], b0[k + 2] + d[k]], n = !free && v && near(v, k ? C.Y : C.X); if (n) { GL.push([k, n.c]); return d[k] + n.d; } return free ? d[k] : gd[k]; }); };
+    if (many) {
+      const u = b0, c = [(u[0] + u[2]) / 2, (u[1] + u[3]) / 2]; let fn;
+      if (mode === 'move') { let d = sub(q, q0); if (sh) d = Math.abs(d[0]) > Math.abs(d[1]) ? [d[0], 0] : [0, d[1]]; d = snapD(d); fn = z => moveBy(z.o, d, F); }
+      else if (mode === 'rot') { const an = z => Math.atan2(c[1] - z[1], z[0] - c[0]) * 180 / Math.PI; let a = normDeg(an(q) - an(q0)); if (sh) a = Math.round(a / 15) * 15; else { const n = Math.round(a / 90) * 90; if (Math.abs(a - n) < 2) a = n; } drag.turn = a; fn = z => xform(z.o, z.g, c, 1, a, F); }
+      else { const ex = mode.includes('e') ? 2 : 0, ey = mode.includes('s') ? 3 : 1, A = [u[2 - ex], u[4 - ey]], w = u[ex] - A[0], h = u[ey] - A[1], mv = sub(q, q0), f = Math.max(.05, Math.max(Math.abs(w) > 1 ? 1 + mv[0] / w : 0, Math.abs(h) > 1 ? 1 + mv[1] / h : 0)); fn = z => xform(z.o, z.g, A, f, 0, F); }
+      many.forEach(m => { const z = { o: clone(m.o0), g: m.g }; fn(z); objs[m.i] = z.o; });
+    }
+    else if (mode === 'move') { let d = sub(q, q0); if (sh) d = Math.abs(d[0]) > Math.abs(d[1]) ? [d[0], 0] : [0, d[1]]; moveBy(o, snapD(d), F); }
     else if (mode === 'rot') { const an = z => Math.atan2(-(z[1] - C[1]), z[0] - C[0]) * 180 / Math.PI, C = add(g.c, rot([(g.box[0] + g.box[2]) / 2, (g.box[1] + g.box[3]) / 2], g.r)); let a = an(q) - an(q0), T = normDeg(g.r + a); if (sh) T = Math.round(T / 15) * 15; else { const n = Math.round(T / 90) * 90; if (Math.abs(T - n) < 2) T = n; } turnBy(o, g, T - g.r, F); drag.turn = T; }
-    else if (mode[0] === 'p') { const j = +mode.slice(1); let p = q; if (sh && o.P.length > 1) { const z = toPx(o.P[j ? j - 1 : 1], F), d = sub(q, z), t = Math.round(Math.atan2(d[1], d[0]) / (Math.PI / 12)) * Math.PI / 12, l = d[0] * Math.cos(t) + d[1] * Math.sin(t); p = [z[0] + l * Math.cos(t), z[1] + l * Math.sin(t)]; o.P[j] = toU(p, F); } else o.P[j] = snapU(toU(p, F), F); }
-    else if (g) { const hx1 = mode.includes('e') ? 1 : mode.includes('w') ? -1 : 0, hy = mode.includes('s') ? 1 : mode.includes('n') ? -1 : 0, [l, t, r, b] = g.box, w = r - l, h = b - t, mv = rot(sub(q, q0), -g.r), mn = 3 / K;
+    else if (mode[0] === 'p') { const j = +mode.slice(1); let p = q; if (sh && o.P.length > 1) { const z = toPx(o.P[j ? j - 1 : 1], F), d = sub(q, z), t = Math.round(Math.atan2(d[1], d[0]) / (Math.PI / 12)) * Math.PI / 12, l = d[0] * Math.cos(t) + d[1] * Math.sin(t); p = [z[0] + l * Math.cos(t), z[1] + l * Math.sin(t)]; o.P[j] = toU(p, F); } else { const a = !free && near([p[0]], C.X), b = !free && near([p[1]], C.Y), z = free ? toU(p, F) : snapU(toU(p, F), F); if (a) { z[0] = toU([a.c, 0], F)[0]; GL.push([0, a.c]); } if (b) { z[1] = toU([0, b.c], F)[1]; GL.push([1, b.c]); } o.P[j] = z; } }
+    else if (g) { const hx1 = mode.includes('e') ? 1 : mode.includes('w') ? -1 : 0, hy = mode.includes('s') ? 1 : mode.includes('n') ? -1 : 0, [l, t, r, b] = g.box, w = r - l, h = b - t, mv = rot(sub(q, q0), -g.r), mn = 3 / K; if (!free && !sh && !g.r && g.how === 'free') { const a = hx1 && near([g.c[0] + (hx1 > 0 ? r : l) + mv[0]], C.X), z = hy && near([g.c[1] + (hy > 0 ? b : t) + mv[1]], C.Y); if (a) { mv[0] += a.d; GL.push([0, a.c]); } if (z) { mv[1] += z.d; GL.push([1, z.c]); } }
       let fx = hx1 && w > .01 ? Math.max(mn / w, 1 + hx1 * mv[0] / w) : 1, fy = hy && h > .01 ? Math.max(mn / h, 1 + hy * mv[1] / h) : 1; const A = [hx1 > 0 ? l : hx1 < 0 ? r : (l + r) / 2, hy > 0 ? t : hy < 0 ? b : (t + b) / 2];
       if (g.mid) { fx = fy = Math.max(.1, 1 + ((hx1 * mv[0]) + (hy * mv[1])) / (w || 1)); }
       else if (g.how === 'uni') fx = fy = Math.max(fx, fy);
       else if (sh && (o.k === 'circle' || o.k === 'ellipse')) { const z = hx1 && hy ? Math.max(w * fx, h * fy) : hx1 ? w * fx : h * fy; fx = z / w; fy = z / h; }
       else if (sh) { const f = hx1 && hy ? Math.max(fx, fy) : hx1 ? fx : fy; fx = fy = f; }
       scaleBy(o, g, A, fx, fy, F); }
-    objs[sel] = o; store(); draw(true);
+    if (o) objs[sel] = o; store(); draw(true);
+    if (GL.length) { const v = $('#lbPrev svg'), n = $('.wbh-g', v), W = +v.getAttribute('width'), H = +v.getAttribute('height'); if (n) n.insertAdjacentHTML('beforeend', `<path d="${GL.map(([k, c]) => k ? `M0 ${c}H${W}` : `M${c} 0V${H}`).join('')}" stroke="#e8178a" stroke-width="${1 / K}" pointer-events="none"/>`); }
     if (mode === 'rot') { const s = $('#lbPrev svg .wbh-g'); if (s) s.insertAdjacentHTML('beforeend', `<text x="${q[0] + 16 / K}" y="${q[1]}" font-size="${14 / K}" fill="#1a73e8" font-family="sans-serif" style="paint-order:stroke;stroke:#fff;stroke-width:${3 / K}px">${drag.turn}°</text>`); }
   }
   const up = e => {
     if (!drag || e.pointerId !== drag.id) return; if (raf) { cancelAnimationFrame(raf); raf = 0; if (drag.moved && drag.mode !== 'pan') apply(); }
     const d = drag; drag = null;
-    if (d.moved) { lastTap.t = 0; if (d.mode !== 'pan') { push(true); commit(); } return; }
-    if (d.mode === 'pan') { select(-1); return; }
-    if (d.mode === 'move') { const n = performance.now(), i = d.H[0]; if (n - lastTap.t < 420 && Math.hypot(e.clientX - lastTap.q[0], e.clientY - lastTap.q[1]) < 14 && d.H.includes(lastTap.i)) { lastTap.t = 0; select(lastTap.i); dbl(); return; } lastTap = { t: n, q: [e.clientX, e.clientY], i }; if (i !== sel) select(i); }
+    if (d.moved) { lastTap.t = 0; if (d.mode === 'area') { $$('#lbPrev .wbh-m').forEach(x => x.remove()); const F = frame(), r = d.r; solo = false; const u = new Set(); if (r) objs.forEach((o, i) => { if (isNote(o) || off(o, 'hide') || off(o, 'lock') || u.has(i)) return; const U = unit(i), b = union(U.map(x => aabb(x, F))); if (b && b[0] >= r[0] && b[1] >= r[1] && b[2] <= r[2] && b[3] <= r[3]) U.forEach(x => u.add(x)); }); pick([...u], d.plus); return; } if (d.mode !== 'pan' && d.mode !== 'none') { push(true); commit(); } return; }
+    if (d.mode === 'pan' || d.mode === 'area') { if (!d.plus) { solo = false; select(-1); } return; }
+    if (d.tog) { pick([...S].filter(x => !d.tog.includes(x))); return; } if (d.plus) return;
+    if (d.mode === 'move') { const n = performance.now(), i = d.H[0]; if (n - lastTap.t < 420 && Math.hypot(e.clientX - lastTap.q[0], e.clientY - lastTap.q[1]) < 14 && d.H.includes(lastTap.i)) { lastTap.t = 0; if (grp(objs[i]).length && !(solo && sel === i)) { solo = true; select(i); return; } select(lastTap.i); dbl(); return; } lastTap = { t: n, q: [e.clientX, e.clientY], i }; if (i !== undefined && !S.has(i)) { if (!(solo && S.size === 1 && grp(objs[i])[0] === grp(objs[sel])[0])) solo = false; pick(solo ? [i] : unit(i)); } }
   };
   box.addEventListener('pointerup', up); box.addEventListener('pointercancel', up);
   function dbl() { const o = objs[sel]; if (canPts(o)) setPts(!ptEdit); else { const f = $('#wbProp input[type=text]'); if (f) { f.focus(); f.select(); } } }
   function setPts(on) { ptEdit = on; pv = -1; overlay(); bar(); }
 
   /* ---------- คำสั่งบนแถบเครื่องมือ ---------- */
-  function del() { const o = objs[sel]; if (!o) return; commit(); const min = o.k === 'poly' ? 3 : o.k === 'curve' ? 3 : 2; if (ptEdit && pv >= 0) { if (o.P.length > min) { o.P.splice(pv, 1); pv = -1; if (!canPts(o)) ptEdit = false; push(true); commit(); } return; } objs.splice(sel, 1); sel = -1; ptEdit = false; push(true); commit(); }
-  function dup() { const o = objs[sel]; if (!o || o.k === 'axes') return; commit(); const n = clone(o), F = frame(); delete n._i; pinText(n, sel, F); moveBy(n, [12, 12], F); objs.splice(sel + 1, 0, n); sel++; ptEdit = false; push(true); commit(); }
-  function nudge(x, y) { const o = objs[sel]; if (!o) return; const F = frame(); pinText(o, sel, F); if (ptEdit && pv >= 0) { const p = toPx(o.P[pv], F); o.P[pv] = toU([p[0] + x, p[1] + y], F); } else moveBy(o, [x, y], F); store(); draw(true); later(); advSync(); }
-  const IC = { undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>', redo: '<path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/>', dup: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4V5a1 1 0 0 1 1-1h10v1"/>', del: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/>', lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>', pts: '<path d="M5 18 12 6l7 12z"/><circle cx="5" cy="18" r="2" fill="#fff"/><circle cx="12" cy="6" r="2" fill="#fff"/><circle cx="19" cy="18" r="2" fill="#fff"/>', zo: '<circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5M8.5 11h5"/>', zi: '<circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5M8.5 11h5M11 8.5v5"/>' };
+  const free = () => S.size && ![...S].some(i => off(objs[i], 'lock'));
+  function del() { const o = objs[sel]; if (!free()) return; commit(); const min = o && /^(poly|curve)$/.test(o.k) ? 3 : 2; if (o && ptEdit && pv >= 0) { if (o.P.length > min) { o.P.splice(pv, 1); pv = -1; if (!canPts(o)) ptEdit = false; push(true); commit(); } return; } objs = objs.filter((x, i) => !S.has(i)); one(-1); ptEdit = false; push(true); commit(); }
+  const newG = () => { let n = 1; const u = new Set(objs.flatMap(o => grp(o).map(g => g.split('~')[0]))); while (u.has('g' + n)) n++; return 'g' + n; };
+  function dup() { const Z = zorder().filter(i => S.has(i) && objs[i].k !== 'axes'); if (!Z.length) return; commit(); const F = frame(), map = {}, whole = !solo, L = Z.map(i => { const n = clone(objs[i]); delete n._i; pinText(n, i, F); moveBy(n, [12, 12], F); delete n.flags.lock; const g = grp(n); if (g.length && whole) { const [, nm] = g[0].split('~'); g[0] = (map[g[0]] = map[g[0]] || newG() + 'x' + Object.keys(map).length) + (nm ? '~' + nm : ''); setG(n, g); } return n; });
+    const at = strict() ? Z[Z.length - 1] : Math.max(...Z); objs.splice(at + 1, 0, ...L); pickSet(L.map((x, k) => at + 1 + k)); ptEdit = false; push(true); commit(); }
+  function nudge(x, y) { if (!free()) return; const F = frame(), o = objs[sel]; if (o && ptEdit && pv >= 0) { const p = toPx(o.P[pv], F); o.P[pv] = toU([p[0] + x, p[1] + y], F); } else S.forEach(i => { if (canX(objs[i])) { pinText(objs[i], i, F); moveBy(objs[i], [x, y], F); } }); store(); draw(true); later(); advSync(); }
+  const gsel = () => { const g = new Set([...S].map(i => grp(objs[i])[0])); return !solo && g.size === 1 && [...g][0]; };   // เลือกอยู่ทั้งกลุ่มเดียว
+  function group() { const Z = zorder(), M = Z.filter(i => S.has(i)); if (M.length < 2 || gsel()) return; commit(); const id = newG(), top = M[M.length - 1], m = M.map(i => objs[i]), L = []; Z.forEach(i => { if (i === top) L.push(...m); else if (!S.has(i)) L.push(objs[i]); }); m.forEach(o => setG(o, [id].concat(solo ? [] : grp(o)))); setZ(L); solo = false; pickSet(m.map(o => objs.indexOf(o))); push(true); commit(); }
+  function ungroup() { const g = gsel(); if (!g) return; commit(); S.forEach(i => setG(objs[i], grp(objs[i]).slice(1))); push(true); commit(); }
+  const IC = { undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>', redo: '<path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/>', dup: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4V5a1 1 0 0 1 1-1h10v1"/>', del: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/>', lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>', pts: '<path d="M5 18 12 6l7 12z"/><circle cx="5" cy="18" r="2" fill="#fff"/><circle cx="12" cy="6" r="2" fill="#fff"/><circle cx="19" cy="18" r="2" fill="#fff"/>', zo: '<circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5M8.5 11h5"/>', multi: '<rect x="4" y="4" width="11" height="11" rx="1" stroke-dasharray="3 2.5"/><path d="M18 14v7M14.5 17.5h7"/>', mag: '<path d="M6 4v8a6 6 0 0 0 12 0V4h-4v8a2 2 0 0 1-4 0V4zM6 8h4M14 8h4"/>', eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', eyex: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM4 4l16 16"/>', unlock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.5-2"/>', pen: '<path d="m4 20 1-4L16 5l3 3L8 19z"/>', grip: '<path d="M5 8h14M5 12h14M5 16h14"/>', zi: '<circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5M8.5 11h5M11 8.5v5"/>' };
   const BT = (a, t, lab) => `<button type="button" data-a="${a}" title="${t}" aria-label="${t}"><svg viewBox="0 0 24 24">${IC[a]}</svg>${lab || ''}</button>`;
   const B = document.createElement('div'); B.id = 'wbBar';
-  B.innerHTML = `<button type="button" data-a="add">+ เพิ่ม</button><div class="wbadd">${ADD.map(k => `<button type="button" data-new="${k}">${T[k][0]}</button>`).join('')}</div>${BT('undo', 'เลิกทำ (⌘Z)')}${BT('redo', 'ทำซ้ำ (⇧⌘Z)')}${BT('dup', 'ทำสำเนา (⌘D)')}${BT('del', 'ลบ (Delete)')}<span class="sp"></span>${BT('pts', 'แก้ทีละจุด (ดับเบิลคลิกที่รูป)', 'แก้จุด')}${BT('lock', 'ล็อกสัดส่วน · วงรีเป็นวงกลม (หรือกด Shift ค้าง)', 'ล็อกสัดส่วน')}${BT('zo', 'ย่อมุมมอง')}${BT('zi', 'ขยายมุมมอง')}`;
+  B.innerHTML = `<button type="button" data-a="add">+ เพิ่ม</button><div class="wbadd">${ADD.map(k => `<button type="button" data-new="${k}">${T[k][0]}</button>`).join('')}</div>${BT('undo', 'เลิกทำ (⌘Z)')}${BT('redo', 'ทำซ้ำ (⇧⌘Z)')}${BT('dup', 'ทำสำเนา (⌘D)')}${BT('del', 'ลบ (Delete)')}<span class="sp"></span>${BT('pts', 'แก้ทีละจุด (ดับเบิลคลิกที่รูป)', 'แก้จุด')}${BT('multi', 'เลือกหลายชิ้น (หรือกด Shift แล้วคลิก)')}${BT('mag', 'ดูดเข้าแนว (กด ⌘ ค้างเพื่อปิดชั่วคราว)')}${BT('lock', 'ล็อกสัดส่วน · วงรีเป็นวงกลม (หรือกด Shift ค้าง)', 'ล็อกสัดส่วน')}${BT('zo', 'ย่อมุมมอง')}${BT('zi', 'ขยายมุมมอง')}`;
   box.parentNode.insertBefore(B, box);
-  function bar() { const o = objs[sel], s = (a, v) => { $(`[data-a="${a}"]`, B).disabled = !v; }; s('undo', hx > 0 || hT); s('redo', hx < hist.length - 1); s('dup', o && o.k !== 'axes'); s('del', o); s('pts', canPts(o)); $('[data-a="pts"]', B).classList.toggle('on', ptEdit); $('[data-a="lock"]', B).classList.toggle('on', lock); }
+  function bar() { const o = objs[sel], s = (a, v) => { $(`[data-a="${a}"]`, B).disabled = !v; }; s('undo', hx > 0 || hT); s('redo', hx < hist.length - 1); s('dup', S.size && !(o && o.k === 'axes')); s('del', free()); $('[data-a="multi"]', B).classList.toggle('on', multi); $('[data-a="mag"]', B).classList.toggle('on', mag); s('pts', canPts(o)); $('[data-a="pts"]', B).classList.toggle('on', ptEdit); $('[data-a="lock"]', B).classList.toggle('on', lock); }
   B.onclick = e => {
     const b = e.target.closest('button'); if (!b || !live()) return; const a = b.dataset.a, menu = $('.wbadd', B);
     if (a === 'add') { menu.classList.toggle('open'); return; } menu.classList.remove('open');
-    if (b.dataset.new) { commit(); objs.push(newObj(b.dataset.new)); sel = objs.length - 1; ptEdit = false; push(true); commit(); }
-    else if (a === 'undo') travel(-1); else if (a === 'redo') travel(1); else if (a === 'dup') dup(); else if (a === 'del') del(); else if (a === 'pts') setPts(!ptEdit); else if (a === 'lock') { lock = !lock; bar(); }
+    if (b.dataset.new) { commit(); objs.push(newObj(b.dataset.new)); solo = false; one(objs.length - 1); ptEdit = false; push(true); commit(); }
+    else if (a === 'undo') travel(-1); else if (a === 'redo') travel(1); else if (a === 'dup') dup(); else if (a === 'del') del(); else if (a === 'pts') setPts(!ptEdit); else if (a === 'lock') { lock = !lock; bar(); } else if (a === 'multi') { multi = !multi; bar(); } else if (a === 'mag') { mag = !mag; bar(); }
     else if (a === 'zi' || a === 'zo') { zoom = Math.max(1, Math.min(8, zoom * (a === 'zi' ? 1.5 : 1 / 1.5))); const o = objs[sel]; draw(true); const g = o && outline(o, sel, frame()), s = $('#lbPrev svg'); if (g && s) { const c = [0, 1].map(j => g.Q.reduce((x, q) => x + q[j], 0) / g.Q.length * K), r = s.getBoundingClientRect(), R = box.getBoundingClientRect(); box.scrollLeft += r.left - R.left + c[0] - R.width / 2; box.scrollTop += r.top - R.top + c[1] - R.height / 2; } }
   };
   window.addEventListener('keydown', e => {
     if (!live()) return; const t = e.target, typing = t && t.matches && t.matches('input:not([type=checkbox]):not([type=color]),textarea,select,[contenteditable="true"]') && t.closest('#dLib'), c = e.metaKey || e.ctrlKey, k = e.code; if (typing) return;
     const ar = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
-    if (c && k === 'KeyZ') travel(e.shiftKey ? 1 : -1); else if (c && k === 'KeyY') travel(1); else if (c && k === 'KeyD') dup(); else if (e.key === 'Delete' || e.key === 'Backspace') del(); else if (ar) nudge(ar[0] * (e.shiftKey ? 10 : 1), ar[1] * (e.shiftKey ? 10 : 1)); else if (e.key === 'Escape' && sel >= 0) { if (ptEdit) setPts(false); else select(-1); } else if (c) return; else { if (!/^(Tab|Enter| |Shift)$/.test(e.key)) e.stopImmediatePropagation(); return; }
+    if (c && k === 'KeyZ') travel(e.shiftKey ? 1 : -1); else if (c && k === 'KeyY') travel(1); else if (c && k === 'KeyD') dup(); else if (c && k === 'KeyG') e.shiftKey ? ungroup() : group(); else if (c && k === 'KeyA') { solo = false; pick(objs.map((o, i) => i).filter(i => canX(objs[i]) && !off(objs[i], 'lock') && !off(objs[i], 'hide'))); } else if (e.key === 'Delete' || e.key === 'Backspace') del(); else if (ar) nudge(ar[0] * (e.shiftKey ? 10 : 1), ar[1] * (e.shiftKey ? 10 : 1)); else if (e.key === 'Escape' && S.size) { if (ptEdit) setPts(false); else { solo = false; select(-1); } } else if (c) return; else { if (!/^(Tab|Enter| |Shift)$/.test(e.key)) e.stopImmediatePropagation(); return; }
     e.preventDefault(); e.stopImmediatePropagation();
   }, true);
 
@@ -398,17 +457,45 @@
   function quick() { // ค่าที่แก้บ่อย (ข้อความ ชื่อจุด สูตรกราฟ) รวมไว้ด้านบน ไม่ต้องยุ่งกับพิกัด
     const box = $('#wbQuick'); if (!box) return; if (box.contains(document.activeElement)) return;
     let h = '', n = 0;
-    objs.forEach((o, i) => { if (o.k === '#') { if (o.note) h += `<div class="qh">${esc(o.note)}</div>`; return; } const q = QK[o.k]; if (!q) return; const v = o[q[1]] || ''; if (!v && o.k !== 'text' && o.k !== 'f') return; n++; h += `<label>${q[0]}</label><input type="text" data-q="${i}" data-qf="${q[1]}" value="${esc(v)}">`; });
+    objs.forEach((o, i) => { if (o.k === '#') { if (o.note && o.note !== '!z') h += `<div class="qh">${esc(o.note)}</div>`; return; } const q = QK[o.k]; if (!q) return; const v = o[q[1]] || ''; if (!v && o.k !== 'text' && o.k !== 'f') return; n++; h += `<label>${q[0]}</label><input type="text" data-q="${i}" data-qf="${q[1]}" value="${esc(v)}">`; });
     h = h.replace(/(<div class="qh">[^<]*<\/div>)+(?=<div class="qh">|$)/g, '');
     box.innerHTML = n ? `<div class="wbq-t">ข้อความและสูตรในรูป </div><div class="wbq">${h}</div>` : '';
     const tx = $('.wbtex'); if (tx) tx.style.display = n ? '' : 'none';
   }
-  const wrapF = (o, h, ttl) => h ? `<div class="wbr p on" data-i="${sel}">${ttl ? `<h4>${(T[o.k] || ['คำสั่ง'])[0]}</h4>` : ''}<div class="wf">${h}</div></div>` : '';
+  const wrapF = (o, h, ttl) => h ? `<div class="wbr p on" data-i="${sel}">${ttl ? `<h4>${(T[o.k] || ['คำสั่ง'])[0]}</h4>` : ''}<div class="wf"${off(o, 'lock') ? ' inert style="opacity:.45"' : ''}>${h}</div></div>` : '';
   function advSync() { const a = $('#wbAdv'), d = $('.wbe details.wbadv'), o = objs[sel]; if (!a || !d.open) return; a.innerHTML = o ? wrapF(o, fields(o, true)) : ''; }
-  function cards() { const c = $('#wbCards'), d = $('.wbe details.wbadv'); if (!c || !d.open) return;
-    c.innerHTML = objs.map((o, i) => `<div class="wbr${i === sel ? ' on' : ''}" data-i="${i}"><div class="wh"><b>${(T[o.k] || ['คำสั่ง'])[0]}</b><span class="sum">${esc(sumOf(o))}</span><button data-mv="-1" title="ไปข้างหลัง">↑</button><button data-mv="1" title="มาข้างหน้า">↓</button></div></div>`).join(''); const x = $('.wbr.on', c); if (x) { const top = x.offsetTop - c.offsetTop; if (top < c.scrollTop || top > c.scrollTop + c.clientHeight - 40) c.scrollTop = top - 60; } markOv(); }
-  function panel() { const p = $('#wbProp'), o = objs[sel]; if (!p) return; p.innerHTML = o ? wrapF(o, fields(o), 1) : '<p class="wbhint">แตะวัตถุในรูปเพื่อแก้ไข</p>'; advSync(); cards(); quick(); bar(); }
-  function markOv() { const m = li2o(), bad = new Set((window.__wbOv || []).map(l => m[l])); $$('#wbCards .wbr').forEach(c => c.classList.toggle('ov', bad.has(+c.dataset.i))); }
+  /* ---------- แถบเลเยอร์ (บนสุดของรายการ = อยู่หน้าสุด) ---------- */
+  const nameOf = o => dec(o.opt && o.opt.nm) || (o.k === 'f' ? 'y = ' + o.expr : o.rest && !/^(circle|arc|ellipse)$/.test(o.k) ? (o.k === 'text' ? '' : (T[o.k] || [''])[0] + ' ') + o.rest : (T[o.k] || ['คำสั่ง'])[0]);
+  const gName = g => { const n = g.split('~')[1]; return n ? dec(n) : 'กลุ่ม'; };
+  let ROW = [], tab = 'p';
+  function rows() { // [{g: เส้นทางกลุ่ม, m: [ดัชนีสมาชิก], d: ระดับ}] หรือ {i, d} เรียงบน → ล่าง
+    const Z = zorder().reverse(), R = [], walk = (L, d, pre) => { for (let k = 0; k < L.length;) { const g = grp(objs[L[k]]); if (g.length > d) { let e = k; while (e < L.length && grp(objs[L[e]])[d] === g[d]) e++; const m = L.slice(k, e), p = pre.concat(g[d]); R.push({ g: p, m, d }); if (open.has(p.map(x => x.split('~')[0]).join('/'))) walk(m, d + 1, p); k = e; } else R.push({ i: L[k++], m: [L[k - 1]], d, par: pre }); } };
+    walk(Z, 0, []); return R; }
+  const key = r => r.g.map(x => x.split('~')[0]).join('/');
+  function layers(scroll) { const c = $('#wbLay'); if (!c || tab !== 'l') return; ROW = rows(); const st0 = c.scrollTop;
+    const lm = li2o(), bad = new Set((window.__wbOv || []).map(l => lm[l]));
+    c.innerHTML = ROW.map((r, n) => { const o = objs[r.m[0]], on = r.m.every(i => S.has(i)), H = r.m.every(i => off(objs[i], 'hide')), L = r.m.every(i => off(objs[i], 'lock')), col = !r.g && (o.opt && o.opt.fill && o.opt.fill !== 'none' ? hexOf(o.opt.fill) : hexOf(o.c || 'bk')), bd = !r.g && hexOf(o.c || 'bk');
+      return `<div class="lyr${on ? ' on' : ''}${H ? ' off' : ''}" data-n="${n}" style="padding-left:${6 + r.d * 16}px"><span class="gp" title="ลากเพื่อสลับลำดับ"><svg viewBox="0 0 24 24">${IC.grip}</svg></span>${r.g ? `<button data-l="open">${open.has(key(r)) ? '▾' : '▸'}</button>` : `<i style="background:${col};border-color:${bd}"></i>`}<span class="nm">${esc(r.g ? `${gName(r.g[r.d])} (${r.m.length})` : nameOf(o))}</span>${r.m.some(i => bad.has(i)) ? '<b title="ข้อความทับวัตถุอื่น" style="color:#d9822b">⚠</b>' : ''}${on ? `<button data-l="pen" title="ตั้งชื่อ"><svg viewBox="0 0 24 24">${IC.pen}</svg></button>` : ''}<button data-l="hide" title="${H ? 'แสดง' : 'ซ่อน (ไม่แสดงในเอกสารด้วย)'}" class="${H ? 'act' : ''}"><svg viewBox="0 0 24 24">${H ? IC.eyex : IC.eye}</svg></button><button data-l="lock" title="${L ? 'ปลดล็อก' : 'ล็อก'}" class="${L ? 'act' : ''}"><svg viewBox="0 0 24 24">${L ? IC.lock : IC.unlock}</svg></button></div>`; }).join('') || '<p class="wbhint">ยังไม่มีวัตถุในรูป</p>';
+    c.scrollTop = st0; const x = $('.lyr.on', c); if (x && scroll !== false) { const t = x.offsetTop - c.offsetTop; if (t < c.scrollTop || t > c.scrollTop + c.clientHeight - 36) c.scrollTop = t - 60; } }
+  function rename(n) { const r = ROW[n], el = $(`#wbLay [data-n="${n}"] .nm`); if (!el) return; const i = document.createElement('input'); i.type = 'text'; i.value = r.g ? (r.g[r.d].split('~')[1] ? gName(r.g[r.d]) : '') : dec(objs[r.i].opt.nm) || ''; i.placeholder = 'ชื่อ'; el.replaceWith(i); i.focus(); let done = 0;
+    const ok = save => { if (done) return; done = 1; if (save) { commit(); const v = enc(i.value); if (r.g) { const id = r.g[r.d].split('~')[0]; r.m.forEach(m => { const g = grp(objs[m]); g[r.d] = id + (v ? '~' + v : ''); setG(objs[m], g); }); } else if (v) objs[r.i].opt.nm = v; else delete objs[r.i].opt.nm; push(true); commit(); } else layers(); };
+    i.onblur = () => ok(true); i.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') ok(true); if (e.key === 'Escape') ok(false); }; i.oninput = e => e.stopPropagation(); i.onchange = e => e.stopPropagation(); }
+  function toggle(r, k) { commit(); const v = !r.m.every(i => off(objs[i], k)); r.m.forEach(i => { if (v) objs[i].flags[k] = 1; else delete objs[i].flags[k]; }); ptEdit = false; push(true); commit(); }
+  function dropAt(r, n) { // ย้าย r ไปอยู่ก่อนแถวที่ n (นับจากบน)
+    const inM = x => x && x.m.every(i => r.m.includes(i)); let a = n - 1, b = n; while (inM(ROW[a])) a--; while (inM(ROW[b])) b++; const A = ROW[a], Bn = ROW[b], pOf = x => x.g ? x.g.slice(0, -1) : x.par, old = pOf(r), np = Bn && Bn.d > 0 && A ? pOf(Bn) : [];
+    const M = new Set(r.m), Z = zorder(), L = Z.filter(i => !M.has(i)); let at = L.length; if (A) { const m = A.m.filter(i => !M.has(i)); if (m.length) at = A.g && Bn && Bn.d > A.d ? Math.max(...m.map(i => L.indexOf(i))) + 1 : Math.min(...m.map(i => L.indexOf(i))); else if (Bn) at = Math.max(...Bn.m.map(i => L.indexOf(i))) + 1; }
+    const mv = Z.filter(i => M.has(i)), N = L.slice(0, at).concat(mv, L.slice(at)); const same = N.every((x, k) => x === Z[k]) && old.join() === np.join(); if (same) return; commit();
+    const keep = [...S].map(i => objs[i]); mv.forEach(i => setG(objs[i], np.concat(grp(objs[i]).slice(old.length)))); setZ(N.map(i => objs[i])); pickSet(keep.map(o => objs.indexOf(o))); push(true); commit(); }
+  function layInit(c) { let d = null, lt = '', tp = { n: -1, t: 0 };
+    c.addEventListener('pointerdown', e => { lt = e.pointerType; const w = e.target.closest('.lyr'); if (!w || e.target.closest('button,input') || e.button) return; if (e.pointerType !== 'mouse' && !e.target.closest('.gp')) return; e.preventDefault(); const a = document.activeElement; if (a && a.closest && a.closest('#dLib')) a.blur(); d = { n: +w.dataset.n, y: e.clientY, id: e.pointerId, r: ROW[+w.dataset.n] }; try { c.setPointerCapture(e.pointerId); } catch (x) { } });
+    c.addEventListener('pointermove', e => { if (!d || e.pointerId !== d.id || (!d.on && Math.abs(e.clientY - d.y) < 5)) return; d.on = 1; const R = c.getBoundingClientRect(); if (e.clientY < R.top + 24) c.scrollTop -= 8; if (e.clientY > R.bottom - 24) c.scrollTop += 8; const L = $$('.lyr', c); let to = L.length; for (let k = 0; k < L.length; k++) { const b = L[k].getBoundingClientRect(); if (e.clientY < b.top + b.height / 2) { to = k; break; } } d.to = to; L.forEach((x, k) => { x.classList.toggle('dr', ROW[k].m.every(i => d.r.m.includes(i))); x.classList.toggle('t', k === to); x.classList.toggle('b', to === L.length && k === L.length - 1); }); });
+    const end = e => { if (!d || e.pointerId !== d.id) return; const z = d; d = null; if (z.on) { if (e.type === 'pointerup' && z.to !== undefined) dropAt(z.r, z.to); layers(false); return; } if (e.pointerType === 'mouse' || e.type === 'pointerup') tapRow(z.n, e); };
+    c.addEventListener('pointerup', end); c.addEventListener('pointercancel', end);
+    const tapRow = (n, e) => { const r = ROW[n], now = performance.now(); if (!r) return; if (tp.n === n && now - tp.t < 420) { tp.t = 0; rename(n); return; } tp = { n, t: now }; solo = !r.g && r.d > 0; const plus = e.shiftKey || e.metaKey || e.ctrlKey || multi; if (plus) { solo = false; const m = r.g || !r.d ? r.m : unit(r.i); if (m.every(i => S.has(i))) pick([...S].filter(i => !m.includes(i))); else pick(m, true); } else if (r.g && r.d) { solo = true; pick(r.m); } else pick(r.m); };
+    c.addEventListener('click', e => { const w = e.target.closest('.lyr'); if (!w) return; const b = e.target.closest('[data-l]'), n = +w.dataset.n, r = ROW[n]; e.stopPropagation(); if (!b) { if (lt !== 'mouse' && !e.target.closest('.gp,input')) tapRow(n, e); return; } const a = b.dataset.l; if (a === 'open') { const k = key(r); if (open.has(k)) open.delete(k); else open.add(k); layers(false); } else if (a === 'pen') rename(n); else toggle(r, a); }); }
+  function panel() { const p = $('#wbProp'), o = objs[sel]; if (!p) return; const g = gsel();
+    p.innerHTML = o ? wrapF(o, fields(o), 1) : S.size ? `<h4 style="margin:0 0 8px;font-size:16px;color:#7a3608">${g ? gName(g) : 'เลือกอยู่'} ${S.size} ชิ้น</h4><div class="wbtop">${g ? '<button class="tb" data-wb="ungroup">แยกกลุ่ม</button>' : '<button class="tb primary" data-wb="group">จัดกลุ่ม</button>'}</div>` : '<p class="wbhint">แตะวัตถุในรูปเพื่อแก้ไข</p>'; advSync(); layers(); quick(); bar(); }
+  const setTab = t => { tab = t; const e = $('.wbe'); if (!e) return; e.classList.toggle('lay', t === 'l'); $('#lbForm').classList.toggle('laytab', t === 'l'); $$('.wbtab button', e).forEach(b => b.classList.toggle('on', b.dataset.t === t)); layers(); };
   function newObj(k) {
     const F = frame(), cx = r2((F.x0 + F.x1) / 2), cy = r2((F.y0 + F.y1) / 2), dx = r2((F.x1 - F.x0) / 6), dy = r2((F.y1 - F.y0) / 6);
     const o = { k, opt: {}, flags: {}, c: '' };
@@ -426,7 +513,7 @@
   const _lp = libPrev; libPrev = function () { const r = _lp.apply(this, arguments); if (isWB() && ta && document.contains(ta)) { draw(); later(); bar(); } return r; };
 
   /* ---------- เปิดตัวแก้ ---------- */
-  function build() { src0 = ta.value; objs = normalize(load(src0), frame()); sel = -1; ptEdit = false; pv = -1; }
+  function build() { src0 = ta.value; objs = normalize(load(src0), frame()); one(-1); solo = false; open.clear(); ptEdit = false; pv = -1; }
   const _le = libEnhance;
   libEnhance = function () {
     _le.apply(this, arguments);
@@ -436,14 +523,14 @@
     const srcRow = ta.closest('.row'), rows = $$('#lbForm > .row').filter(r => r !== srcRow), help = $('#lbForm .fnhelpbox'); if (help) help.remove();
     const ed = document.createElement('div'); ed.className = 'wbe';
     const TEXB = [['a/b', '\\frac{|}{}', 'เศษส่วน'], ['√', '\\sqrt{|}', 'รากที่สอง'], ['x²', '^{|}', 'ตัวยก'], ['x₁', '_{|}', 'ตัวห้อย'], ['v→', '\\vec{|}', 'เวกเตอร์'], ['A̅B̅', '\\overline{|}', 'ขีดบน'], ['θ', '\\theta '], ['α', '\\alpha '], ['β', '\\beta '], ['π', '\\pi '], ['Δ', '\\Delta '], ['μ', '\\mu '], ['λ', '\\lambda '], ['ω', '\\omega '], ['°', '^\\circ '], ['×', '\\times '], ['·', '\\cdot '], ['≤', '\\le '], ['≥', '\\ge '], ['≠', '\\ne '], ['≈', '\\approx '], ['หน่วย', '\\ \\mathrm{|}', 'หน่วย (ตัวตรง) เช่น m/s']];
-    ed.innerHTML = `<div id="wbProp"></div><div class="wbtex">${TEXB.map(([n, v, t], i) => `<button type="button" data-tex="${i}" title="${t || v.trim()}">${n}</button>`).join('')}</div><div id="wbQuick"></div>
-<details class="wbadv"><summary>ปรับละเอียด</summary><div id="wbAdv"></div><div id="wbCards" style="max-height:260px;overflow:auto"></div><button class="tb" data-wb="code">แก้แบบโค้ด</button><textarea class="wbcode" style="display:none"></textarea></details>
+    ed.innerHTML = `<div class="wbtab"><button type="button" data-t="p">คุณสมบัติ</button><button type="button" data-t="l">เลเยอร์</button></div><div id="wbLay"></div><div id="wbProp"></div><div class="wbtex">${TEXB.map(([n, v, t], i) => `<button type="button" data-tex="${i}" title="${t || v.trim()}">${n}</button>`).join('')}</div><div id="wbQuick"></div>
+<details class="wbadv"><summary>ปรับละเอียด</summary><div id="wbAdv"></div><button class="tb" data-wb="code">แก้แบบโค้ด</button><textarea class="wbcode" style="display:none"></textarea></details>
 <details class="wbframe"><summary>ขนาดรูป แกน และเส้นตาราง</summary></details>
 <div class="wbtop" style="margin-top:10px">ตัวอักษรในรูป <button class="tb" data-wb="tsm" title="เล็กลง">A−</button><b id="wbTs" style="min-width:3em;text-align:center">${(parseFloat(fval('ts')) || 100)}%</b><button class="tb" data-wb="tsp" title="ใหญ่ขึ้น">A+</button></div>`;
     srcRow.style.display = 'none'; form.insertBefore(ed, form.firstChild); rows.forEach(r => $('details.wbframe', ed).appendChild(r));
-    $('details.wbadv', ed).addEventListener('toggle', () => { advSync(); cards(); });
+    $('details.wbadv', ed).addEventListener('toggle', () => advSync()); layInit($('#wbLay', ed)); $('.wbtab', ed).onclick = e => { const b = e.target.closest('button'); if (b) setTab(b.dataset.t); e.stopPropagation(); };
     // ปุ่มแทรกสมการ LaTeX ลงช่องข้อความที่กำลังพิมพ์
-    let lastIn = null; ed.addEventListener('focusin', e => { const t = e.target; if (t.dataset.q !== undefined && +t.dataset.q !== sel) { sel = +t.dataset.q; ptEdit = false; overlay(); bar(); const p = $('#wbProp'); p.innerHTML = wrapF(objs[sel], fields(objs[sel]), 1); advSync(); } if (t.matches('input[type=text]') && (t.dataset.qf === 'rest' || t.dataset.f === 'rest')) lastIn = t; });
+    let lastIn = null; ed.addEventListener('focusin', e => { const t = e.target; if (t.dataset.q !== undefined && +t.dataset.q !== sel) { solo = true; one(+t.dataset.q); ptEdit = false; overlay(); bar(); const p = $('#wbProp'); p.innerHTML = wrapF(objs[sel], fields(objs[sel]), 1); advSync(); } if (t.matches('input[type=text]') && (t.dataset.qf === 'rest' || t.dataset.f === 'rest')) lastIn = t; });
     $('.wbtex', ed).addEventListener('pointerdown', e => { const b = e.target.closest('[data-tex]'); if (!b) return; e.preventDefault();
       const t = lastIn && ed.contains(lastIn) ? lastIn : $('#wbProp input[data-f="rest"]', ed) || $('#wbQuick input[data-qf="rest"]', ed); if (!t) return;
       const v = TEXB[+b.dataset.tex][1], a = t.selectionStart ?? t.value.length, z = t.selectionEnd ?? a, selTxt = t.value.slice(a, z), at = v.indexOf('|');
@@ -453,13 +540,12 @@
     ed.onclick = e => {
       const b = e.target.closest('button'), card = e.target.closest('.wbr'); if (!b && !card) return; const wbk = b && b.dataset.wb;
       if (wbk === 'tsm' || wbk === 'tsp') { const inp = $('#lbForm [data-k="ts"]'); if (inp) { commit(); inp.value = String(Math.min(300, Math.max(30, (parseFloat(inp.value) || 100) + (wbk === 'tsp' ? 10 : -10)))); $('#wbTs', ed).textContent = inp.value + '%'; libPrev(); commit(); } return; }
-      if (wbk === 'code') { const on = code.style.display === 'none'; code.style.display = on ? 'block' : 'none'; $('#wbCards').style.display = on ? 'none' : ''; b.textContent = on ? 'เสร็จ' : 'แก้แบบโค้ด'; if (on) { code.value = ta.value; code.dataset.v = ta.value; } else if (code.value !== code.dataset.v) { ta.value = code.value; objs = normalize(load(ta.value), frame()); src0 = ta.value; sel = -1; libPrev(); panel(); commit(); } return; }
+      if (wbk === 'code') { const on = code.style.display === 'none'; code.style.display = on ? 'block' : 'none'; b.textContent = on ? 'เสร็จ' : 'แก้แบบโค้ด'; if (on) { code.value = ta.value; code.dataset.v = ta.value; } else if (code.value !== code.dataset.v) { ta.value = code.value; objs = normalize(load(ta.value), frame()); src0 = ta.value; one(-1); libPrev(); panel(); commit(); } return; }
+      if (wbk === 'group') { group(); return; } if (wbk === 'ungroup') { ungroup(); return; }
       if (!card) return; const i = +card.dataset.i, o = objs[i]; if (!o) return;
-      if (b && b.dataset.mv) { commit(); const j = i + +b.dataset.mv; if (j < 0 || j >= objs.length) return; [objs[i], objs[j]] = [objs[j], objs[i]]; sel = j; push(true); commit(); return; }
       if (b && b.dataset.sw) { commit(); const k = b.dataset.sw, v = b.dataset.v; if (k === 'c') o.c = v; else o.opt[k] = v; push(true); commit(); return; }
       if (b && b.dataset.padd) { commit(); const l = o.P[o.P.length - 1], F = frame(); o.P.push([l[0] + 20 / F.sx, l[1]]); push(true); commit(); return; }
       if (b && b.dataset.pdel) { commit(); o.P.splice(+b.dataset.pdel, 1); push(true); commit(); return; }
-      if (!b && e.target.closest('.wh')) select(i === sel ? -1 : i);
     };
     ed.addEventListener('input', e => {
       const t = e.target; if (t === code) { e.stopPropagation(); return; }
@@ -479,7 +565,7 @@
     ed.addEventListener('change', e => { const t = e.target, card = t.closest('.wbr'); if (t === code || t.dataset.q !== undefined) { e.stopPropagation(); return; } if (!card) return; const o = objs[+card.dataset.i], f = t.dataset.fl; if (!o) return; e.stopPropagation();
       if (f) { if (f === 'arrow' || f === 'hs') { const k = f === 'arrow' ? 'he' : 'hs', z = o.opt.he || o.opt.hs; if (t.checked) { if (f === 'arrow' && !z) o.flags.arrow = 1; else o.opt[k] = headSpec(+(o.opt.w || 2.2), z && num(z.split(',')[0])); } else { delete o.opt[k]; if (f === 'arrow') delete o.flags.arrow; } } else if (t.checked) o.flags[f] = 1; else { delete o.flags[f]; delete o.opt[f]; } push(); advSync(); commit(); }
       else if (t.tagName === 'SELECT' && t.dataset.o) { o.opt[t.dataset.o] = t.value; push(); commit(); } else commit(); }, true);
-    open0 = JSON.stringify(vals()); commit(); panel();
+    open0 = JSON.stringify(vals()); commit(); setTab(tab); panel();
   };
   // ไม่ได้แก้อะไร → ปิดเฉย ๆ ไม่เขียนทับรูปในเอกสาร
   const ok = $('#lbOk'), _ok = ok.onclick; ok.onclick = function () { if (live()) { commit(); if (libTarget && JSON.stringify(vals()) === open0) { closeDlg('#dLib'); return; } } return _ok.apply(this, arguments); };
@@ -487,5 +573,5 @@
   $('#dLib').addEventListener('mousedown', e => { if (e.target.id === 'dLib' && live() && JSON.stringify(vals()) !== open0) e.stopImmediatePropagation(); }, true);
   const _od = openDlg; openDlg = function (s) { const r = _od.apply(this, arguments); if (s === '#dLib' && isWB() && ta) requestAnimationFrame(() => draw(true)); return r; };
   addEventListener('resize', () => { if (live()) draw(true); });
-  window.WBE = { parse, ser, load, lineOf, normalize, get objs() { return objs; }, get sel() { return sel; }, get K() { return K; }, handles: () => $$('#lbPrev [data-h]').map(h => h.dataset.h) };
+  window.WBE = { parse, ser, load, lineOf, normalize, get objs() { return objs; }, get sel() { return sel; }, get S() { return [...S]; }, get rows() { return rows().map(r => r.g ? 'G:' + r.g.join('/') + '×' + r.m.length : r.i); }, get K() { return K; }, handles: () => $$('#lbPrev [data-h]').map(h => h.dataset.h) };
 })();
