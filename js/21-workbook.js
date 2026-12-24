@@ -61,6 +61,15 @@ document.addEventListener('load', e => { const t = e.target; if (t && t.tagName 
   const fmtN = v => { const r = Math.round(v * 1000) / 1000; return (r < 0 ? '−' : '') + Math.abs(r); };
   const txt = (x, y, s, o = {}) => svgMath(f1(x), f1(y + (o.fs || 16) * 0.34), s, o);
   const arrowHead = (a, b, c, sz = 10) => { const d = nrm(sub2(b, a)), n = [-d[1], d[0]], h = [b[0] - d[0] * sz, b[1] - d[1] * sz]; return pg([b, [h[0] + n[0] * sz * .45, h[1] + n[1] * sz * .45], [h[0] - n[0] * sz * .45, h[1] - n[1] * sz * .45]], `fill="${c}"`); };
+  const rotA = (r, x, y) => r ? ` transform="rotate(${f1(-r)} ${f1(x)} ${f1(y)})"` : '';   // rot = องศา ทวนเข็มนาฬิกา (คิดบนพิกัดจอ)
+  const rotP = (q, r, x, y) => { if (!r) return q; const t = r * Math.PI / 180, a = q[0] - x, b = q[1] - y; return [x + a * Math.cos(t) + b * Math.sin(t), y - a * Math.sin(t) + b * Math.cos(t)]; };
+  // หัวลูกศรที่เป็นส่วนหนึ่งของเส้น: he= (ปลาย) hs= (ต้น) = ยาว,ครึ่งกว้าง,ระยะถึงรอยบาก,ความหนาขอบ,ระยะที่เส้นหยุดก่อนถึงปลาย,มุมเบี่ยง (px, องศา)
+  function headCut(Q, spec, atEnd, c) {
+    const [L, W, N, S, G, A] = String(spec).split(',').map(Number); const n = Q.length; if (!(L > 0) || n < 2) return '';
+    const tip = Q[atEnd ? n - 1 : 0], pv = Q[atEnd ? n - 2 : 1], d = nrm(sub2(tip, pv)), h = rotP(d, A || 0, 0, 0), m = [-h[1], h[0]], at = (u, v) => [tip[0] - h[0] * u + m[0] * v, tip[1] - h[1] * u + m[1] * v];
+    Q[atEnd ? n - 1 : 0] = [tip[0] - d[0] * (G || 0), tip[1] - d[1] * (G || 0)];
+    return pg(N < L ? [tip, at(L, W), at(N, 0), at(L, -W)] : [tip, at(L, W), at(L, -W)], `fill="${c}" stroke="${c}" stroke-width="${S || 0.2}" stroke-linejoin="round" stroke-linecap="round"`);
+  }
   const sty = (c, w, dash) => `fill="none" stroke="${c}" stroke-width="${w}"${dash ? ` stroke-dasharray="${typeof dash === 'string' && /\d/.test(dash) ? dash.replace(/,/g, ' ') : '7 5'}"` : ''} stroke-linejoin="round" stroke-linecap="round"`;
 
   const TK = (t, a, b) => { t = String(t || '').trim(); if (!t || t === '0') return []; if (t.includes(',')) return t.split(',').map(num).filter(isFinite); const st = num(t); const r = []; for (let x = Math.ceil(a / st - 1e-9) * st; x <= b + 1e-9; x += st) r.push(Math.round(x * 1e6) / 1e6); return r; };
@@ -143,7 +152,7 @@ document.addEventListener('load', e => { const t = e.target; if (t && t.tagName 
     lines.forEach(({ l: line, i: LI }) => {
       const bar = line.indexOf('|'); const main = bar < 0 ? line : line.slice(0, bar), o = opts(bar < 0 ? '' : line.slice(bar + 1));
       const m = /^([a-zก-๙]+)\s*:\s*(.*)$/i.exec(main.trim()); if (!m) return;
-      const k = m[1].toLowerCase(), v = m[2]; const P = PTS(v), rest = after(v, (k === 'rect' || k === 'กล่อง') ? 2 : 1);
+      const k = m[1].toLowerCase(), v = m[2]; const P = PTS(v), rest = after(v, (k === 'rect' || k === 'กล่อง') ? 2 : 1), RO = o.rot ? num(o.rot) || 0 : 0;
       const c = o.c, w = o.w ? num(o.w) : null, dash = o.flags.dash ? true : (o.dash || false), fs = o.size ? num(o.size) * TS : FS;
       try {
         if (GR && LI === GR.first) s += '\u0001FU\u0001';
@@ -159,7 +168,8 @@ document.addEventListener('load', e => { const t = e.target; if (t && t.tagName 
           else { const cs = clipSeg(S(A2), S(B2)); if (cs) addSeg(cs[0], cs[1]); } if (!(lo !== null && hi !== null && dx)) s += pl([S(A2), S(B2)], sty(c || WC.nv, w || 2.4, dash) + (ax.on ? ` clip-path="url(#${cid})"` : ''));
         } else if (k === 'seg' || k === 'เส้น') {
           if (P.length < 2) return; const Q = P.map(S); const cc = c || WC.bk;
-          s += pl(Q, sty(cc, w || 2.2, dash)); addPoly(Q); if (o.flags.arrow) s += arrowHead(Q[Q.length - 2], Q[Q.length - 1], cc, 11);
+          addPoly(Q); let hd = ''; if (o.he || o.hs) { const Q0 = Q.map(q => q.slice()); if (o.he) { hd += headCut(Q0, o.he, true, cc); Q[Q.length - 1] = Q0[Q.length - 1]; } if (o.hs) { const Q1 = P.map(S); hd += headCut(Q1, o.hs, false, cc); Q[0] = Q1[0]; } }
+          s += pl(Q, sty(cc, w || 2.2, dash)) + hd; if (o.flags.arrow) s += arrowHead(Q[Q.length - 2], Q[Q.length - 1], cc, 11);
         } else if (k === 'poly' || k === 'รูปหลายเหลี่ยม') {
           if (P.length < 3) return; addPoly(P.map(S), true); const fc = col(o.fill, 'none'), fo = o.op ? ` fill-opacity="${o.op}"` : '';
           if (under(fc, o.op, P.map(S), LI)) { fu += pg(P.map(S), `fill="${fc}"${fo}`); addFill(P.map(S), fc, o.op); s += pg(P.map(S), sty(c || WC.rd, w || 2.2, dash)); }
@@ -167,13 +177,14 @@ document.addEventListener('load', e => { const t = e.target; if (t && t.tagName 
           else s += pg(P.map(S), sty(c || WC.rd, w || 2.2, dash).replace('fill="none"', `fill="${fc}"${fo}`));
         } else if (k === 'rect' || k === 'กล่อง') {
           if (P.length < 2) return; const [a, b] = P.map(S); const xL = Math.min(a[0], b[0]), yT = Math.min(a[1], b[1]), ww = Math.abs(b[0] - a[0]), hh = Math.abs(b[1] - a[1]); const r = o.r ? num(o.r) : 0; const cc = c || WC.rd;
-          const fc = col(o.fill, 'none'), RA = `x="${f1(xL)}" y="${f1(yT)}" width="${f1(ww)}" height="${f1(hh)}" rx="${r}"`;
-          if (!o.flags.shadow && under(fc, 0, [[xL, yT], [xL + ww, yT], [xL + ww, yT + hh], [xL, yT + hh]], LI)) { fu += `<rect ${RA} fill="${fc}"/>`; addFill([[xL, yT], [xL + ww, yT], [xL + ww, yT + hh], [xL, yT + hh]], fc); s += `<rect ${RA} ${sty(cc, w || 2.2, dash)}/>`; }
-          else if (ax.on && fc !== 'none') { if (o.flags.shadow) fl += `<rect x="${f1(xL + 4)}" y="${f1(yT + 4)}" width="${f1(ww)}" height="${f1(hh)}" rx="${r}" fill="#e3d3cf"/>`; fl += `<rect ${RA} fill="${fc}"/>`; addFill([[xL, yT], [xL + ww, yT], [xL + ww, yT + hh], [xL, yT + hh]], fc); s += `<rect ${RA} ${sty(cc, w || 2.2, dash)}/>`; }
-          else { if (o.flags.shadow) s += `<rect x="${f1(xL + 4)}" y="${f1(yT + 4)}" width="${f1(ww)}" height="${f1(hh)}" rx="${r}" fill="#e3d3cf"/>`;
-            s += `<rect ${RA} ${sty(cc, w || 2.2, dash).replace('fill="none"', `fill="${fc}"`)}/>`; }
-          addPoly([[xL, yT], [xL + ww, yT], [xL + ww, yT + hh], [xL, yT + hh]], true);
-          if (rest) { s += txt(xL + ww / 2, yT + hh / 2, rest, { fs, c: col(o.tc, cc) }); OBB.push(bx(xL + ww / 2, yT + hh / 2, rest, fs, 'middle')); }
+          const mx = xL + ww / 2, my = yT + hh / 2, TR = rotA(RO, mx, my), CN = [[xL, yT], [xL + ww, yT], [xL + ww, yT + hh], [xL, yT + hh]].map(q => rotP(q, RO, mx, my));
+          const fc = col(o.fill, 'none'), fo = o.op ? ` fill-opacity="${o.op}"` : '', RA = `x="${f1(xL)}" y="${f1(yT)}" width="${f1(ww)}" height="${f1(hh)}" rx="${r}"${TR}`;
+          const SH = o.flags.shadow ? `<rect x="${f1(xL + 4)}" y="${f1(yT + 4)}" width="${f1(ww)}" height="${f1(hh)}" rx="${r}" fill="#e3d3cf"${TR}/>` : '';
+          if (!SH && under(fc, o.op || 0, CN, LI)) { fu += `<rect ${RA} fill="${fc}"${fo}/>`; addFill(CN, fc, o.op); s += `<rect ${RA} ${sty(cc, w || 2.2, dash)}/>`; }
+          else if (ax.on && fc !== 'none') { fl += SH + `<rect ${RA} fill="${fc}"${fo}/>`; addFill(CN, fc, o.op); s += `<rect ${RA} ${sty(cc, w || 2.2, dash)}/>`; }
+          else s += SH + `<rect ${RA} ${sty(cc, w || 2.2, dash).replace('fill="none"', `fill="${fc}"${fo}`)}/>`;
+          addPoly(CN, true);
+          if (rest) { const t = txt(mx, my, rest, { fs, c: col(o.tc, cc) }); s += TR ? `<g${TR}>${t}</g>` : t; OBB.push(bx(mx, my, rest, fs, 'middle')); }
         } else if (k === 'circle' || k === 'วงกลม') {
           if (!P.length) return; const r = num(rest.split(/\s+/)[0]) || 1; const q = S(P[0]);
           const C = []; for (let i = 0; i <= 72; i++) C.push([q[0] + r * sx * Math.cos(i * Math.PI / 36), q[1] + r * sx * Math.sin(i * Math.PI / 36)]); addPoly(C);
@@ -181,11 +192,19 @@ document.addEventListener('load', e => { const t = e.target; if (t && t.tagName 
           if (under(fc, o.op, C, LI)) { fu += `<circle ${CA} fill="${fc}"${fo}/>`; addFill(C, fc, o.op); s += `<circle ${CA} ${sty(c || WC.rd, w || 2.2, dash)}/>`; }
           else if (ax.on && fc !== 'none') { fl += `<circle ${CA} fill="${fc}"${fo}/>`; addFill(C, fc, o.op); s += `<circle ${CA} ${sty(c || WC.rd, w || 2.2, dash)}/>`; }
           else s += `<circle ${CA} ${sty(c || WC.rd, w || 2.2, dash).replace('fill="none"', `fill="${fc}"${fo}`)}/>`;
+        } else if (k === 'ellipse' || k === 'วงรี') {
+          if (!P.length) return; const [ux, uy] = rest.split(/\s+/).map(num); const q = S(P[0]), rx = Math.abs(ux || 1) * sx, ry = Math.abs(uy || ux || 1) * sy;
+          const C = []; for (let i = 0; i <= 72; i++) C.push(rotP([q[0] + rx * Math.cos(i * Math.PI / 36), q[1] + ry * Math.sin(i * Math.PI / 36)], RO, q[0], q[1])); addPoly(C);
+          const fc = col(o.fill, 'none'), fo = o.op ? ` fill-opacity="${o.op}"` : '', EA = `cx="${f1(q[0])}" cy="${f1(q[1])}" rx="${rx.toFixed(2)}" ry="${ry.toFixed(2)}"${rotA(RO, q[0], q[1])}`;
+          if (under(fc, o.op, C, LI)) { fu += `<ellipse ${EA} fill="${fc}"${fo}/>`; addFill(C, fc, o.op); s += `<ellipse ${EA} ${sty(c || WC.rd, w || 2.2, dash)}/>`; }
+          else if (ax.on && fc !== 'none') { fl += `<ellipse ${EA} fill="${fc}"${fo}/>`; addFill(C, fc, o.op); s += `<ellipse ${EA} ${sty(c || WC.rd, w || 2.2, dash)}/>`; }
+          else s += `<ellipse ${EA} ${sty(c || WC.rd, w || 2.2, dash).replace('fill="none"', `fill="${fc}"${fo}`)}/>`;
         } else if (k === 'arc' || k === 'ส่วนโค้ง') {
           if (!P.length) return; const [rx, ry, a0, a1] = rest.split(/\s+/).map(num); const q = P[0]; let d = '';
-          for (let i = 0; i <= 120; i++) { const t = (a0 + (a1 - a0) * i / 120) * Math.PI / 180; d += (i ? 'L' : 'M') + f1(X(q[0] + rx * Math.cos(t))) + ' ' + f1(Y(q[1] + ry * Math.sin(t))); if (i) addSeg([X(q[0] + rx * Math.cos((a0 + (a1 - a0) * (i - 1) / 120) * Math.PI / 180)), Y(q[1] + ry * Math.sin((a0 + (a1 - a0) * (i - 1) / 120) * Math.PI / 180))], [X(q[0] + rx * Math.cos(t)), Y(q[1] + ry * Math.sin(t))]); }
+          const AP = u => { const t = u * Math.PI / 180; return rotP([X(q[0] + rx * Math.cos(t)), Y(q[1] + ry * Math.sin(t))], RO, X(q[0]), Y(q[1])); };
+          for (let i = 0, z = null; i <= 120; i++) { const u = AP(a0 + (a1 - a0) * i / 120); d += (i ? 'L' : 'M') + f1(u[0]) + ' ' + f1(u[1]); if (i) addSeg(z, u); z = u; }
           if (o.fill) d += 'Z'; const fc = col(o.fill, 'none');
-          if (ax.on && fc !== 'none') { fl += `<path d="${d}" fill="${fc}"/>`; const C = []; for (let i = 0; i <= 60; i++) { const t = (a0 + (a1 - a0) * i / 60) * Math.PI / 180; C.push([X(q[0] + rx * Math.cos(t)), Y(q[1] + ry * Math.sin(t))]); } addFill(C, fc); s += `<path d="${d}" ${sty(c || WC.or, w || 2.2, dash)}/>`; }
+          if (ax.on && fc !== 'none') { fl += `<path d="${d}" fill="${fc}"/>`; const C = []; for (let i = 0; i <= 60; i++) { C.push(AP(a0 + (a1 - a0) * i / 60)); } addFill(C, fc); s += `<path d="${d}" ${sty(c || WC.or, w || 2.2, dash)}/>`; }
           else s += `<path d="${d}" ${sty(c || WC.or, w || 2.2, dash).replace('fill="none"', `fill="${fc}"`)}/>`;
         } else if (k === 'curve' || k === 'เส้นโค้ง') {
           if (P.length < 3) return; const Q = P.map(S); const d = P.length >= 4 ? `M${Q[0].map(f1)}C${Q[1].map(f1)} ${Q[2].map(f1)} ${Q[3].map(f1)}` : `M${Q[0].map(f1)}Q${Q[1].map(f1)} ${Q[2].map(f1)}`;
@@ -206,10 +225,10 @@ document.addEventListener('load', e => { const t = e.target; if (t && t.tagName 
           top += `<circle cx="${f1(q[0])}" cy="${f1(q[1])}" r="${r}" fill="${col(o.fill, '#fff')}" stroke="${cc}" stroke-width="2"/>`;
           OBD.push([q[0], q[1], r]); if (rest) top += txt(q[0], q[1], rest, { fs, c: col(o.tc, cc) });
         } else if (k === 'text' || k === 'ข้อความ') {
-          if (!P.length) return; const q = S(P[0]); LAB.push({ kind: 'text', q, str: rest, fs, c: c || WC.bk, a: o.anchor || 'middle', b: !!o.flags.bold, pin: !!o.flags.pin, LI });
+          if (!P.length) return; const q = S(P[0]); LAB.push({ kind: 'text', q, str: rest, fs, c: c || WC.bk, a: o.anchor || 'middle', b: !!o.flags.bold, pin: !!o.flags.pin, rot: RO, LI });
         } else if (k === 'person' || k === 'คน') {
           if (!P.length) return; const q = S(P[0]); const z = (o.size ? num(o.size) : 30) / 24; OBB.push([q[0] - 12 * z, q[1] - 12 * z, q[0] + 12 * z, q[1] + 12 * z]);
-          top += `<g transform="translate(${f1(q[0] - 12 * z)} ${f1(q[1] - 12 * z)}) scale(${z.toFixed(3)})"><circle cx="12" cy="6.5" r="4.6" fill="${c || WC.rd}"/><path d="M4 23v-5.5c0-3.6 3.4-6.3 8-6.3s8 2.7 8 6.3V23z" fill="${c || WC.rd}"/></g>`;
+          top += `<g transform="translate(${f1(q[0] - 12 * z)} ${f1(q[1] - 12 * z)}) scale(${z.toFixed(3)})${RO ? ` rotate(${f1(-RO)} 12 12)` : ''}"><circle cx="12" cy="6.5" r="4.6" fill="${c || WC.rd}"/><path d="M4 23v-5.5c0-3.6 3.4-6.3 8-6.3s8 2.7 8 6.3V23z" fill="${c || WC.rd}"/></g>`;
         } else if (k === 'tree' || k === 'แผนภาพต้นไม้') {
           s += treeDraw(v, o, X, Y, sx, sy, FS);
         }
@@ -243,7 +262,7 @@ document.addEventListener('load', e => { const t = e.target; if (t && t.tagName 
     }
     bg = bg.replace('\u0001XL\u0001', '');
     // ---------- วางป้าย/ข้อความไม่ให้ทับกัน ----------
-    const ov = [];
+    const ov = [], LBR = {};
     const hits = B => { let n = 0; const e = 1; if (B[0] < 0 || B[1] < 0 || B[2] > W || B[3] > H) n += 3;
       for (const b of OBB) if (B[0] < b[2] - e && B[2] > b[0] + e && B[1] < b[3] - e && B[3] > b[1] + e) n += 2;
       for (const d of OBD) { const cx = Math.max(B[0], Math.min(d[0], B[2])), cy = Math.max(B[1], Math.min(d[1], B[3])); if (Math.hypot(cx - d[0], cy - d[1]) < d[2] + 1.5) n += 2; }
@@ -260,9 +279,12 @@ document.addEventListener('load', e => { const t = e.target; if (t && t.tagName 
       if (bn > 0 && !L.pin) ov.push(L.LI);
       // ป้ายล้นขอบรูป (ถูกตัดขาด) → เลื่อนกลับเข้ามาในกรอบ
       { const B = best.B; let dx = 0, dy = 0; if (B[2] > W - 2) dx = W - 2 - B[2]; if (B[0] + dx < 2) dx = 2 - B[0]; if (B[3] > H - 1) dy = H - 1 - B[3]; if (B[1] + dy < 1) dy = 1 - B[1]; if (dx || dy) { best = { c: { x: best.c.x + dx, y: best.c.y + dy, a: best.c.a }, B: [B[0] + dx, B[1] + dy, B[2] + dx, B[3] + dy] }; } }
-      OBB.push(best.B); LBX.push(best.B); const lt = txt(best.c.x, best.c.y, L.str, { fs: L.fs, c: L.c, a: best.c.a, b: L.b }); top += ax.on ? halo(lt, bgAt(best.B), L.fs) : lt;
+      LBR[L.LI] = { B: best.B, x: best.c.x, y: best.c.y };
+      let lt = txt(best.c.x, best.c.y, L.str, { fs: L.fs, c: L.c, a: best.c.a, b: L.b });
+      if (L.rot) { const B = best.B, mx = (B[0] + B[2]) / 2, my = (B[1] + B[3]) / 2, C = [[B[0], B[1]], [B[2], B[1]], [B[2], B[3]], [B[0], B[3]]].map(q => rotP(q, L.rot, mx, my)), xs = C.map(q => q[0]), ys = C.map(q => q[1]); lt = `<g${rotA(L.rot, mx, my)}>${lt}</g>`; best.B = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]; }
+      OBB.push(best.B); LBX.push(best.B); top += ax.on ? halo(lt, bgAt(best.B), L.fs) : lt;
     });
-    window.__wbOv = ov;
+    window.__wbOv = ov; window.__wbLB = LBR;
     // ตัวเลขบนแกนที่ถูกจุดหรือป้ายข้อความทับ → ไม่วาด
     const tkOK = t => !LBX.some(B => t.B[0] < B[2] + 4 && t.B[2] > B[0] - 4 && t.B[1] < B[3] + 1.5 && t.B[3] > B[1] - 1.5) && !OBD.some(d => { const cx = Math.max(t.B[0], Math.min(d[0], t.B[2])), cy = Math.max(t.B[1], Math.min(d[1], t.B[3])); return Math.hypot(cx - d[0], cy - d[1]) < d[2] + 1; });
     const TKS = TICKS.filter(tkOK);
@@ -316,7 +338,7 @@ document.addEventListener('load', e => { const t = e.target; if (t && t.tagName 
   window.WBFIG_P = P; window.wbGen = wbGen;
     const HELP = 'คำสั่งบรรทัดละ 1 อย่าง ตัวเลือกต่อท้ายหลัง | เช่น สี (or ส้ม · nv น้ำเงิน · rd แดง · lo ส้มอ่อน · gr เทา · bk ดำ · pu ม่วง · gn เขียว หรือ #รหัสสี) dash = เส้นประ w=ความหนา<br>' +
       '<code>f: x^2 ; -1 ; 2</code> กราฟ (ช่วง x ใส่หรือไม่ก็ได้) · <code>pt: (2,3) P(2,3) | pos=se open</code> จุด · <code>line: (0,0) (1,2) | dash</code> เส้นตรงยาวตลอด · <code>seg: (0,0) (1,2) (3,1) | arrow</code> เส้นต่อจุด<br>' +
-      '<code>poly: (0,0) (2,0) (1,2) | fill=pk</code> · <code>rect: (0,0) (2,1) ข้อความ | r=6 fill=bl</code> · <code>circle: (0,0) 2 | fill=pk</code> · <code>arc: (0,0) 3 1 0 180 | dash</code> (rx ry องศาเริ่ม องศาจบ)<br>' +
+      '<code>poly: (0,0) (2,0) (1,2) | fill=pk</code> · <code>rect: (0,0) (2,1) ข้อความ | r=6 fill=bl</code> · <code>circle: (0,0) 2 | fill=pk</code> · <code>ellipse: (0,0) 3 1 | rot=30</code> วงรี (rx ry) · <code>arc: (0,0) 3 1 0 180 | dash</code> (rx ry องศาเริ่ม องศาจบ) · <code>rot=</code> หมุนกล่อง วงรี ส่วนโค้ง ข้อความ (องศา)<br>' +
       '<code>curve: (0,0) (2,3) (4,0)</code> เส้นโค้ง · <code>smooth: (0,0) (1,1) (2,0)</code> โค้งผ่านจุด · <code>node: (0,0) A | r=16</code> วงกลมมีชื่อ · <code>text: (1,2) ข้อความ $x^2$ | size=18 anchor=start</code> · <code>person: (1,1) | rd size=30</code><br>' +
       '<code>tree: ใส่,ไม่ใส่ ; ใส่,ไม่ใส่ | at=(0,8) w=10 h=8 mode=edge cols=rd,or,nv out=ผล1;ผล2;…</code> แผนภาพต้นไม้ (mode=node = ป้ายในวงกลม, outbox = กล่องว่าง) · <code>axes: -2 3 -1 5</code> กำหนดช่วงแกน';
   window.WB_LIB = {};
@@ -621,240 +643,4 @@ body.wbo .blk.sidew .wbo2{margin-right:calc(var(--sw,34%) + 14px)}
     w.style.display = on() ? 'flex' : 'none'; $('input', w).checked = !doc.settings.wbnf; return r;
   };
 })();
-
-/* ===================== ตัวแก้รูปแบบคลิก (ไม่ต้องพิมพ์โค้ด) สำหรับรูปสไตล์แบบฝึก =====================
-   ใช้กับรูปทุกชนิดที่วาดด้วยคำสั่ง (WB_LIB) · แต่ละบรรทัดคำสั่ง = 1 การ์ด มีช่องกรอกตัวเลข/ข้อความ ปุ่มสี
-   ลากจุดสีส้มบนภาพตัวอย่างเพื่อย้ายตำแหน่ง · ปุ่ม "เพิ่ม" เพิ่มจุด เส้น กล่อง ข้อความ ฯลฯ · มีโหมดโค้ดสำหรับผู้ชำนาญ */
-(function () {
-  const st = document.createElement('style');
-  st.textContent = `
-#lbForm.wbmode{flex:0 1 540px!important;max-height:70vh}
-.wbe{font-size:16px}.wbe .wbtop{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 8px}
-.wbe .wbadd{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:6px 0 10px;padding:8px;border:1px dashed var(--ui-line,#ccc);border-radius:10px;background:#fffaf5}
-.wbe .wbadd button{font:inherit;font-size:15px;padding:7px 4px;border:1px solid #e3d6c9;border-radius:8px;background:#fff;cursor:pointer}.wbe .wbadd button:hover{background:#fdeee0}
-.wbr{border:1px solid #e6dcd2;border-radius:10px;margin:0 0 6px;background:#fff}.wbr.on{border-color:#d9682b;box-shadow:0 0 0 2px #f7d9c2}
-.wbr .wh{display:flex;align-items:center;gap:6px;padding:6px 8px;cursor:pointer}.wbr .wh b{min-width:92px;color:#7a3608}.wbr .wh .sum{flex:1;color:#666;font-size:14px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.wbr .wh button{border:1px solid #e3d6c9;background:#fff;border-radius:6px;width:30px;height:28px;cursor:pointer;font-size:14px}
-.wbr .wf{display:none;padding:4px 10px 10px;border-top:1px dashed #eee}.wbr.on .wf{display:block}
-.wbr .fr{display:flex;align-items:center;gap:6px;margin:5px 0;flex-wrap:wrap}.wbr .fr>label{min-width:84px;color:#555;font-size:15px}
-.wbr input[type=number]{width:74px;font:inherit;font-size:16px;padding:3px 5px}.wbr input[type=text]{flex:1;min-width:140px;font:inherit;font-size:16px;padding:4px 7px}
-.wbr .sw{width:26px;height:26px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #bbb;cursor:pointer;padding:0}.wbr .sw.on{box-shadow:0 0 0 3px #d9682b}.wbr .sw.none{background:repeating-linear-gradient(45deg,#fff 0 4px,#ddd 4px 8px)}
-.wbr .pt{display:inline-flex;align-items:center;gap:3px;background:#faf6f1;border-radius:7px;padding:2px 5px}.wbr .pt small{color:#999}
-.wbe details.wbframe{margin-top:10px;border-top:1px solid #eee;padding-top:6px}.wbe details.wbframe summary{cursor:pointer;font-weight:700;color:#7a3608}
-.wbe .wbcode{width:100%;min-height:200px;font-size:15px;font-family:ui-monospace,Menlo,monospace}
-#lbPrev .wbh-g{opacity:0;transition:opacity .12s}#lbPrev:hover .wbh-g,#lbPrev .wbh-g.sel{opacity:1}
-.wbq{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 8px;align-items:center;margin:0 0 10px}.wbq label{font-size:14.5px;color:#6b6158;white-space:nowrap}
-.wbq input{font:inherit;font-size:16.5px;padding:5px 8px;min-width:0;width:100%;box-sizing:border-box}.wbq .qh{grid-column:1/-1;font-weight:700;color:#7a3608;font-size:14.5px;margin-top:4px}
-.wbq-t{font-weight:700;color:#7a3608;margin:0 0 6px}.wbq-t small{font-weight:400;color:#8a8078}
-.wbe details.wbadv{border-top:1px solid #eee;padding-top:6px;margin-top:4px}.wbe details.wbadv>summary{cursor:pointer;font-weight:700;color:#7a3608;margin-bottom:6px}
-#lbPrev .wbh-dot{cursor:grab}#lbPrev .wbh-dot:hover{r:9}
-.wbhint{font-size:14px;color:#8a6d55;margin:2px 0 8px}
-.wbtex{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 8px}.wbtex button{font:inherit;font-size:15px;min-width:34px;height:30px;padding:0 7px;border:1px solid #e3d6c9;border-radius:7px;background:#fff;cursor:pointer}.wbtex button:hover{background:#fdeee0}
-.wbr.ov{border-color:#e39a3c}.wbr .ovt{flex:0 0 auto;font-size:13px;color:#b45f06;background:#fff3e0;border-radius:6px;padding:1px 6px}`;
-  document.head.appendChild(st);
-
-  const COLS = [['or', '#c8611a', 'ส้ม'], ['nv', '#2c4a7a', 'น้ำเงิน'], ['rd', '#a33424', 'แดง'], ['lo', '#e3a03c', 'ส้มอ่อน'], ['gn', '#2e7d32', 'เขียว'], ['pu', '#7b3f8c', 'ม่วง'], ['gr', '#8f8f8f', 'เทา'], ['bk', '#262626', 'ดำ']];
-  const FILLS = [['', '', 'ไม่ระบาย'], ['pk', '#f8e4df', 'ชมพู'], ['lr', '#fbeeeb', 'ชมพูอ่อน'], ['bl', '#e6ebf5', 'ฟ้า'], ['cr', '#fdf0e3', 'ครีม'], ['wh', '#ffffff', 'ขาว'], ['#dcedc8', '#dcedc8', 'เขียวอ่อน'], ['#fbe3cc', '#fbe3cc', 'ส้มอ่อน']];
-  const T = { // ชนิด: ชื่อไทย, จำนวนจุด (n=หลายจุด), ช่องเพิ่มเติม
-    pt: ['จุด', 1, ['text:ชื่อจุด', 'c', 'pos', 'open', 'r:ขนาดจุด']], text: ['ข้อความ', 1, ['text:ข้อความ', 'c', 'size', 'bold', 'anchor']],
-    seg: ['เส้นต่อจุด', 'n', ['c', 'w', 'dash', 'arrow']], line: ['เส้นตรงยาว', 2, ['c', 'w', 'dash', 'from', 'to']],
-    rect: ['กล่องสี่เหลี่ยม', 2, ['text:ข้อความในกล่อง', 'c', 'fill', 'w', 'r:มุมมน', 'dash', 'shadow']], poly: ['รูปหลายเหลี่ยม', 'n', ['c', 'fill', 'w', 'dash']],
-    circle: ['วงกลม', 1, ['rad', 'c', 'fill', 'w', 'dash']], arc: ['ส่วนโค้ง / วงรี', 1, ['arc', 'c', 'fill', 'w', 'dash']],
-    curve: ['เส้นโค้ง', 3, ['c', 'w', 'dash']], smooth: ['เส้นโค้งผ่านจุด', 'n', ['c', 'w', 'dash']],
-    node: ['วงกลมมีชื่อ', 1, ['text:ชื่อ', 'c', 'fill', 'r:ขนาด']], person: ['รูปคน', 1, ['c', 'size']],
-    f: ['กราฟฟังก์ชัน', 0, ['expr', 'c', 'w', 'dash']], axes: ['ช่วงแกน x–y', 0, ['axes']], tree: ['แผนภาพต้นไม้', 0, ['tree']], '#': ['หัวข้อ (ป้ายกำกับ)', 0, ['note']]
-  };
-  const ADD = ['pt', 'text', 'seg', 'line', 'rect', 'poly', 'circle', 'arc', 'curve', 'smooth', 'node', 'person', 'f', 'tree', 'axes', '#'];
-  const NUMRE = /\(\s*(-?\d*\.?\d+(?:\/\d+)?)\s*,\s*(-?\d*\.?\d+(?:\/\d+)?)\s*\)/;
-  const num = v => { v = String(v).trim(); if (v.includes('/')) { const [a, b] = v.split('/'); return +a / +b; } return +v; };
-  const r2 = v => Math.round(v * 100) / 100;
-
-  /* ---------- แปลงบรรทัด ⇄ วัตถุ ---------- */
-  function parse(line) {
-    const L = line.trim(); if (!L) return null;
-    if (L.startsWith('#')) return { k: '#', note: L.replace(/^#\s*/, '') };
-    const bar = L.indexOf('|'), main = (bar < 0 ? L : L.slice(0, bar)).trim(), os = bar < 0 ? '' : L.slice(bar + 1).trim();
-    const m = /^([a-zก-๙]+)\s*:\s*(.*)$/i.exec(main); if (!m) return { k: '?', raw: L };
-    const k = m[1].toLowerCase(), o = { k, opt: {}, flags: {}, c: '' };
-    os.split(/\s+/).filter(Boolean).forEach(t => { const q = /^([^=]+)=(.*)$/.exec(t); if (q) o.opt[q[1]] = q[2]; else if (/^(#[0-9a-f]{6}|or|nv|rd|lo|gr|bk|pu|gn|pk|bl|cr|wh|lr)$/i.test(t)) o.c = t; else o.flags[t] = 1; });
-    let v = m[2];
-    if (k === 'f') { const [e, a, b] = v.split(';').map(x => x.trim()); Object.assign(o, { expr: e || '', a: a || '', b: b || '' }); return o; }
-    if (k === 'axes') { o.ax = v.trim().split(/[\s,]+/).map(num); return o; }
-    if (k === 'tree') { o.lv = v.trim(); return o; }
-    o.P = []; let n = (T[k] || [])[1]; const take = n === 'n' ? 99 : (n || 0);
-    while (o.P.length < take) { const q = new RegExp('^\\s*' + NUMRE.source).exec(v); if (!q) break; o.P.push([num(q[1]), num(q[2])]); v = v.slice(q[0].length); }
-    o.rest = v.trim();
-    if (k === 'circle') o.rad = o.rest.split(/\s+/)[0] || '1';
-    if (k === 'arc') o.arcv = o.rest.split(/\s+/).slice(0, 4);
-    return o;
-  }
-  function ser(o) {
-    if (o.k === '#') return '# ' + (o.note || '');
-    if (o.k === '?') return o.raw;
-    let v = '';
-    if (o.k === 'f') v = [o.expr, o.a, o.b].filter((x, i) => x !== '' || i === 0).join(' ; ').replace(/( ; )+$/, '');
-    else if (o.k === 'axes') v = (o.ax || []).join(' ');
-    else if (o.k === 'tree') v = o.lv || '';
-    else { v = (o.P || []).map(p => `(${r2(p[0])},${r2(p[1])})`).join(' '); const rest = o.k === 'circle' ? o.rad : o.k === 'arc' ? (o.arcv || []).join(' ') : String(o.rest || '').replace(/\|/g, '∣'); if (rest) v += ' ' + rest; }   // | เป็นตัวคั่นตัวเลือกของคำสั่ง → ในข้อความใช้ ∣ แทน
-    const opts = [o.c].concat(Object.keys(o.flags || {})).concat(Object.entries(o.opt || {}).filter(([, x]) => x !== '' && x !== undefined).map(([a, b]) => a + '=' + b)).filter(Boolean);
-    return `${o.k}: ${v}${opts.length ? ' | ' + opts.join(' ') : ''}`;
-  }
-  const sumOf = o => o.k === '#' ? (o.note || '') : o.k === 'f' ? 'y = ' + (o.expr || '') : o.k === 'axes' ? (o.ax || []).join(' ') : o.k === 'tree' ? o.lv : ((o.rest && o.k !== 'circle' && o.k !== 'arc') ? o.rest + ' ' : '') + (o.P || []).map(p => `(${r2(p[0])}, ${r2(p[1])})`).join(' ');
-
-  /* ---------- สถานะ ---------- */
-  let objs = [], sel = -1, ta = null;
-  const isWB = () => typeof WB_LIB === 'object' && WB_LIB[libKind];
-  function push(rebuildCards) { ta.value = objs.map(ser).join('\n'); libPrev(); if (rebuildCards) cards(); else { const c = $(`.wbr[data-i="${sel}"] .sum`); if (c && objs[sel]) c.textContent = sumOf(objs[sel]); } }
-  const frame = () => { const g = k => num(($(`#lbForm [data-k="${k}"]`) || {}).value); const sx = g('sx') || 40; return { x0: g('x0'), x1: g('x1'), y0: g('y0'), y1: g('y1'), sx, sy: g('sy') || sx, ax: ($('#lbForm [data-k="ax"]') || {}).value === 'yes' }; };
-
-  /* ---------- การ์ด ---------- */
-  function swatches(list, cur, key) { return list.map(([v, hex, nm]) => `<button class="sw${v === '' ? ' none' : ''}${(cur || '') === v ? ' on' : ''}" title="${nm}" data-sw="${key}" data-v="${v}" style="${hex ? 'background:' + hex : ''}"></button>`).join('') + `<input type="color" data-swc="${key}" value="${/^#/.test(cur || '') ? cur : '#888888'}" title="สีอื่น" style="width:34px;height:28px;padding:0;border:0">`; }
-  function fields(o, i) {
-    const t = T[o.k] || ['คำสั่ง', 0, []]; let h = '';
-    if (o.k === '?') return `<div class="fr"><input type="text" data-f="raw" value="${esc(o.raw)}"></div>`;
-    if (o.P) { h += `<div class="fr"><label>${t[1] === 2 && o.k === 'rect' ? 'มุมตรงข้าม' : 'ตำแหน่ง'}</label>${o.P.map((p, j) => `<span class="pt"><small>${o.P.length > 1 ? j + 1 + '.' : ''}x</small><input type="number" step="0.1" data-px="${j}" value="${r2(p[0])}"><small>y</small><input type="number" step="0.1" data-py="${j}" value="${r2(p[1])}">${t[1] === 'n' && o.P.length > 2 ? `<button class="tb" data-pdel="${j}" title="ลบจุดนี้">✕</button>` : ''}</span>`).join(' ')}${t[1] === 'n' ? '<button class="tb" data-padd="1">+ เพิ่มจุด</button>' : ''}</div>`; }
-    t[2].forEach(f => {
-      const [key, lab] = f.split(':');
-      if (key === 'text') h += `<div class="fr"><label>${lab}</label><input type="text" data-f="rest" value="${esc(o.rest || '')}" placeholder="เช่น P(2, 3) หรือ y = \\frac{x^2}{4}"></div>`;
-      if (key === 'c') h += `<div class="fr"><label>สี</label>${swatches(COLS, o.c, 'c')}</div>`;
-      if (key === 'fill') h += `<div class="fr"><label>สีพื้น</label>${swatches(FILLS, o.opt.fill || '', 'fill')}</div>`;
-      if (key === 'w') h += `<div class="fr"><label>ความหนา</label><input type="number" step="0.2" min="0.5" data-o="w" value="${o.opt.w || ''}" placeholder="ปกติ"></div>`;
-      if (key === 'r') h += `<div class="fr"><label>${lab}</label><input type="number" step="1" min="0" data-o="r" value="${o.opt.r || ''}" placeholder="ปกติ"></div>`;
-      if (key === 'size') h += `<div class="fr"><label>ขนาดตัวอักษร</label><input type="number" step="1" min="8" data-o="size" value="${o.opt.size || ''}" placeholder="ปกติ"></div>`;
-      if (key === 'from') h += `<div class="fr"><label>ช่วง x</label>จาก <input type="number" step="0.1" data-o="from" value="${o.opt.from ?? ''}" placeholder="สุดขอบ"> ถึง <input type="number" step="0.1" data-o="to" value="${o.opt.to ?? ''}" placeholder="สุดขอบ"></div>`;
-      if (['dash', 'arrow', 'open', 'bold', 'shadow'].includes(key)) h += `<label style="margin-right:12px;font-size:15px"><input type="checkbox" data-fl="${key}" ${o.flags[key] ? 'checked' : ''}> ${{ dash: 'เส้นประ', arrow: 'หัวลูกศร', open: 'จุดโปร่ง (วงกลมกลวง)', bold: 'ตัวหนา', shadow: 'เงา' }[key]}</label>`;
-      if (key === 'pos') h += `<div class="fr"><label>ตำแหน่งชื่อ</label><select data-o="pos">${[['ne', 'บนขวา'], ['nw', 'บนซ้าย'], ['se', 'ล่างขวา'], ['sw', 'ล่างซ้าย'], ['n', 'บน'], ['s', 'ล่าง'], ['e', 'ขวา'], ['w', 'ซ้าย']].map(([v, n]) => `<option value="${v}"${(o.opt.pos || 'ne') === v ? ' selected' : ''}>${n}</option>`).join('')}</select></div>`;
-      if (key === 'anchor') h += `<div class="fr"><label>จัดข้อความ</label><select data-o="anchor">${[['middle', 'กึ่งกลาง'], ['start', 'ชิดซ้าย'], ['end', 'ชิดขวา']].map(([v, n]) => `<option value="${v}"${(o.opt.anchor || 'middle') === v ? ' selected' : ''}>${n}</option>`).join('')}</select></div>`;
-      if (key === 'rad') h += `<div class="fr"><label>รัศมี</label><input type="number" step="0.1" min="0.1" data-f="rad" value="${o.rad || 1}"></div>`;
-      if (key === 'arc') { const a = o.arcv || ['2', '1', '0', '180']; h += `<div class="fr"><label>รัศมี</label>แนวนอน <input type="number" step="0.1" data-arc="0" value="${a[0]}"> แนวตั้ง <input type="number" step="0.1" data-arc="1" value="${a[1]}"></div><div class="fr"><label>มุม (องศา)</label>เริ่ม <input type="number" step="5" data-arc="2" value="${a[2]}"> จบ <input type="number" step="5" data-arc="3" value="${a[3]}"></div>`; }
-      if (key === 'expr') h += `<div class="fr"><label>y =</label><input type="text" data-f="expr" value="${esc(o.expr || '')}" placeholder="เช่น x^2 - 2x + 1"></div><div class="fr"><label>ช่วง x</label>จาก <input type="number" step="0.1" data-f="a" value="${o.a}" placeholder="สุดขอบ"> ถึง <input type="number" step="0.1" data-f="b" value="${o.b}" placeholder="สุดขอบ"></div>`;
-      if (key === 'axes') { const a = o.ax || [-3, 3, -3, 3]; h += `<div class="fr"><label>แกน x</label>จาก <input type="number" step="0.5" data-ax="0" value="${a[0]}"> ถึง <input type="number" step="0.5" data-ax="1" value="${a[1]}"></div><div class="fr"><label>แกน y</label>จาก <input type="number" step="0.5" data-ax="2" value="${a[2]}"> ถึง <input type="number" step="0.5" data-ax="3" value="${a[3]}"></div>`; }
-      if (key === 'tree') h += `<div class="fr"><label>กิ่งแต่ละชั้น</label><input type="text" data-f="lv" value="${esc(o.lv || '')}" placeholder="ชั้นคั่นด้วย ; กิ่งคั่นด้วย , เช่น H,T ; H,T"></div><div class="fr"><label>แบบ</label><select data-o="mode"><option value="edge"${o.opt.mode !== 'node' ? ' selected' : ''}>ชื่ออยู่บนกิ่ง</option><option value="node"${o.opt.mode === 'node' ? ' selected' : ''}>ชื่ออยู่ในวงกลม</option></select></div><div class="fr"><label>ผลลัพธ์ปลายกิ่ง</label><input type="text" data-o="out" value="${esc(o.opt.out || '')}" placeholder="คั่นด้วย ; (เว้นว่างได้)"></div><div class="fr"><label>ขนาด</label>กว้าง <input type="number" step="0.5" data-o="w" value="${o.opt.w || 10}"> สูง <input type="number" step="0.5" data-o="h" value="${o.opt.h || 8}"></div><label><input type="checkbox" data-fl="outbox" ${o.flags.outbox ? 'checked' : ''}> กล่องว่างท้ายกิ่ง</label>`;
-      if (key === 'note') h += `<div class="fr"><input type="text" data-f="note" value="${esc(o.note || '')}" placeholder="ป้ายกำกับ เช่น ทางถนน (ไม่แสดงในรูป)"></div>`;
-    });
-    return h;
-  }
-  const QK = { text: ['ข้อความ', 'rest'], pt: ['ชื่อจุด', 'rest'], node: ['ชื่อในวงกลม', 'rest'], rect: ['ข้อความในกล่อง', 'rest'], f: ['กราฟ y =', 'expr'], tree: ['กิ่งแต่ละชั้น', 'lv'] };
-  function quick() { // ค่าที่แก้บ่อย (ข้อความ ชื่อจุด สูตรกราฟ) รวมไว้ด้านบน ไม่ต้องยุ่งกับพิกัด
-    const box = $('#wbQuick'); if (!box) return; if (box.contains(document.activeElement)) return;
-    let h = '', n = 0;
-    objs.forEach((o, i) => { if (o.k === '#') { if (o.note) h += `<div class="qh">${esc(o.note)}</div>`; return; } const q = QK[o.k]; if (!q) return; const v = o[q[1]] || ''; if (!v && o.k !== 'text' && o.k !== 'f') return; n++; h += `<label>${q[0]}</label><input type="text" data-q="${i}" data-qf="${q[1]}" value="${esc(v)}">`; });
-    h = h.replace(/(<div class="qh">[^<]*<\/div>)+(?=<div class="qh">|$)/g, '');
-    box.innerHTML = n ? `<div class="wbq-t">ข้อความและสูตรในรูป <small>พิมพ์แก้ได้เลย · สมการพิมพ์แบบ LaTeX ได้ หรือกดปุ่มด้านบน</small></div><div class="wbq">${h}</div>` : '';
-    const adv = $('.wbe details.wbadv'); if (adv && !n) adv.open = true;
-  }
-  function cards() { quick(); setTimeout(() => { if (typeof markOv === 'function') markOv(); }, 0);
-    const box = $('#wbCards'); if (!box) return;
-    box.innerHTML = objs.map((o, i) => `<div class="wbr${i === sel ? ' on' : ''}" data-i="${i}"><div class="wh"><b>${(T[o.k] || ['คำสั่ง'])[0]}</b><span class="sum">${esc(sumOf(o))}</span><button data-mv="-1" title="เลื่อนขึ้น">↑</button><button data-mv="1" title="เลื่อนลง">↓</button><button data-dup="1" title="ทำซ้ำ">⧉</button><button data-del="1" title="ลบ">✕</button></div><div class="wf">${i === sel ? fields(o, i) : ''}</div></div>`).join('') || '<p class="wbhint">ยังไม่มีของในรูป กด “+ เพิ่ม” เพื่อเริ่ม</p>';
-  }
-  function select(i) { sel = sel === i ? -1 : i; cards(); handles(); const c = $(`.wbr[data-i="${sel}"]`); if (c) c.scrollIntoView({ block: 'nearest' }); }
-
-  function newObj(k) {
-    const F = frame(), cx = r2((F.x0 + F.x1) / 2), cy = r2((F.y0 + F.y1) / 2), dx = r2((F.x1 - F.x0) / 6), dy = r2((F.y1 - F.y0) / 6);
-    const o = { k, opt: {}, flags: {}, c: '' };
-    if (k === '#') return { k, note: 'หัวข้อ' };
-    if (k === 'f') return Object.assign(o, { expr: 'x^2', a: '', b: '', c: 'or' });
-    if (k === 'axes') return Object.assign(o, { ax: [r2(F.x0 + dx / 2), r2(F.x1 - dx / 2), r2(F.y0 + dy / 2), r2(F.y1 - dy / 2)] });
-    if (k === 'tree') return Object.assign(o, { lv: 'H,T ; H,T', opt: { at: `(${r2(F.x0 + dx / 2)},${r2(F.y1 - dy / 2)})`, w: r2(dx * 4), h: r2(dy * 4) } });
-    const P = { pt: [[cx, cy]], text: [[cx, cy]], node: [[cx, cy]], person: [[cx, cy]], circle: [[cx, cy]], arc: [[cx, cy]], seg: [[cx - dx, cy], [cx + dx, cy]], line: [[cx - dx, cy - dy], [cx + dx, cy + dy]], smooth: [[cx - dx, cy], [cx, cy + dy], [cx + dx, cy]], curve: [[cx - dx, cy], [cx, cy + 2 * dy], [cx + dx, cy]], rect: [[cx - dx, cy - dy], [cx + dx, cy + dy]], poly: [[cx - dx, cy - dy], [cx + dx, cy - dy], [cx, cy + dy]] }[k];
-    o.P = P.map(p => p.map(r2)); o.rest = { pt: 'A', text: 'ข้อความ', node: 'A' }[k] || '';
-    if (k === 'circle') o.rad = String(r2(Math.min(dx, dy))); if (k === 'arc') o.arcv = [String(dx), String(dy / 2), '0', '180'];
-    return o;
-  }
-
-  /* ---------- จุดลากบนภาพตัวอย่าง ---------- */
-  function handles() {
-    const svg = $('#lbPrev svg'); if (!svg || !isWB()) return;
-    $$('.wbh-g', svg).forEach(g => g.remove());
-    const F = frame(), pT = F.ax ? 26 : 14, X = x => 14 + (x - F.x0) * F.sx, Y = y => pT + (F.y1 - y) * F.sy;
-    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.setAttribute('class', 'wbh-g' + (sel >= 0 ? ' sel' : ''));
-    const list = sel >= 0 ? [sel] : objs.map((_, i) => i);
-    list.forEach(i => { const o = objs[i]; (o && o.P || []).forEach((p, j) => { const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle'); c.setAttribute('cx', X(p[0])); c.setAttribute('cy', Y(p[1])); c.setAttribute('r', sel >= 0 ? 7 : 4); c.setAttribute('fill', sel >= 0 ? 'rgba(217,104,43,.55)' : 'rgba(44,74,122,.12)'); c.setAttribute('stroke', sel >= 0 ? '#d9682b' : 'rgba(44,74,122,.35)'); c.setAttribute('class', 'wbh-dot'); c.dataset.i = i; c.dataset.j = j; g.appendChild(c); }); });
-    svg.appendChild(g);
-  }
-  let drag = null;
-  document.addEventListener('pointerdown', e => {
-    const d = e.target.closest && e.target.closest('#lbPrev .wbh-dot'); if (!d || !isWB()) return;
-    e.preventDefault(); const svg = d.ownerSVGElement; const i = +d.dataset.i; { const adv = $('.wbe details.wbadv'); if (adv) adv.open = true; } if (sel !== i) { sel = i; cards(); }
-    drag = { svg, i, j: +d.dataset.j }; svg.setPointerCapture && svg.setPointerCapture(e.pointerId);
-  });
-  document.addEventListener('pointermove', e => {
-    if (!drag) return; const F = frame(), pT = F.ax ? 26 : 14;
-    const svg = $('#lbPrev svg'); if (!svg) return; const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; const q = pt.matrixTransform(svg.getScreenCTM().inverse());
-    const st = Math.max(0.05, Math.pow(10, Math.floor(Math.log10((F.x1 - F.x0) / 40))));
-    const snap = v => Math.round(v / st) * st;
-    const o = objs[drag.i]; o.P[drag.j] = [r2(snap(F.x0 + (q.x - 14) / F.sx)), r2(snap(F.y1 - (q.y - pT) / F.sy))];
-    ta.value = objs.map(ser).join('\n'); libPrev();
-    const ix = $(`.wbr[data-i="${drag.i}"] [data-px="${drag.j}"]`), iy = $(`.wbr[data-i="${drag.i}"] [data-py="${drag.j}"]`); if (ix) ix.value = o.P[drag.j][0]; if (iy) iy.value = o.P[drag.j][1];
-    const s = $(`.wbr[data-i="${drag.i}"] .sum`); if (s) s.textContent = sumOf(o);
-  });
-  document.addEventListener('pointerup', () => { if (drag) { drag = null; handles(); } });
-  // วาดจุดลากใหม่ทุกครั้งที่ภาพตัวอย่างเปลี่ยน
-  function markOv() {
-    if (!ta) return; const ov = new Set(window.__wbOv || []); const raw = ta.value.split('\n'); let k = -1; const map = {}; raw.forEach((l, i) => { if (l.trim()) { k++; map[i] = k; } });
-    const bad = new Set([...ov].map(i => map[i]));
-    $$('#wbCards .wbr').forEach(c => { const on = bad.has(+c.dataset.i); c.classList.toggle('ov', on); let t = c.querySelector('.ovt'); if (on && !t) { t = document.createElement('span'); t.className = 'ovt'; t.textContent = '⚠ ข้อความทับ'; t.title = 'ข้อความนี้ยังทับเส้นหรือข้อความอื่น ลองลากจุดหรือเปลี่ยนตำแหน่งชื่อ'; c.querySelector('.sum').after(t); } else if (!on && t) t.remove(); });
-  }
-  const _lp = libPrev; libPrev = function () { const r = _lp.apply(this, arguments); if (isWB() && $('#wbCards')) { handles(); markOv(); } return r; };
-
-  /* ---------- สร้างตัวแก้เมื่อเปิดรูปชนิดนี้ ---------- */
-  const _le = libEnhance;
-  libEnhance = function () {
-    _le.apply(this, arguments);
-    const form = $('#lbForm'); form.classList.toggle('wbmode', !!isWB());
-    if (!isWB()) return;
-    ta = $('#lbForm [data-k="src"]'); if (!ta) return;
-    objs = ta.value.split('\n').map(parse).filter(Boolean); sel = -1;
-    const srcRow = ta.closest('.row'); const rows = $$('#lbForm > .row').filter(r => r !== srcRow);
-    const help = $('#lbForm .fnhelpbox'); if (help) help.remove();
-    const ed = document.createElement('div'); ed.className = 'wbe';
-    const TEXB = [['a/b', '\\frac{|}{}', 'เศษส่วน'], ['√', '\\sqrt{|}', 'รากที่สอง'], ['x²', '^{|}', 'ตัวยก'], ['x₁', '_{|}', 'ตัวห้อย'], ['v→', '\\vec{|}', 'เวกเตอร์'], ['A̅B̅', '\\overline{|}', 'ขีดบน'], ['θ', '\\theta '], ['α', '\\alpha '], ['β', '\\beta '], ['π', '\\pi '], ['Δ', '\\Delta '], ['μ', '\\mu '], ['λ', '\\lambda '], ['ω', '\\omega '], ['°', '^\\circ '], ['×', '\\times '], ['·', '\\cdot '], ['≤', '\\le '], ['≥', '\\ge '], ['≠', '\\ne '], ['≈', '\\approx '], ['หน่วย', '\\ \\mathrm{|}', 'หน่วย (ตัวตรง) เช่น m/s']];
-    ed.innerHTML = `<div class="wbtex" title="คลิกช่องข้อความก่อน แล้วกดปุ่มเพื่อแทรกสมการ">${TEXB.map(([n, v, t], i) => `<button type="button" data-tex="${i}" title="${t || v.trim()}">${n}</button>`).join('')}</div><div id="wbQuick"></div><details class="wbadv"><summary>ตำแหน่ง สี เพิ่มหรือลบชิ้นส่วน (แก้ละเอียด)</summary><div class="wbhint">คลิกการ์ดเพื่อแก้ · <b>ลากจุดบนภาพตัวอย่าง</b>เพื่อย้ายตำแหน่ง</div>
-<div class="wbtop"><button class="tb primary" data-wb="add">+ เพิ่ม</button><button class="tb" data-wb="code">แก้แบบโค้ด (ขั้นสูง)</button><span style="margin-left:auto;display:inline-flex;gap:4px;align-items:center">ตัวอักษรในรูป <button class="tb" data-wb="tsm" title="ตัวอักษรในรูปเล็กลง">A−</button><b id="wbTs" style="min-width:3em;text-align:center">100%</b><button class="tb" data-wb="tsp" title="ตัวอักษรในรูปใหญ่ขึ้น">A+</button></span></div>
-<div class="wbadd" style="display:none">${ADD.map(k => `<button data-new="${k}">${T[k][0]}</button>`).join('')}</div>
-<div id="wbCards"></div><textarea class="wbcode" style="display:none"></textarea></details>
-<details class="wbframe"><summary>ขนาดรูป แกน และเส้นตาราง</summary></details>`;
-    srcRow.style.display = 'none'; form.insertBefore(ed, form.firstChild);
-    const det = $('details.wbframe', ed); rows.forEach(r => det.appendChild(r));
-    cards(); handles();
-    ed.addEventListener('focusin', e => { const t = e.target; if (t.dataset && t.dataset.q !== undefined) { sel = +t.dataset.q; handles(); } });
-    // ปุ่มแทรกสมการ LaTeX ลงช่องข้อความที่กำลังพิมพ์
-    let lastIn = null; ed.addEventListener('focusin', e => { const t = e.target; if (t.matches && t.matches('input[type=text]') && (t.dataset.qf === 'rest' || t.dataset.f === 'rest')) lastIn = t; });
-    $('.wbtex', ed).addEventListener('pointerdown', e => { const b = e.target.closest('[data-tex]'); if (!b) return; e.preventDefault();
-      let t = lastIn && ed.contains(lastIn) ? lastIn : $('#wbQuick input[data-qf="rest"]', ed) || $('#wbCards input[data-f="rest"]', ed); if (!t) return;
-      const v = TEXB[+b.dataset.tex][1], a = t.selectionStart ?? t.value.length, z = t.selectionEnd ?? a, selTxt = t.value.slice(a, z), at = v.indexOf('|');
-      const ins = at < 0 ? v : v.slice(0, at) + selTxt + v.slice(at + 1); t.value = t.value.slice(0, a) + ins + t.value.slice(z);
-      const cp = at < 0 ? a + ins.length : a + at + selTxt.length; t.focus(); try { t.setSelectionRange(cp, cp); } catch (err) { } lastIn = t;
-      t.dispatchEvent(new Event('input', { bubbles: true })); });
-    const code = $('.wbcode', ed);
-    { const i0 = $('#lbForm [data-k="ts"]'), o0 = $('#wbTs', ed); if (i0 && o0) o0.textContent = (parseFloat(i0.value) || 100) + '%'; }
-    ed.onclick = e => {
-      const b = e.target.closest('button'), card = e.target.closest('.wbr'); if (!b && !card) return;
-      if (b && (b.dataset.wb === 'tsm' || b.dataset.wb === 'tsp')) { const inp = $('#lbForm [data-k="ts"]'); if (inp) { const v = Math.min(300, Math.max(30, (parseFloat(inp.value) || 100) + (b.dataset.wb === 'tsp' ? 10 : -10))); inp.value = String(v); inp.dispatchEvent(new Event('input', { bubbles: true })); inp.dispatchEvent(new Event('change', { bubbles: true })); const o = $('#wbTs', ed); if (o) o.textContent = v + '%'; } return; }
-      if (b && b.dataset.wb === 'add') { const a = $('.wbadd', ed); a.style.display = a.style.display === 'none' ? 'grid' : 'none'; return; }
-      if (b && b.dataset.wb === 'code') { const on = code.style.display === 'none'; code.style.display = on ? 'block' : 'none'; $('#wbCards').style.display = on ? 'none' : ''; code.value = ta.value; b.textContent = on ? 'กลับไปแก้แบบคลิก' : 'แก้แบบโค้ด (ขั้นสูง)'; if (!on) { objs = ta.value.split('\n').map(parse).filter(Boolean); cards(); handles(); } return; }
-      if (b && b.dataset.new) { objs.push(newObj(b.dataset.new)); sel = objs.length - 1; $('.wbadd', ed).style.display = 'none'; push(true); handles(); return; }
-      if (!card) return; const i = +card.dataset.i, o = objs[i];
-      if (b && b.dataset.del) { objs.splice(i, 1); sel = -1; push(true); return; }
-      if (b && b.dataset.dup) { objs.splice(i + 1, 0, JSON.parse(JSON.stringify(o))); sel = i + 1; push(true); return; }
-      if (b && b.dataset.mv) { const j = i + +b.dataset.mv; if (j < 0 || j >= objs.length) return; [objs[i], objs[j]] = [objs[j], objs[i]]; sel = j; push(true); return; }
-      if (b && b.dataset.sw) { const k = b.dataset.sw, v = b.dataset.v; if (k === 'c') o.c = v; else o.opt[k] = v; push(true); return; }
-      if (b && b.dataset.padd) { const l = o.P[o.P.length - 1]; o.P.push([r2(l[0] + 0.5), r2(l[1])]); push(true); return; }
-      if (b && b.dataset.pdel) { o.P.splice(+b.dataset.pdel, 1); push(true); return; }
-      if (!b && e.target.closest('.wh')) select(i);
-    };
-    ed.addEventListener('input', e => {
-      const t = e.target; if (t === code) { ta.value = code.value; libPrev(); return; }
-      if (t.dataset.q !== undefined) { const o = objs[+t.dataset.q]; if (o) { o[t.dataset.qf] = t.value; e.stopPropagation(); ta.value = objs.map(ser).join('\n'); libPrev(); cards(); } return; }
-      const card = t.closest('.wbr'); if (!card) return; const o = objs[+card.dataset.i]; const d = t.dataset;
-      if (d.px !== undefined) o.P[+d.px][0] = num(t.value || 0); else if (d.py !== undefined) o.P[+d.py][1] = num(t.value || 0);
-      else if (d.f) o[d.f] = t.value; else if (d.o) o.opt[d.o] = t.value; else if (d.arc !== undefined) { o.arcv = o.arcv || ['2', '1', '0', '180']; o.arcv[+d.arc] = t.value; }
-      else if (d.ax !== undefined) { o.ax = o.ax || [0, 0, 0, 0]; o.ax[+d.ax] = num(t.value || 0); }
-      else if (d.swc) { if (d.swc === 'c') o.c = t.value; else o.opt[d.swc] = t.value; }
-      else return;
-      e.stopPropagation(); push(false);
-    }, true);
-    ed.addEventListener('change', e => { const t = e.target; const card = t.closest('.wbr'); if (!card) return; const o = objs[+card.dataset.i]; if (t.dataset.fl) { if (t.checked) o.flags[t.dataset.fl] = 1; else delete o.flags[t.dataset.fl]; e.stopPropagation(); push(false); } else if (t.tagName === 'SELECT' && t.dataset.o) { o.opt[t.dataset.o] = t.value; e.stopPropagation(); push(false); } }, true);
-  };
-})();
-
+/* ตัวแก้รูป (คลิก ลาก หมุน) อยู่ใน js/28-figedit.js */
