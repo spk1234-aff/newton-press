@@ -82,21 +82,21 @@ body.post .b-para blockquote{margin:0 0 0 34px!important;padding:0;border:0}
     let last = null, c = 1; const used = {}; I.forEach((p, i) => { if (!p.head && last) { c++; p.cont = c; p.base = last.base; p.file = last.base + ' (' + c + ')'; p.dir = last.dir; } else { c = 1; let b = safe(p.num || 'หน้า ' + String(i + 1).padStart(2, '0')); if (used[b]) b += ' - ' + (++used[b]); else used[b] = 1; p.base = p.file = b; p.dir = safe(b + (p.sub ? ' ' + p.sub : '')); last = p; } }); if (bk) { let a = 0; for (let i = 1; i <= I.length; i++) if (i === I.length || !I[i].cont) { const m = i - a; for (let j = a; j < i; j++) { I[j].k = j - a + 1; I[j].m = m; if (m > 1) I[j].file = I[a].base + ' (' + (j - a + 1) + ')'; } a = i; } } return I;
   }
   const flat = p => p.dir + p.file.slice(p.base.length);   // รวมโฟลเดอร์เดียว: ชื่อไฟล์มีหัวข้อย่อยด้วย
-  async function pngs(L, each) {
+  async function pngs(L, each, wpx) {   // wpx = กว้างกี่พิกเซล (เอกสารทั่วไป) · โหมดโพสต์ใช้ 2160 เสมอ
     const zw = $('#zoomwrap'), oz = zw.style.zoom; zw.style.zoom = 1; document.body.classList.add('exporting'); $$('.blk.sel').forEach(x => x.classList.remove('sel')); if (document.activeElement) document.activeElement.blur();
-    try { paginate(); await document.fonts.ready; const [w, h] = rt(), k = 2, R = await pageRenderer(w * k / 794);
+    try { paginate(); await document.fonts.ready; const [w, h] = post() ? rt() : [wpx || 2480, (wpx || 2480) * PAGE_H / 794], k = post() ? 2 : 1, R = await pageRenderer(w * k / 794);
       for (let j = 0; j < L.length; j++) { busy(true, `กำลังสร้างรูป ${j + 1}/${L.length}`); const cv = await R(L[j]), o = document.createElement('canvas'); o.width = w * k; o.height = Math.round(h * k); const g = o.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, o.width, o.height); g.drawImage(cv, 0, 0, o.width, Math.round(PAGE_H * w * k / 794)); await each(L[j], await new Promise(r => o.toBlob(r, 'image/png'))); cv.width = o.width = 0; await npYield(); }
     } finally { document.body.classList.remove('exporting'); zw.style.zoom = oz; busy(false); }
   }
-  async function run(L, sub) {
-    const I = pagesInfo(), root = safe(doc.settings.name || 'โพสต์'); let put, end = async () => { }, where;
+  async function run(L, sub, wpx) {
+    const nd = String($('#sheets').childElementCount).length, I = post() ? pagesInfo() : Array.from({ length: $('#sheets').childElementCount }, (_, i) => { const f = 'หน้า ' + String(i + 1).padStart(Math.max(2, nd), '0'); return { base: f, file: f, dir: f }; }), root = safe(doc.settings.name || 'โพสต์'); let put, end = async () => { }, where;
     if (window.showDirectoryPicker) {
       let d; try { d = await showDirectoryPicker({ id: 'np-post', mode: 'readwrite' }); } catch (e) { if (e && e.name === 'AbortError') return; throw e; }
       const base = d.name === root ? d : await d.getDirectoryHandle(root, { create: true }); where = (d === base ? '' : d.name + ' › ') + root;
       put = async (p, b) => { const t = sub ? await base.getDirectoryHandle(p.dir, { create: true }) : base, f = await t.getFileHandle((sub ? p.file : flat(p)) + '.png', { create: true }), w = await f.createWritable(); await w.write(b); await w.close(); };
-    } else if (L.length === 1) put = async (p, b) => { await saveFile(p.file + '.png', b); };
+    } else if (L.length === 1) put = async (p, b) => { await saveFile((post() ? '' : root + ' ') + p.file + '.png', b); };
     else { if (!window.JSZip) { toast('ยังโหลดตัวรวมไฟล์ไม่เสร็จ ลองใหม่อีกครั้ง'); return; } const z = new JSZip(); put = async (p, b) => { z.file(root + '/' + (sub ? p.dir + '/' + p.file : flat(p)) + '.png', b); }; end = async () => { await saveFile(root + '.zip', await z.generateAsync({ type: 'blob' })); }; }
-    try { await pngs(L, (i, b) => put(I[i], b)); await end(); if (where) toast(`บันทึก ${L.length} รูป ใน “${where}” แล้ว`, 5000); } catch (e) { console.error(e); toast('ส่งออกรูปไม่สำเร็จ: ' + e.message, 5000); }
+    try { await pngs(L, (i, b) => put(I[i], b), wpx); await end(); if (where) toast(`บันทึก ${L.length} รูป ใน “${where}” แล้ว`, 5000); } catch (e) { console.error(e); toast('ส่งออกรูปไม่สำเร็จ: ' + e.message, 5000); }
   }
   window.openPostExport = function () {
     $$('#dPost').forEach(x => x.remove()); paginate(); const I = pagesInfo(), n = I.length, bk = !!post().bk, bad = I.filter(p => bk ? p.k > 2 : p.cont).map(p => p.base), d = document.createElement('div'); d.className = 'dlg-back open'; d.id = 'dPost';
@@ -105,7 +105,18 @@ body.post .b-para blockquote{margin:0 0 0 34px!important;padding:0;border:0}
 <div style="display:flex;gap:8px;justify-content:flex-end"><button class="tb" data-p="x">ยกเลิก</button><button class="tb primary" data-p="go">ส่งออก</button></div></div>`;
     document.body.appendChild(d); d.onclick = e => { const b = e.target.closest('[data-p]'); if (e.target === d || (b && b.dataset.p === 'x')) { d.remove(); return; } if (b) { const v = $('#poW', d).value, s = $('#poS', d).checked; d.remove(); run(v === 'all' ? I.map((p, i) => i) : [+v], s); } };
   };
-  window.NP_POST = { pagesInfo, pngs };
+  window.NP_POST = { pagesInfo, pngs, run };
+  // ส่งออก PNG ของเอกสารทั่วไป: ทุกหน้า / หน้านี้ / ช่วงหน้า
+  window.openPngExport = function () {
+    if (post()) return openPostExport(); $$('#dPng').forEach(x => x.remove()); paginate(); const n = $('#sheets').childElementCount, cur = () => { const m = $('#scroller').getBoundingClientRect(), y = m.top + m.height / 3; let k = 0; [...$('#sheets').children].forEach((e, i) => { if (e.getBoundingClientRect().top <= y) k = i; }); return k + 1; };
+    const d = document.createElement('div'); d.className = 'dlg-back open'; d.id = 'dPng';
+    d.innerHTML = `<div class="dlg" style="width:460px"><h3 style="margin:0 0 8px">ส่งออกรูป (PNG)</h3><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0"><label for="pnR">หน้า</label><input id="pnR" type="text" value="1-${n}" style="width:130px;font:inherit;padding:3px 8px;border:1px solid var(--ui-line);border-radius:7px"><button class="tb" data-p="all">ทั้งหมด ${n} หน้า</button><button class="tb" data-p="cur">หน้านี้</button></div>
+<div style="display:flex;gap:8px;align-items:center;margin:8px 0"><label for="pnQ">ความคมชัด</label><select id="pnQ" style="flex:1;font:inherit;padding:3px 6px;border:1px solid var(--ui-line);border-radius:7px"><option value="2480">สูง เหมาะกับพิมพ์และโพสต์ (300 จุดต่อนิ้ว)</option><option value="1240">ปกติ ไฟล์เล็ก ส่งในแชต (150 จุดต่อนิ้ว)</option></select></div>
+<p class="hint">${window.showDirectoryPicker ? 'กดส่งออก แล้วเลือกโฟลเดอร์ที่จะเก็บรูป' : 'หน้าเดียวได้ไฟล์ PNG · หลายหน้าได้ไฟล์ zip'}</p><div id="pnE" aria-live="polite" style="color:#b03a2e;min-height:1.3em"></div><div style="display:flex;gap:8px;justify-content:flex-end"><button class="tb" data-p="x">ยกเลิก</button><button class="tb primary" data-p="go">ส่งออก</button></div></div>`;
+    document.body.appendChild(d); const R = $('#pnR', d), go = () => { const L = new Set(); let bad = !R.value.trim(); R.value.split(/[,\s]+/).filter(Boolean).forEach(t => { const m = /^(\d+)(?:[-–](\d+))?$/.exec(t); if (!m) { bad = true; return; } for (let i = +m[1]; i <= Math.min(n, +(m[2] || m[1])); i++) if (i >= 1) L.add(i - 1); }); if (bad || !L.size) { $('#pnE', d).textContent = bad ? 'พิมพ์เลขหน้า เช่น 1-3, 5' : `ไม่มีหน้าในช่วงนี้ (มี ${n} หน้า)`; return; } const w = +$('#pnQ', d).value; d.remove(); return run([...L].sort((a, b) => a - b), false, w); };
+    R.oninput = () => { $('#pnE', d).textContent = ''; }; R.onkeydown = e => { if (e.key === 'Enter') go(); if (e.key === 'Escape') d.remove(); }; d.onclick = e => { const b = e.target.closest('[data-p]'); if (e.target === d) return d.remove(); if (!b) return; const p = b.dataset.p; if (p === 'all') R.value = `1-${n}`; else if (p === 'cur') R.value = String(cur()); else if (p === 'x') d.remove(); else go(); };
+  };
+  if (typeof uiMenu === 'function') { const _um = uiMenu; uiMenu = function (a, items) { if (a && a.id === 'bExp' && Array.isArray(items) && !items.some(x => /PNG/.test(x && x[0]))) { const i = items.findIndex(x => /Word/.test(x && x[0])); if (i >= 0) { items = items.slice(); items.splice(i, 0, ['รูป (PNG)…', () => openPngExport()]); } } return _um.call(this, a, items); }; }
   // เมนูส่งออก: เอกสารโพสต์ → PNG เป็นหลัก
   function hook() { const bx = $('#bExp'); if (bx && !bx.dataset.post) { bx.dataset.post = 1; const _c = bx.onclick; bx.onclick = function (e) { if (post()) return uiMenu(bx, [['รูปโพสต์ (PNG) ลงโฟลเดอร์…', () => openPostExport()], ['PDF', () => exportPrintPDF()]]); return _c.call(this, e); }; }
     const bp = $('#bPdf'); if (bp && !bp.dataset.post) { bp.dataset.post = 1; const _p = bp.onclick; bp.onclick = function (e) { if (post()) return openPostExport(); return _p.call(this, e); }; } }
