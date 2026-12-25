@@ -260,7 +260,7 @@
 <input type="file" id="logoIn" accept="image/*" hidden>
 
 <script>
-const NP_BUILD = '1798214008';
+const NP_BUILD = '1798214508';
 /* ตัวโหลดแอป: ฟอนต์/รูปเก็บเป็นไฟล์ใน fonts/ img/ แล้วแปลงกลับเป็น data URL ก่อนเริ่มแอป
    (ส่งออก PDF/Word และไฟล์ .npress ต้องใช้ฟอนต์/โลโก้แบบฝัง) จากนั้นโหลดสคริปต์ตามลำดับเดิม */
 (function () {
@@ -302,6 +302,7 @@ const NP_BUILD = '1798214008';
     "js/28-figedit.js",
     "js/29-post.js",
     "js/30-figbuild.js",
+    "js/31-typing.js",
     "js/99-toc-patch.js"];
   const MIME = { woff2: 'font/woff2', ttf: 'font/ttf', png: 'image/png', webp: 'image/webp' };
   const get = async (u, text) => { const r = await fetch(u + V); if (!r.ok) throw new Error(u + ' ' + r.status); return text ? r.text() : r.arrayBuffer(); };

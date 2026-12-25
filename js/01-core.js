@@ -29,6 +29,9 @@ const FULLPAGE = new Set(['cover', 'examcover']);
 const LABELS = { idea: 'แนวคิด', check: 'ตรวจคำตอบ', caution: 'ข้อควรระวัง', solution: 'วิธีทำ', question: 'คำถาม', answer: 'ตอบ' };
 function labOf(b) { return esc((b.st && b.st.lt) || LABELS[b.t] || ''); }
 
+// ตัววางแบบคงรูปแบบ (31-typing.js) ต้องได้เหตุการณ์ก่อนตัววางอื่นที่ผูกไว้กับ window ภายหลัง
+addEventListener('paste', e => { if (window.npPasteHTML) window.npPasteHTML(e); }, true);
+addEventListener('keydown', e => { if (window.npKeyFirst) window.npKeyFirst(e); }, true);
 let doc = null;
 let curId = null;          // บล็อกที่เลือกอยู่
 let lastRange = null;      // ตำแหน่งเคอร์เซอร์ล่าสุดในช่องพิมพ์
