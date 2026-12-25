@@ -3,7 +3,7 @@
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const uid = () => 'b' + Math.random().toString(36).slice(2, 9);
-const PAGE_H = 1123, PAGE_G = 24; let TOP = 98, BOT = 76; /* TOP/BOT ปรับได้รายไฟล์ด้วย settings.page */
+let PAGE_H = 1123; const PAGE_G = 24; let TOP = 98, BOT = 76; /* PAGE_H เปลี่ยนได้เฉพาะโหมดโพสต์ (js/29-post.js) */ /* TOP/BOT ปรับได้รายไฟล์ด้วย settings.page */
 
 const THEMES = {
   brown: { name: 'น้ำตาล–ทอง', dark: '#401a01', brown: '#713408', gold: '#b8860b', orange: '#d9682b', sep: '#d8c8bf', bar: '#fce8de', chapA: '#401a01', chapB: '#713408' },
