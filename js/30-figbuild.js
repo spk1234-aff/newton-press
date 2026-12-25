@@ -2,7 +2,8 @@
 /* ===================== สร้างรูปเป็นขั้น ๆ + วางรูปอิสระ (ระยะที่ 1 · 25 ธ.ค. 2569) =====================
    บล็อกรูป: b.lib = { kind:'wbfree', p:{คำสั่งที่สร้างจาก gb}, gb:{ t:'circ', … } }
    - gb = ค่าที่ครูเลือกในหน้าสร้างรูป · p สร้างจาก gb ทุกครั้งที่กดใส่รูป → ตัววาด/PDF/Word เดิมใช้ได้ทันที
-   - แก้ด้วย "แก้ละเอียด" (ตัวแก้แบบวัตถุ) แล้วกดตกลง gb จะหายไป เหลือเป็นรูปวาดธรรมดา
+   - แต่ละบรรทัดที่สร้างมีรหัส gk=… · แก้ด้วย "แก้ละเอียด" (ตัวแก้แบบวัตถุ) แล้วกดตกลง → capture() เทียบกับบรรทัดที่แอปสร้าง เก็บเฉพาะส่วนต่างใน gb.fx จึงกลับมาหน้านี้ได้เสมอ
+     fx = { ov:{gk:{b0,b,o0,o,t0,t}} ค่าที่แก้ (ใช้เมื่อค่าที่แอปสร้างยังเท่าเดิม b0/o0/t0), hide:{gk:1} ที่ลบ, ex:[บรรทัดที่ครูเพิ่ม], ord ลำดับชั้น, z, p:{k:[เดิม,ใหม่]}, fr กรอบ }
    - gb.off = { ป้าย: [dx, dy] } ตำแหน่งที่ครูลากวางเอง (px จากจุดอ้างอิงของป้าย) · ไม่มี = วางอัตโนมัติไม่ให้ทับเส้น
    เพิ่มรูปชนิดใหม่: SHAPE[t] = { name, init(), form(g), geo(g) }
    รูปลอยอิสระที่มาจากรูปวาด: แสดงเป็น SVG ทับรูป PNG (PNG ใช้กับ Word เท่านั้น) · ดับเบิลคลิกแก้ได้ผ่านบล็อกสมมติ id '@fl' */
@@ -38,26 +39,26 @@
   const tex = s => { s = String(s ?? '').trim().replace(/\|/g, '\\vert ').replace(/\n/g, ' '); return !s || /[฀-๿$]/.test(s) ? s : `$${s}$`; };
 
   /* ---------- จัดวางป้ายไม่ให้ทับเส้น จุด และป้ายอื่น (หน่วย px ศูนย์กลางรูป = 0,0 แกน y ชี้ลง) ---------- */
-  function Scene(K) {
-    const S = { K, src: [], obs: [], L: [], boxes: [], fix: {}, bb: [1e9, 1e9, -1e9, -1e9] };
+  function Scene(K, fx) {
+    const S = { K, src: [], tg: '', fs: 16 * (num(fx && fx.p && fx.p.ts && fx.p.ts[1], 100) / 100), obs: [], L: [], boxes: [], fix: {}, bb: [1e9, 1e9, -1e9, -1e9] };
     const P = q => [q[0] * K, -q[1] * K], F = v => +v.toFixed(4), W = q => `(${F(q[0])},${F(q[1])})`;
     const grow = (x, y, m = 3) => { const b = S.bb; b[0] = Math.min(b[0], x - m); b[1] = Math.min(b[1], y - m); b[2] = Math.max(b[2], x + m); b[3] = Math.max(b[3], y + m); };
     const ob = (x, y) => { S.obs.push([x, y]); grow(x, y); };
-    S.P = P;
-    S.seg = (a, b, o) => { S.src.push(`seg: ${W(a)} ${W(b)} | ${o}`); const p = P(a), q = P(b), n = Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 4)); for (let i = 0; i <= n; i++) ob(p[0] + (q[0] - p[0]) * i / n, p[1] + (q[1] - p[1]) * i / n); };
-    S.poly = (Q, o) => { S.src.push(`poly: ${Q.map(W).join(' ')} | ${o}`); };
-    S.arc = (c, r, a0, a1, o) => { S.src.push(a1 - a0 >= 360 ? `circle: ${W(c)} ${F(r)} | ${o}` : `arc: ${W(c)} ${F(r)} ${F(r)} ${F(a0)} ${F(a1)} | ${o}`); const n = Math.max(8, Math.ceil((a1 - a0) * D * r * K / 4)); for (let i = 0; i <= n; i++) { const t = (a0 + (a1 - a0) * i / n) * D, q = P([c[0] + r * Math.cos(t), c[1] + r * Math.sin(t)]); ob(q[0], q[1]); } };
-    S.dot = (q, o) => { S.src.push(`pt: ${W(q)} | ${o}`); const p = P(q); for (let i = 0; i < 8; i++) ob(p[0] + 4 * Math.cos(i * Math.PI / 4), p[1] + 4 * Math.sin(i * Math.PI / 4)); };
+    S.P = P; const cnt = {}; S.put = (body, o, key) => { key = key || S.tg + ((cnt[S.tg] = (cnt[S.tg] || 0) + 1) > 1 ? '.' + cnt[S.tg] : ''); S.src.push({ key, body, o: String(o).trim() }); };
+    S.seg = (a, b, o) => { S.put(`seg: ${W(a)} ${W(b)}`, o); const p = P(a), q = P(b), n = Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 4)); for (let i = 0; i <= n; i++) ob(p[0] + (q[0] - p[0]) * i / n, p[1] + (q[1] - p[1]) * i / n); };
+    S.poly = (Q, o) => { S.put(`poly: ${Q.map(W).join(' ')}`, o); };
+    S.arc = (c, r, a0, a1, o) => { S.put(a1 - a0 >= 360 ? `circle: ${W(c)} ${F(r)}` : `arc: ${W(c)} ${F(r)} ${F(r)} ${F(a0)} ${F(a1)}`, o); const n = Math.max(8, Math.ceil((a1 - a0) * D * r * K / 4)); for (let i = 0; i <= n; i++) { const t = (a0 + (a1 - a0) * i / n) * D, q = P([c[0] + r * Math.cos(t), c[1] + r * Math.sin(t)]); ob(q[0], q[1]); } };
+    S.dot = (q, o) => { S.put(`pt: ${W(q)}`, o); const p = P(q); for (let i = 0; i < 8; i++) ob(p[0] + 4 * Math.cos(i * Math.PI / 4), p[1] + 4 * Math.sin(i * Math.PI / 4)); };
     // ป้าย: ref = จุดอ้างอิง (หน่วยรูป) · cand(w,h) = ตำแหน่งกึ่งกลางป้ายที่ลองวาง (px จาก ref) เรียงตามที่ควรก่อน
-    S.label = (key, t, ref, cand, o = '') => { t = tex(t); if (t) S.L.push({ key, t, ref: P(ref), cand, o }); };
-    S.place = off => { const fs = 16;
+    S.label = (key, t, ref, cand, o = '') => { const t0 = tex(t), v = fx && fx.ov && fx.ov['L' + key]; t = v && v.t !== undefined && v.t0 === t0 ? v.t : t0; if (t0 && t) S.L.push({ key, t, t0, ref: P(ref), cand, o }); };
+    S.place = off => { const fs = S.fs;
       S.L.forEach(l => { const b = figTexBox(l.t, fs); l.w = b.w; l.h = Math.max(13, b.a + b.d); });
       const put = (l, dx, dy) => { l.x = l.ref[0] + dx; l.y = l.ref[1] + dy; l.dx = dx; l.dy = dy; l.B = [l.x - l.w / 2, l.y - l.h / 2, l.x + l.w / 2, l.y + l.h / 2]; S.boxes.push(l.B); grow(l.B[0], l.B[1]); grow(l.B[2], l.B[3]); };
       S.L.filter(l => off[l.key]).forEach(l => put(l, off[l.key][0], off[l.key][1]));
       S.L.filter(l => !off[l.key]).forEach(l => { let best = null, bs = 1e9;
         const C0 = l.cand(l.w, l.h), CX = l.key[0] === 'g' ? C0 : C0.concat(around(C0[0], 14, [0, 14, 30, 50, 75])(l.w, l.h)); CX.forEach((c, i) => { const x = l.ref[0] + c[0], y = l.ref[1] + c[1], m = 3.5, B = [x - l.w / 2 - m, y - l.h / 2 - m, x + l.w / 2 + m, y + l.h / 2 + m]; let s = i * .12; for (const q of S.obs) if (q[0] > B[0] && q[0] < B[2] && q[1] > B[1] && q[1] < B[3]) s += 1; for (const b of S.boxes) if (B[0] < b[2] && B[2] > b[0] && B[1] < b[3] && B[3] > b[1]) s += 40; if (s < bs) { bs = s; best = c; } });
         put(l, best[0], best[1]); });
-      S.L.forEach(l => { S.src.push(`text: (${F(l.x / K)},${F(-l.y / K)}) ${l.t} | ${l.o || 'bk'} pin`); }); };
+      S.L.forEach(l => { S.put(`text: (${F(l.x / K)},${F(-l.y / K)}) ${l.t}`, `${l.o || 'bk'} pin`, 'L' + l.key); }); };
     return S;
   }
   // ตำแหน่งรอบจุด: เริ่มทิศ u แล้วกระจายออกทั้งสองข้าง
@@ -71,7 +72,7 @@
     if (!(w > .01)) return; const t = String(r.tx || '').trim(), v = R2(w), side = Math.min(Math.hypot(a[0] - o[0], a[1] - o[1]), Math.hypot(b[0] - o[0], b[1] - o[1])) * K;
     if (near(w, 90, .02) && !t) { const m = 11 / K, u = q => { const l = Math.hypot(q[0] - o[0], q[1] - o[1]); return [(q[0] - o[0]) / l * m, (q[1] - o[1]) / l * m]; }, p = u(a), q = u(b); S.seg([o[0] + p[0], o[1] + p[1]], [o[0] + p[0] + q[0], o[1] + p[1] + q[1]], col + ' w=1.4'); S.seg([o[0] + p[0] + q[0], o[1] + p[1] + q[1]], [o[0] + q[0], o[1] + q[1]], col + ' w=1.4'); return; }
     const label = r.s === false ? '' : t ? (/^-?[\d.]+$/.test(t) ? t + '^{\\circ}' : t) : (near(w, v, 5e-3) && isR2(w) ? '' : '') + v + '^{\\circ}', mid = (a0 + w / 2) * D; let R = 22;
-    if (label) { const bx = figTexBox(tex(label), 16), hw = bx.w / 2 + 2, hh = Math.max(13, bx.a + bx.d) / 2 + 1, c = Math.abs(Math.cos(mid)), s = Math.abs(Math.sin(mid)), per = hw * s + hh * c, alo = hw * c + hh * s, half = Math.min(w / 2, 89) * D; let d = w >= 180 ? alo + 6 : Math.max(alo + 4, per / Math.tan(half) + alo * .55); d = Math.min(d, Math.max(30, side * .72)); R = Math.max(22, d + alo + 2);
+    if (label) { const bx = figTexBox(tex(label), S.fs), hw = bx.w / 2 + 2, hh = Math.max(13, bx.a + bx.d) / 2 + 1, c = Math.abs(Math.cos(mid)), s = Math.abs(Math.sin(mid)), per = hw * s + hh * c, alo = hw * c + hh * s, half = Math.min(w / 2, 89) * D; let d = w >= 180 ? alo + 6 : Math.max(alo + 4, per / Math.tan(half) + alo * .55); d = Math.min(d, Math.max(30, side * .72)); R = Math.max(22, d + alo + 2);
       S.label(key, label, o, () => [[Math.cos(mid) * d, -Math.sin(mid) * d]]); }
     if (r.f) { const Q = [o]; for (let i = 0; i <= 24; i++) { const x = (a0 + w * i / 24) * D; Q.push([o[0] + R / K * Math.cos(x), o[1] + R / K * Math.sin(x)]); } S.poly(Q, 'fill=bl w=0.1 #e6ebf5'); }
     S.arc(o, R / K, a0, a0 + w, col + ' w=1.5');
@@ -121,17 +122,17 @@
         if (p.t && p.m === 'on') T.push({ p, i, q, k: 0 }); if (p.t && p.m === 'out' && d > r) { const w = Math.acos(r / d) / D, tn = String(p.tn || '').split(',').map(x => x.trim()); [p.a + w, p.a - w].forEach((a, j) => { const t = at(a); if (tn[j]) { if (Nm[tn[j]]) bad.push(`ชื่อจุด ${tn[j]} ซ้ำกัน`); Nm[tn[j]] = t; } T.push({ p, i, q: t, from: q, n: tn[j], k: j }); }); } });
       let X = [h - r, h + r], Y = [k - r, k + r]; g.pts.forEach(p => { X = [Math.min(X[0], p._q[0]), Math.max(X[1], p._q[0])]; Y = [Math.min(Y[0], p._q[1]), Math.max(Y[1], p._q[1])]; });
       let ax = null; if (g.ax) { const st = [.5, 1, 2, 5, 10, 20, 50, 100].find(s => (Math.max(X[1], 0) - Math.min(X[0], 0) + Math.max(Y[1], 0) - Math.min(Y[0], 0)) / s <= (Math.max(r, .1) < 1.2 ? 26 : 25) && 330 / Math.max(Math.max(X[1], 0) - Math.min(X[0], 0), Math.max(Y[1], 0) - Math.min(Y[0], 0)) * s >= 27) || 200, lo = v => Math.floor(Math.min(0, v) / st - .3) * st, hi = v => Math.ceil(Math.max(0, v) / st + .3) * st; ax = { xa: lo(X[0]), xb: hi(X[1]), ya: lo(Y[0]), yb: hi(Y[1]), st }; }
-      const K = ax ? Math.min(330 / (ax.xb - ax.xa), 330 / (ax.yb - ax.ya), 60 / ax.st) : Math.min(95 / r, 330 / Math.max(X[1] - X[0], Y[1] - Y[0])), S = Scene(K), Pq = S.P, rp = r * K, drag = [];
+      const K = ax ? Math.min(330 / (ax.xb - ax.xa), 330 / (ax.yb - ax.ya), 60 / ax.st) : Math.min(95 / r, 330 / Math.max(X[1] - X[0], Y[1] - Y[0])), S = Scene(K, g.fx), Pq = S.P, rp = r * K, drag = [];
       if (ax) { S.obs.push(...[...Array(80)].map((_, i) => Pq([ax.xa + (ax.xb - ax.xa) * i / 79, 0]))); S.obs.push(...[...Array(80)].map((_, i) => Pq([0, ax.ya + (ax.yb - ax.ya) * i / 79]))); }
-      const sec = s => { const A = g.pts.find(p => p.n === s.a && p.m === 'on'), B = g.pts.find(p => p.n === s.b && p.m === 'on'); if (!A || !B || A === B) return; const w = ((B.a - A.a) % 360 + 360) % 360, Q = s.k === 'g' ? [] : [O]; for (let i = 0; i <= 72; i++) Q.push(at(A.a + w * i / 72)); S.poly(Q, 'fill=#e3eaf6 w=0.1 #e3eaf6'); };
-      g.sec.forEach(sec); S.arc(O, r, 0, 360, `${c1} w=2.2` + (g.fill ? ' fill=#eef2fa' : ''));
+      const sec = (s, i) => { S.tg = 'c' + i; const A = g.pts.find(p => p.n === s.a && p.m === 'on'), B = g.pts.find(p => p.n === s.b && p.m === 'on'); if (!A || !B || A === B) return; const w = ((B.a - A.a) % 360 + 360) % 360, Q = s.k === 'g' ? [] : [O]; for (let i = 0; i <= 72; i++) Q.push(at(A.a + w * i / 72)); S.poly(Q, 'fill=#e3eaf6 w=0.1 #e3eaf6'); };
+      g.sec.forEach(sec); S.tg = 'C'; S.arc(O, r, 0, 360, `${c1} w=2.2` + (g.fill ? ' fill=#eef2fa' : ''));
       const lines = {}; const line = (a, b, o) => { const y = [a, b].map(q => q.map(v => v.toFixed(3)).join()).sort().join('|'); if (lines[y]) return; lines[y] = 1; S.seg(a, b, o); };
-      const on = g.pts.filter(p => p.m === 'on'); let re = null; if (g.sr) { const p = on.find(q => q.n === g.rp) || on[0]; re = p ? p._q : at(35); line(O, re, `${c1} w=1.8`); }
-      g.seg.forEach(s => { if (Nm[s.a] && Nm[s.b] && s.a !== s.b) line(Nm[s.a], Nm[s.b], `${c1} w=1.8` + (s.da ? ' dash=6,4' : '')); });
-      T.forEach(t => { const u = [(t.q[0] - h) / r, (t.q[1] - k) / r]; if (t.from) { const e = 26 / K, L = Math.hypot(t.q[0] - t.from[0], t.q[1] - t.from[1]); t.a = t.from; t.b = [t.q[0] + (t.q[0] - t.from[0]) / L * e, t.q[1] + (t.q[1] - t.from[1]) / L * e]; } else { const L = 78 / K; t.a = [t.q[0] - u[1] * L, t.q[1] + u[0] * L]; t.b = [t.q[0] + u[1] * L, t.q[1] - u[0] * L]; }
+      const on = g.pts.filter(p => p.m === 'on'); let re = null; if (g.sr) { const p = on.find(q => q.n === g.rp) || on[0]; re = p ? p._q : at(35); S.tg = 'R'; line(O, re, `${c1} w=1.8`); }
+      g.seg.forEach((s, i) => { S.tg = 's' + i; if (Nm[s.a] && Nm[s.b] && s.a !== s.b) line(Nm[s.a], Nm[s.b], `${c1} w=1.8` + (s.da ? ' dash=6,4' : '')); });
+      T.forEach(t => { S.tg = 't' + t.i + '_' + t.k; const u = [(t.q[0] - h) / r, (t.q[1] - k) / r]; if (t.from) { const e = 26 / K, L = Math.hypot(t.q[0] - t.from[0], t.q[1] - t.from[1]); t.a = t.from; t.b = [t.q[0] + (t.q[0] - t.from[0]) / L * e, t.q[1] + (t.q[1] - t.from[1]) / L * e]; } else { const L = 78 / K; t.a = [t.q[0] - u[1] * L, t.q[1] + u[0] * L]; t.b = [t.q[0] + u[1] * L, t.q[1] - u[0] * L]; }
         t.u = u; S.seg(t.a, t.b, `${c2} w=1.8`); if (t.p.ra) { line(O, t.q, `${c1} w=1.8`); angle(S, '', O, t.q, t.b, {}, null, 'gr'); } });
-      g.ang.forEach((s, i) => { const [a, o, b] = [Nm[s.a], Nm[s.o], Nm[s.b]]; if (a && o && b && a !== o && b !== o && a !== b) angle(S, 'g' + i, a, o, b, s, g.off, c2); });
-      if (g.dot !== false) S.dot(O, `${c1} r=3.2`); g.pts.forEach(p => { S.dot(p._q, `${c1} r=3.4`); drag.push({ p, c: Pq(p._q) }); }); T.forEach(t => { if (t.from) S.dot(t.q, `${c1} r=3.4`); });
+      g.ang.forEach((s, i) => { S.tg = 'g' + i; const [a, o, b] = [Nm[s.a], Nm[s.o], Nm[s.b]]; if (a && o && b && a !== o && b !== o && a !== b) angle(S, 'g' + i, a, o, b, s, g.off, c2); });
+      S.tg = 'dO'; if (g.dot !== false) S.dot(O, `${c1} r=3.2`); g.pts.forEach((p, i) => { S.tg = 'd' + i; S.dot(p._q, `${c1} r=3.4`); drag.push({ p, c: Pq(p._q) }); }); T.forEach(t => { S.tg = 'e' + t.i + '_' + t.k; if (t.from) S.dot(t.q, `${c1} r=3.4`); });
       // ป้าย
       const U = String(g.u || '').trim(), un = t => U && !/\\text|[฀-๿]/.test(t) ? `$${t}$ ${U}` : t, val = (tx, v) => { tx = String(tx || '').trim(); return tx ? tx : un(lenT(v)); }, dir = (a, b) => { const p = Pq(a), q = Pq(b); return [q[0] - p[0], q[1] - p[1]]; }, midp = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], co = q => `(${q.map(v => isR2(v) ? R2(v) : lenT(v).replace('\\approx ', '')).join(',\\;')})`;
       g.pts.forEach((p, i) => { const d = dir(O, p._q); if (p.n || p.co) S.label('p' + i, (p.n || '') + (p.co ? co(p._q) : ''), p._q, around(p.m === 'in' ? [0, -1] : d)); });
@@ -147,13 +148,47 @@
     dragPt(g, p, x, y) { const dx = x - num(g.h, 0), dy = y - num(g.k, 0); p.a = Math.round((Math.atan2(dy, dx) / D + 360) % 360) % 360; if (p.m !== 'on') { const d = Math.hypot(dx, dy), r = num(g.r, 1); p.d = p.m === 'out' ? Math.max(r * 1.05, R2(d)) : Math.min(r * .95, R2(d)); } }
   };
 
+  /* ---------- ส่วนที่แก้ละเอียด (fx) ---------- */
+  const split = l => { const i = l.indexOf('|'); return i < 0 ? [l.trim(), ''] : [l.slice(0, i).trim(), l.slice(i + 1).trim()]; };
+  const nopt = o => String(o).split(/\s+/).filter(x => x && !/^gk=/.test(x)).sort().join(' '), cleanO = o => String(o).split(/\s+/).filter(x => x && !/^gk=/.test(x)).join(' ');
+  const same = (a, b) => { const N = /-?\d+(?:\.\d+)?(?:e-?\d+)?/g, x = a.match(N) || [], y = b.match(N) || []; return x.length === y.length && a.replace(N, '#').replace(/\s+/g, '') === b.replace(N, '#').replace(/\s+/g, '') && x.every((v, i) => Math.abs(v - y[i]) < .0021); };
+  let SD = null; const styD = k => { if (!SD) { SD = {}; const d = document.createElement('div'); d.innerHTML = libStyleHTML({}); $$('[data-k]', d).forEach(e => SD[e.dataset.k] = e.value); } return SD[k]; };
+  const rawP = k => { const d = LIB.wbfree.p.find(q => q[0] === k); return d ? String(d[2]) : String(styD(k) ?? ''); }, FRK = ['src', 'x0', 'x1', 'y0', 'y1', 'sx', 'sy'];
+  const fxN = f => !f ? 0 : Object.keys(f.ov || {}).length + Object.keys(f.hide || {}).length + (f.ex || []).length + Object.keys(f.p || {}).length;
+  function exBox(l, K, fs) { const [m] = split(l), k = m.split(':')[0].trim(), v = m.slice(m.indexOf(':') + 1), Q = [...v.matchAll(/\(\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*\)/g)].map(q => [+q[1], +q[2]]); if (!Q.length || k === 'f') return null; let b = [Math.min(...Q.map(q => q[0])), Math.min(...Q.map(q => q[1])), Math.max(...Q.map(q => q[0])), Math.max(...Q.map(q => q[1]))], x = 3 / K, y = 3 / K; const rest = v.replace(/^(\s*\([^)]*\))+/, '').trim(), n = rest.split(/\s+/).map(Number);
+    if (k === 'circle') x = y = n[0] || 0; else if (k === 'arc' || k === 'ellipse') { x = n[0] || 0; y = n[1] || x; } else if ((k === 'text' || k === 'pt') && rest) { const t = figTexBox(rest, fs); x = t.w / K * (k === 'pt' ? 1.4 : .55); y = fs / K; } return [b[0] - x, b[1] - y, b[2] + x, b[3] + y]; }
+  function applyFx(L, fx) { // L = บรรทัดที่แอปสร้าง → ข้อความ src สุดท้าย
+    const out = l => `${l.body} | ${l.o} gk=${l.key}`.replace('|  ', '| '); if (!fx) return L.map(out); const has = {}; L.forEach(l => has[l.key] = 1); ['ov', 'hide'].forEach(q => Object.keys(fx[q] || {}).forEach(k => { if (!has[k]) delete fx[q][k]; }));
+    let A = L.filter(l => !(fx.hide || {})[l.key]).map(l => { const v = (fx.ov || {})[l.key]; if (!v) return { k: l.key, t: out(l) }; return { k: l.key, t: out({ key: l.key, body: v.b !== undefined && same(v.b0, l.body) ? v.b : l.body, o: v.o !== undefined && v.o0 === nopt(l.o) ? v.o : l.o }) }; });
+    const X = (fx.ex || []).map((t, i) => ({ k: '+' + i, t })); if (!fx.ord) return A.map(x => x.t).concat(X.map(x => x.t)); let pv = -1; A.forEach(x => { const i = fx.ord.indexOf(x.k); x.i = i >= 0 ? (pv = i) : pv + .5; }); X.forEach(x => { const i = fx.ord.indexOf(x.k); x.i = i >= 0 ? i : 1e6; });
+    return (fx.z ? ['# !z'] : []).concat(A.concat(X).map((x, j) => [x, j]).sort((a, b) => a[0].i - b[0].i || a[1] - b[1]).map(x => x[0].t)); }
+  // เทียบ p ที่ได้จากตัวแก้ละเอียดกับที่แอปสร้าง → เขียนส่วนต่างลง g.fx และ g.off
+  function capture(g, p) {
+    g = JSON.parse(JSON.stringify(g)); const old = g.fx; const B0 = build(g); if (B0.err) return g; const B = B0, K = B.G.K, raw = {}, seen = {}, LBR = window.__wbLB || {}, pinX = (m, o, i) => { const q = LBR[i], t = /^text\s*:\s*\(\s*-?[\d.]+\s*,\s*-?[\d.]+\s*\)\s*(.*)$/.exec(m); if (!t || !q || /(^|\s)pin(\s|$)/.test(o)) return [m, o]; const x = +p.x0 + (q.x - 14) / +p.sx, y = +p.y1 - (q.y - (p.ax === 'yes' ? 26 : 14)) / +(p.sy || p.sx); return isFinite(x + y) ? [`text: (${+x.toFixed(4)},${+y.toFixed(4)}) ${t[1]}`, (o + ' pin').trim()] : [m, o]; }, fx = { ov: {}, hide: {}, ex: [], ord: [], p: {} }; B.raw.forEach(l => raw[l.key] = l);
+    String(p.src).split('\n').map(l => l.trim()).forEach((l, li) => { if (!l) return; if (l.startsWith('#')) { if (/^#\s*!z\s*$/.test(l)) fx.z = true; return; } let [m, o] = split(l); const k = (/(?:^|\s)gk=(\S+)/.exec(o) || [])[1], R = k && raw[k]; if (!R || seen[k]) { fx.ord.push('+' + fx.ex.length); [m, o] = pinX(m, o, li); fx.ex.push(cleanO(o) ? `${m} | ${cleanO(o)}` : m); return; } seen[k] = 1; fx.ord.push(k); const v = {};
+      if (nopt(o) !== nopt(R.o)) { v.o0 = nopt(R.o); v.o = cleanO(o); }
+      if (k[0] === 'L') { const q = /^text\s*:\s*\(\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*\)\s*(.*)$/.exec(m), L = B.G.S.L.find(x => 'L' + x.key === k); if (q && L) { const x = q[1] * K, y = -q[2] * K; if (Math.hypot(x - L.x, y - L.y) > .6) (g.off = g.off || {})[L.key] = [Math.round(x - L.ref[0]), Math.round(y - L.ref[1])]; if (q[3].trim() !== L.t0.trim()) { v.t0 = L.t0; v.t = q[3].trim(); } } else if (!same(m, R.body)) { v.b0 = R.body; v.b = m; } }
+      else if (!same(m, R.body)) { v.b0 = R.body; v.b = m; } if (Object.keys(v).length) fx.ov[k] = v; });
+    B.raw.forEach(l => { if (!seen[l.key]) fx.hide[l.key] = 1; }); const ro = B.raw.filter(l => seen[l.key]).map(l => l.key).concat(fx.ex.map((_, i) => '+' + i)); if (!fx.z && ro.join() === fx.ord.join()) delete fx.ord;
+    Object.keys(p).forEach(k => { if (FRK.includes(k)) return; const a = B.p0[k] !== undefined ? B.p0[k] : rawP(k), b = String(p[k]); if (a !== b) fx.p[k] = [a, b]; });
+    const f = ['x0', 'y0', 'x1', 'y1'].map(k => +p[k]); if (f.every(isFinite) && f.some((v, i) => Math.abs(v - B.fr[i]) > .02)) fx.fr = f; else if (old && old.fr) fx.fr = old.fr;
+    if (fxN(fx) || fx.ord || fx.fr) g.fx = fx; else delete g.fx; return g;
+  }
+  // ลบแถวที่ i ของรายการ → เลื่อนรหัสของป้ายและส่วนที่แก้ให้ตรงแถว
+  function shiftKeys(g, list, i) { const Ls = { pts: 'ptlde', seg: 's', ang: 'g', sec: 'c' }[list] || '', rk = k => { const m = /^(L?)([a-zA-Z])(\d+)(.*)$/.exec(k); if (!m || !Ls.includes(m[2])) return k; const n = +m[3]; return n === i ? null : m[1] + m[2] + (n > i ? n - 1 : n) + m[4]; }, mp = o => Object.fromEntries(Object.entries(o || {}).map(([k, v]) => [rk(k), v]).filter(x => x[0] !== null && x[0] !== 'null'));
+    g.off = mp(g.off); if (g.fx) { g.fx.ov = mp(g.fx.ov); g.fx.hide = mp(g.fx.hide); if (g.fx.ord) g.fx.ord = g.fx.ord.map(rk).filter(Boolean); } }
+
   // gb → { p (ค่าของ wbfree), info สำหรับหน้าสร้างรูป } · fr = ตรึงกรอบระหว่างลาก
   function build(g, fr) {
-    const G = SHAPE[g.t].geo(g); if (G.err) return { err: G.err }; const { S, K, ax } = G; S.place(g.off || {}); let b = fr || S.bb.map(v => v / K); if (!fr) { b = [b[0], -b[3], b[2], -b[1]]; if (ax) b = [Math.min(b[0], ax.xa), Math.min(b[1], ax.ya), Math.max(b[2], ax.xb + 8 / K), Math.max(b[3], ax.yb)]; }
-    const s = v => String(+v.toFixed(4)), p = { src: (ax ? [`axes: ${ax.xa} ${ax.xb} ${ax.ya} ${ax.yb}`] : []).concat(S.src).join('\n'), x0: s(b[0]), x1: s(b[2]), y0: s(b[1]), y1: s(b[3]), sx: s(K), sy: s(K), ax: ax ? 'yes' : 'no', tx: ax ? String(ax.st) : '0', ty: ax ? String(ax.st) : '0', grid: ax && G.grid !== false ? 'yes' : 'no', xl: 'X', yl: 'Y', o: ax ? 'yes' : 'no' };
-    return { p, fr: b, G, W: (b[2] - b[0]) * K + (ax ? 48 : 28) };
+    const G = SHAPE[g.t].geo(g); if (G.err) return { err: G.err }; const { S, K, ax } = G, fx = g.fx;
+    ((fx && fx.ex) || []).forEach(l => { const m = split(l)[0], t = m.split(':')[0], e = exBox(l, K, S.fs); if (!e) return; if (t === 'text' || t === 'pt') { S.boxes.push([e[0] * K, -e[3] * K, e[2] * K, -e[1] * K]); return; } const Q = [...m.matchAll(/\(\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*\)/g)].map(q => [q[1] * K, -q[2] * K]); if (t === 'circle') { for (let i = 0; i < 90; i++) S.obs.push([Q[0][0] + (e[2] - e[0]) / 2 * K * Math.cos(i * 4 * D), Q[0][1] + (e[3] - e[1]) / 2 * K * Math.sin(i * 4 * D)]); return; } for (let j = 0; j + 1 < Q.length; j++) for (let i = 0; i <= 60; i++) S.obs.push([Q[j][0] + (Q[j + 1][0] - Q[j][0]) * i / 60, Q[j][1] + (Q[j + 1][1] - Q[j][1]) * i / 60]); });   // ป้ายอัตโนมัติหลบสิ่งที่ครูเพิ่มเอง
+    S.place(g.off || {}); const raw = (ax ? [{ key: 'axes', body: `axes: ${ax.xa} ${ax.xb} ${ax.ya} ${ax.yb}`, o: '' }] : []).concat(S.src); let b = fr || S.bb.map(v => v / K); if (!fr) { b = [b[0], -b[3], b[2], -b[1]]; if (ax) b = [Math.min(b[0], ax.xa), Math.min(b[1], ax.ya), Math.max(b[2], ax.xb + 8 / K), Math.max(b[3], ax.yb)];
+      if (fx) [fx.fr, ...(fx.ex || []).map(l => exBox(l, K, S.fs))].filter(Boolean).forEach(e => { b = [Math.min(b[0], e[0]), Math.min(b[1], e[1]), Math.max(b[2], e[2]), Math.max(b[3], e[3])]; }); }
+    const s = v => String(+v.toFixed(4)), p = { src: applyFx(raw, fx).join('\n'), x0: s(b[0]), x1: s(b[2]), y0: s(b[1]), y1: s(b[3]), sx: s(K), sy: s(K), ax: ax ? 'yes' : 'no', tx: ax ? String(ax.st) : '0', ty: ax ? String(ax.st) : '0', grid: ax && G.grid !== false ? 'yes' : 'no', xl: 'X', yl: 'Y', o: ax ? 'yes' : 'no' }, p0 = Object.assign({}, p);
+    if (fx && fx.p) Object.entries(fx.p).forEach(([k, [a, v]]) => { if ((p[k] !== undefined ? p[k] : rawP(k)) === a) p[k] = v; });
+    return { p, p0, raw, fr: b, G, W: (b[2] - b[0]) * K + (ax ? 48 : 28) };
   }
-  window.NP_FIGBUILD = { SHAPE, build, circEq, lineEq, lenT };
+  window.NP_FIGBUILD = { SHAPE, build, capture, circEq, lineEq, lenT };
 
   /* ---------- หน้าสร้างรูป ---------- */
   const E = s => esc(String(s ?? '')), lb = (t, x) => t ? `<label>${t} ${x}</label>` : x;
@@ -164,14 +199,15 @@
   const X = (k, i) => `<button class="tb x" data-del="${k}.${i}" title="ลบ" aria-label="ลบ">✕</button>`;
   let g = null, tid = null, cur = null, baseW = 0;
   const back = document.createElement('div'); back.className = 'dlg-back'; back.id = 'dGB';
-  back.innerHTML = `<div class="dlg"><h3 id="gbT"></h3><div class="gbw"><div id="gbF"></div><div id="gbR"><div id="gbP"></div><div id="gbE" aria-live="polite"></div><div class="hint">ลากป้ายหรือจุดในรูปเพื่อย้าย · ดับเบิลคลิกป้ายเพื่อคืนที่เดิม</div></div></div>
-<div class="actions"><button class="tb" id="gbReset">คืนตำแหน่งป้ายทั้งหมด</button><button class="tb" id="gbFine" title="แก้ทีละเส้นทีละข้อความ (จะกลับมาหน้านี้ไม่ได้)">แก้ละเอียด…</button><span style="flex:1"></span><button class="tb" id="gbX">ยกเลิก</button><button class="tb primary" id="gbOk">ใส่รูปลงเอกสาร</button></div></div>`;
+  back.innerHTML = `<div class="dlg"><h3 id="gbT"></h3><div class="gbw"><div id="gbF"></div><div id="gbR"><div id="gbP"></div><div id="gbE" aria-live="polite"></div><div class="hint">ลากป้ายหรือจุดในรูปเพื่อย้าย · ดับเบิลคลิกป้ายเพื่อคืนที่เดิม</div><div id="gbFx" class="hint" style="display:none;margin-top:6px"><span></span> <button class="tb" id="gbFx0" style="min-height:28px">ล้างส่วนที่แก้ละเอียด</button></div></div></div>
+<div class="actions"><button class="tb" id="gbReset">คืนตำแหน่งป้ายทั้งหมด</button><button class="tb" id="gbFine" title="แก้ทีละเส้นทีละข้อความ แล้วกลับมาหน้านี้ได้">แก้ละเอียด…</button><span style="flex:1"></span><button class="tb" id="gbX">ยกเลิก</button><button class="tb primary" id="gbOk">ใส่รูปลงเอกสาร</button></div></div>`;
   document.body.appendChild(back); const $f = $('#gbF'), $p = $('#gbP');
   const path = (k, v) => { const a = k.split('.'); let o = g; for (let i = 0; i < a.length - 1; i++) o = o[a[i]]; if (v === undefined) return o[a[a.length - 1]]; o[a[a.length - 1]] = v; };
   function form() { const y = $f.scrollTop; $f.innerHTML = SHAPE[g.t].form(g); $f.scrollTop = y; }
   function show(fr) {
     const B = build(g, fr); if (B.err) { $('#gbE').textContent = B.err; return; } cur = B; $('#gbE').textContent = B.G.bad.join(' · ');
     $p.innerHTML = libSVG({ lib: { kind: 'wbfree', p: B.p } }); const sv = $('svg', $p); if (!sv) return; const ns = 'http://www.w3.org/2000/svg', ox = 14 - B.fr[0] * B.G.K, oy = (B.G.ax ? 26 : 14) + B.fr[3] * B.G.K;
+    const n = fxN(g.fx); $('#gbFx').style.display = n ? '' : 'none'; $('#gbFx span').textContent = `มีส่วนที่แก้ละเอียดไว้ ${n} รายการ`;
     const add = (t, a, d) => { const e = document.createElementNS(ns, t); e.setAttribute('class', 'h'); Object.entries(a).forEach(([k, v]) => e.setAttribute(k, v)); Object.assign(e.dataset, d); sv.appendChild(e); };
     B.G.drag.forEach((d, i) => add('circle', { cx: ox + d.c[0], cy: oy + d.c[1], r: 13 }, { pt: i })); B.G.S.L.forEach(l => add('rect', { x: ox + l.B[0] - 4, y: oy + l.B[1] - 4, width: l.w + 8, height: l.h + 8, rx: 4 }, { lb: l.key }));
   }
@@ -187,8 +223,8 @@
     show(); if (t.type === 'checkbox' || t.tagName === 'SELECT') form(); else g.pts && g.pts.forEach((p, i) => p._q && [$(`[data-xy="${i}"]`, $f)].forEach(q => { if (q) q.value = p._q.map(R2).join(', '); })); });
   $f.addEventListener('change', e => { if (e.target.dataset.xy) { const p = g.pts[+e.target.dataset.xy], [x, y] = e.target.value.replace(/[()]/g, '').replace(/−/g, '-').split(/[\s,]+/).filter(Boolean).map(Number), r = num(g.r, 1), dx = x - num(g.h, 0), dy = y - num(g.k, 0), d = Math.hypot(dx, dy); if (isFinite(d) && d > 0) { p.a = (Math.atan2(dy, dx) / D + 360) % 360; if (p.m !== 'on') p.d = d; else if (Math.abs(d - r) > .006) toast(`จุดนี้ไม่อยู่บนวงกลม (ห่างศูนย์กลาง ${R2(d)}) จึงเลื่อนไปบนวงในทิศเดียวกัน`, 4000); } show(); form(); return; } const k = e.target.dataset.g || ''; if (k === 'O' || /\.(n|tn)$/.test(k)) form(); });
   $f.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.add) { const m = SHAPE[g.t].add(g, b.dataset.add); if (m) toast(m); } else if (b.dataset.del) { const [k, i] = b.dataset.del.split('.'); g[k].splice(+i, 1); g.off = Object.fromEntries(Object.entries(g.off || {}).filter(([q]) => q === 'O' || q === 'r' || q === 'eq')); }
-    else if (b.dataset.pre !== undefined) { const c = { col: g.col, c2: g.c2, u: g.u }; g = Object.assign(SHAPE[g.t].init(), c, JSON.parse(JSON.stringify(SHAPE[g.t].presets[+b.dataset.pre][1]))); } else return; form(); show(); });
+    if (b.dataset.add) { const m = SHAPE[g.t].add(g, b.dataset.add); if (m) toast(m); } else if (b.dataset.del) { const [k, i] = b.dataset.del.split('.'); g[k].splice(+i, 1); shiftKeys(g, k, +i); }
+    else if (b.dataset.pre !== undefined) { const c = { col: g.col, c2: g.c2, u: g.u }; if (g.fx) c.fx = g.fx; g = Object.assign(SHAPE[g.t].init(), c, JSON.parse(JSON.stringify(SHAPE[g.t].presets[+b.dataset.pre][1]))); } else return; form(); show(); });
   function openBuild(id, t) { tid = id || null; const b = id && byId(id); g = b && b.lib.gb ? JSON.parse(JSON.stringify(b.lib.gb)) : SHAPE[t || 'circ'].init(); baseW = 0; if (b) { const o = build(g); if (!o.err) baseW = (b.w || 60) / o.W; } $('#gbT').textContent = 'สร้างรูป: ' + SHAPE[g.t].name; $('#gbOk').textContent = b ? 'ตกลง' : 'ใส่รูปลงเอกสาร'; $f.scrollTop = 0; form(); show(); openDlg('#dGB'); }
   window.openFigBuild = openBuild;
   function commit(keep) { const B = build(g); if (B.err) { toast(B.err); return null; } g.pts && g.pts.forEach(p => delete p._q); const lib = { kind: 'wbfree', p: B.p }; if (keep) lib.gb = g; const w = Math.max(15, Math.min(100, Math.round(baseW ? B.W * baseW : B.W / 658 * 100))); let id = tid;
@@ -196,9 +232,18 @@
   $('#gbOk').onclick = () => { const n = !tid; if (commit(true) && n) toast('ลากรูปไปวางตรงไหนก็ได้ · ดับเบิลคลิกเพื่อแก้', 4000); };
   $('#gbX').onclick = () => { closeDlg('#dGB'); if (tid === '@fl') FL = null; };
   $('#gbReset').onclick = () => { g.off = {}; show(); };
-  $('#gbFine').onclick = () => { const id = commit(false); if (id) setTimeout(() => _ol(id), 60); };
+  $('#gbFx0').onclick = () => { delete g.fx; show(); };
+  // ไปหน้าแก้ละเอียด แล้วกลับมาได้: ค่าที่ติ๊กไว้ (gb) ติดไปกับรูปเสมอ
+  let FINE = false, saving = Promise.resolve();
+  $('#gbFine').onclick = async () => { const fid = tid === '@fl' && FL ? FL.fid : null, id = commit(true); if (!id) return; if (fid) { await saving; reFl(fid); return _ol('@fl'); } setTimeout(() => { _ol(id); backBtn(id); }, 60); };
+  const reFl = fid => { const F = flFind(fid); pgSelect(null); FL = { fid, b: Object.assign(JSON.parse(JSON.stringify(F.f.orig)), { id: '@fl' }) }; backBtn('@fl'); };
+  const _lr = libRead; libRead = function () { const L = _lr.apply(this, arguments); if (FINE && L.kind === 'wbfree' && libTarget) { const b = byId(libTarget); if (b && b.lib && b.lib.gb) L.gb = capture(b.lib.gb, L.p); } return L; };
+  { const ok = $('#lbOk'), _k = ok.onclick; ok.onclick = function () { FINE = true; try { return _k.apply(this, arguments); } finally { FINE = false; } }; }
+  const backBtn = id => { const b = id && byId(id), on = !!(b && b.lib && b.lib.gb); $('#lbBk').style.display = on ? '' : 'none'; if (on) $('#lbGB').style.display = 'none'; };
   // ทางเข้า: ปุ่มบนคลังรูป + ดับเบิลคลิกรูปที่สร้างจากหน้านี้
-  const _ol = openLibrary; openLibrary = function (id) { const b = id && byId(id); if (b && b.lib && b.lib.gb && SHAPE[b.lib.gb.t]) return openBuild(id); $('#lbGB').style.display = id ? 'none' : ''; return _ol.apply(this, arguments); };
+  const _ol = openLibrary; openLibrary = function (id) { const b = id && byId(id); if (b && b.lib && b.lib.gb && SHAPE[b.lib.gb.t]) return openBuild(id); $('#lbGB').style.display = id ? 'none' : ''; const r = _ol.apply(this, arguments); backBtn(id); return r; };
+  const bk = document.createElement('button'); bk.className = 'tb'; bk.id = 'lbBk'; bk.style.cssText = 'display:none;margin-right:auto'; bk.textContent = '← กลับไปสร้างเป็นขั้น ๆ'; $('#lbCancel').before(bk);
+  bk.onclick = async () => { const id = libTarget, fid = id === '@fl' && FL ? FL.fid : null; $('#lbOk').click(); if (fid) { await saving; reFl(fid); openBuild('@fl'); } else openBuild(id); };
   const h = document.createElement('div'); h.id = 'lbGB'; h.style.cssText = 'display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 10px'; h.innerHTML = '<b>สร้างเป็นขั้น ๆ</b>' + Object.entries(SHAPE).map(([k, v]) => `<button class="tb primary" data-gb="${k}">○ ${v.name}</button>`).join(''); $('#dLib h3').after(h);
   h.onclick = e => { const b = e.target.closest('[data-gb]'); if (b) { closeDlg('#dLib'); openBuild(null, b.dataset.gb); } };
 
@@ -229,7 +274,7 @@
   }
   // 3) แก้รูปลอยได้โดยไม่ต้องใส่กลับในบรรทัด: ใช้บล็อกสมมติ '@fl'
   let FL = null; const _by = byId; byId = function (id) { return id === '@fl' ? (FL && FL.b) : _by.apply(this, arguments); };
-  const _rr = rerender; rerender = function (id) { if (id !== '@fl') return _rr.apply(this, arguments); const q = FL; FL = null; if (q) save(q); };
+  const _rr = rerender; rerender = function (id) { if (id !== '@fl') return _rr.apply(this, arguments); const q = FL; FL = null; if (q) saving = save(q); };
   async function save(q) { const F = flFind(q.fid); if (!F) return; const o = JSON.parse(JSON.stringify(q.b)); delete o.id; if (o.lib) o.svg = libSVG(o); const old = F.f.orig, box = document.createElement('div'), nw = s => { const m = /viewBox="0 0 ([\d.]+)/.exec(s || ''); return m ? +m[1] : 0; }, a = nw(old.lib ? libSVG(old) : old.svg), c = nw(o.svg); if (a && c) F.f.w = Math.max(40, Math.round(F.f.w * c / a));
     box.style.cssText = `position:absolute;left:0;top:0;visibility:hidden;width:${F.f.w}px`; box.innerHTML = o.svg; document.body.appendChild(box); const v = $('svg', box); v.style.width = '100%'; v.style.height = 'auto'; const src = await flSrcOf(o, v); box.remove(); if (src) F.f.src = src; F.f.orig = o; _rr(F.b.id); changed(true); schedulePaginate(); setTimeout(() => { const n = $(`#flow img.flimg[data-fid="${q.fid}"]`); if (n) pgSelect(n); }, 60); }
   function editFl(fid) { const F = flFind(fid); if (!F || !F.f.orig || F.f.orig.t !== 'figure') return false; pgSelect(null); FL = { fid, b: Object.assign(JSON.parse(JSON.stringify(F.f.orig)), { id: '@fl' }) }; if (FL.b.lib) openLibrary('@fl'); else openFigure('@fl'); return true; }
