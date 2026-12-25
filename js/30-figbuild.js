@@ -10,10 +10,12 @@
 (function () {
   const css = document.createElement('style');
   css.textContent = `
-#dGB .dlg{width:1080px;max-width:96vw}#dGB .gbw{display:flex;gap:18px;align-items:flex-start;flex-wrap:wrap}
-#gbF{flex:1 1 400px;min-width:0;max-height:68vh;overflow:auto;padding-right:6px}#gbR{flex:1 1 380px;min-width:0;position:sticky;top:0}
+#dLib .dlg.gbst #lbPrev,#dLib .dlg.gbst #lbCmap{display:none!important}#dLib .dlg.gbst #lbForm{display:block!important;flex:1 1 430px!important}#dLib .dlg:not(.gbst) #gbR{display:none}#gbR{min-width:0}
+#gbTabs{display:none;margin:0 0 10px;padding:3px;border-radius:10px;background:#f3ece4;width:max-content}#gbTabs.on{display:flex}#gbTabs button{border:0;background:none;font:inherit;font-size:16.5px;padding:4px 16px;border-radius:8px;cursor:pointer;color:#5d554d}#gbTabs button[aria-pressed=true]{background:#fff;color:var(--ui-accent);font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+#dLib .dlg.gbst.wbx #lbCats,#dLib .dlg.gbst.wbx #lbKinds,#dLib .dlg.gbst #lbTitle,#dLib .dlg.wbx:has(#gbTabs.on) #lbTitle{display:none!important}#dLib .dlg.gbst #lbForm{max-height:max(260px,calc(100vh - 400px))!important}#dLib .dlg.gbst.wbx #lbForm{max-height:max(260px,calc(100vh - 230px))!important}#lbForm #gbF select,#lbForm #gbF input[type=text],#lbForm #gbF input[type=number]{width:auto!important;flex:none!important;min-height:0;margin:0}#lbForm #gbF input[type=number]{width:76px!important}#lbForm #gbF input.n1{width:56px!important}#lbForm #gbF input.n2{width:108px!important}#lbForm #gbF input.n3{width:220px!important}#lbForm #gbF select{max-width:190px}
+#gbR .bt{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 #gbF .s{border-top:1px solid var(--ui-line);padding:9px 0}#gbF .s:first-child{border-top:0;padding-top:0}#gbF h4{margin:0 0 6px;font-size:18px;font-weight:700;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-#gbF .l{display:flex;gap:6px 10px;align-items:center;flex-wrap:wrap;margin:5px 0;font-size:16.5px}#gbF .l.row{background:#f7f8fb;border-radius:8px;padding:6px 8px}
+#gbF .l{display:flex;gap:6px 10px;align-items:center;flex-wrap:wrap;margin:5px 0;font-size:16.5px}#gbF .l.gr{background:#f7f8fb;border-radius:8px;padding:6px 8px}
 #gbF label{display:inline-flex;gap:5px;align-items:center;white-space:nowrap}#gbF input[type=text],#gbF input[type=number],#gbF select{font:inherit;font-size:16.5px;padding:3px 6px;border:1px solid var(--ui-line);border-radius:6px;background:#fff;min-width:0}
 #gbF input[type=number]{width:76px}#gbF .n1{width:52px}#gbF .n2{width:104px}#gbF .n3{width:220px}#gbF .x{margin-left:auto;padding:0 9px;min-height:30px}#gbF .tb{font-size:16px;min-height:30px}
 #gbP{border:1px solid var(--ui-line);border-radius:12px;background:#fff;padding:10px;text-align:center;min-height:240px}#gbP svg{max-width:100%;max-height:56vh;height:auto;touch-action:none}
@@ -94,11 +96,11 @@
     names(g) { const N = { [g.O || 'O']: 1 }; g.pts.forEach(p => { if (p.n) N[p.n] = 1; if (p.m !== 'on' && p.t) String(p.tn || '').split(',').forEach(x => x.trim() && (N[x.trim()] = 1)); }); return Object.keys(N); },
     form(g) {
       const ns = this.names(g), on = g.pts.filter(p => p.m === 'on' && p.n).map(p => p.n);
-      const PT = (p, i) => { const b = 'pts.' + i + '.', o = p.m === 'on'; return `<div class="l row">${I(b + 'n', p.n, 'จุด', 'n1')}${S(b + 'm', p.m, [['on', 'บนวง'], ['out', 'นอกวง'], ['in', 'ในวง']])}${N(b + 'a', R2(p.a), 'มุม°', 1)}${o ? '' : N(b + 'd', R2(p.d), 'ห่างศูนย์กลาง', .5)}${C(b + 'co', p.co, 'พิกัด')}${p.co && p._q ? `<input type="text" class="n2" data-xy="${i}" value="${p._q.map(R2).join(', ')}" aria-label="พิกัด x, y" placeholder="x, y">` : ''}${X('pts', i)}
+      const PT = (p, i) => { const b = 'pts.' + i + '.', o = p.m === 'on'; return `<div class="l gr">${I(b + 'n', p.n, 'จุด', 'n1')}${S(b + 'm', p.m, [['on', 'บนวง'], ['out', 'นอกวง'], ['in', 'ในวง']])}${N(b + 'a', R2(p.a), 'มุม°', 1)}${o ? '' : N(b + 'd', R2(p.d), 'ห่างศูนย์กลาง', .5)}${C(b + 'co', p.co, 'พิกัด')}${p.co && p._q ? `<input type="text" class="n2" data-xy="${i}" value="${p._q.map(R2).join(', ')}" aria-label="พิกัด x, y" placeholder="x, y">` : ''}${X('pts', i)}
 <div class="l" style="flex-basis:100%;margin:0">${p.m === 'in' ? '' : C(b + 't', p.t, o ? 'เส้นสัมผัส' : 'เส้นสัมผัส 2 เส้น')}${p.t && p.m !== 'in' ? (o ? '' : I(b + 'tn', p.tn, 'ชื่อจุดสัมผัส', 'n1')) + S(b + 'tm', p.tm || 'n', [['n', 'ชื่อเส้น'], ['e', 'สมการอัตโนมัติ'], ['0', 'ไม่มีป้าย']]) + ((p.tm || 'n') === 'n' ? I(b + 'l', p.l, '', 'n2', 'เช่น ℓ หรือ 3x+4y=25') : '') + C(b + 'ra', p.ra, 'รัศมีและมุมฉาก') : ''}</div></div>`; };
-      const SG = (s, i) => { const b = 'seg.' + i + '.'; return `<div class="l row">${S(b + 'a', s.a, ns)}–${S(b + 'b', s.b, ns)}${C(b + 's', s.s, 'ความยาว')}${s.s ? I(b + 'tx', s.tx, '', 'n1', 'ค่าจริง') : ''}${C(b + 'da', s.da, 'เส้นประ')}${X('seg', i)}</div>`; };
-      const AG = (s, i) => { const b = 'ang.' + i + '.'; return `<div class="l row">${S(b + 'a', s.a, ns)}${S(b + 'o', s.o, ns)}${S(b + 'b', s.b, ns)}${C(b + 's', s.s !== false, 'ขนาดมุม')}${s.s !== false ? I(b + 'tx', s.tx, '', 'n1', 'ค่าจริง') : ''}${C(b + 'big', s.big, 'มุมกลับ')}${C(b + 'f', s.f, 'แรเงา')}${X('ang', i)}</div>`; };
-      const SC = (s, i) => { const b = 'sec.' + i + '.'; return `<div class="l row">${S(b + 'k', s.k || 's', [['s', 'เซกเตอร์'], ['g', 'เซกเมนต์']])}${S(b + 'a', s.a, on)}→${S(b + 'b', s.b, on)}<span class="hint">ทวนเข็มนาฬิกา</span>${X('sec', i)}</div>`; };
+      const SG = (s, i) => { const b = 'seg.' + i + '.'; return `<div class="l gr">${S(b + 'a', s.a, ns)}–${S(b + 'b', s.b, ns)}${C(b + 's', s.s, 'ความยาว')}${s.s ? I(b + 'tx', s.tx, '', 'n1', 'ค่าจริง') : ''}${C(b + 'da', s.da, 'เส้นประ')}${X('seg', i)}</div>`; };
+      const AG = (s, i) => { const b = 'ang.' + i + '.'; return `<div class="l gr">${S(b + 'a', s.a, ns)}${S(b + 'o', s.o, ns)}${S(b + 'b', s.b, ns)}${C(b + 's', s.s !== false, 'ขนาดมุม')}${s.s !== false ? I(b + 'tx', s.tx, '', 'n1', 'ค่าจริง') : ''}${C(b + 'big', s.big, 'มุมกลับ')}${C(b + 'f', s.f, 'แรเงา')}${X('ang', i)}</div>`; };
+      const SC = (s, i) => { const b = 'sec.' + i + '.'; return `<div class="l gr">${S(b + 'k', s.k || 's', [['s', 'เซกเตอร์'], ['g', 'เซกเมนต์']])}${S(b + 'a', s.a, on)}→${S(b + 'b', s.b, on)}<span class="hint">ทวนเข็มนาฬิกา</span>${X('sec', i)}</div>`; };
       return `<div class="s"><h4>เริ่มจาก</h4><div class="l">${this.presets.map((p, i) => `<button class="tb" data-pre="${i}">${p[0]}</button>`).join('')}</div></div>
 <div class="s"><h4>1. จุดศูนย์กลาง</h4><div class="l">${I('O', g.O, 'ชื่อ', 'n1')}${N('h', g.h, 'x', 1)}${N('k', g.k, 'y', 1)}${C('dot', g.dot, 'แสดงจุด')}${C('co', g.co, 'พิกัด')}</div></div>
 <div class="s"><h4>2. รัศมี</h4><div class="l">${N('r', g.r, 'ยาว', 1)}${I('u', g.u, 'หน่วย', 'n1', 'ซม.')}${C('sr', g.sr, 'แสดงเส้น')}${g.sr ? (on.length ? S('rp', g.rp || on[0], on, 'ไปที่') : '') + C('sl', g.sl, 'แสดงความยาว') + (g.sl ? I('rl', g.rl, '', 'n1', 'ค่าจริง') : '') : ''}</div></div>
@@ -197,17 +199,20 @@
   const C = (k, v, l) => `<label><input type="checkbox" data-g="${k}"${v ? ' checked' : ''}> ${l}</label>`;
   const S = (k, v, o, l) => { const A = o.map(x => Array.isArray(x) ? x : [x, x]); if (!A.some(a => a[0] === v) && v) A.push([v, v + ' ?']); return lb(l, `<select data-g="${k}">${A.map(a => `<option value="${E(a[0])}"${a[0] === v ? ' selected' : ''}>${E(a[1])}</option>`).join('')}</select>`); };
   const X = (k, i) => `<button class="tb x" data-del="${k}.${i}" title="ลบ" aria-label="ลบ">✕</button>`;
-  let g = null, tid = null, cur = null, baseW = 0;
-  const back = document.createElement('div'); back.className = 'dlg-back'; back.id = 'dGB';
-  back.innerHTML = `<div class="dlg"><h3 id="gbT"></h3><div class="gbw"><div id="gbF"></div><div id="gbR"><div id="gbP"></div><div id="gbE" aria-live="polite"></div><div class="hint">ลากป้ายหรือจุดในรูปเพื่อย้าย · ดับเบิลคลิกป้ายเพื่อคืนที่เดิม</div><div id="gbFx" class="hint" style="display:none;margin-top:6px"><span></span> <button class="tb" id="gbFx0" style="min-height:28px">ล้างส่วนที่แก้ละเอียด</button></div></div></div>
-<div class="actions"><button class="tb" id="gbReset">คืนตำแหน่งป้ายทั้งหมด</button><button class="tb" id="gbFine" title="แก้ทีละเส้นทีละข้อความ แล้วกลับมาหน้านี้ได้">แก้ละเอียด…</button><span style="flex:1"></span><button class="tb" id="gbX">ยกเลิก</button><button class="tb primary" id="gbOk">ใส่รูปลงเอกสาร</button></div></div>`;
-  document.body.appendChild(back); const $f = $('#gbF'), $p = $('#gbP');
+  let g = null, cur = null;
+  /* อยู่ในหน้าต่าง "วาดรูป" เดิม: รูปแบบใหม่เป็นรูปหนึ่งในคลัง (LIB['gb_…']) เลือกจากหมวดหรือค้นหาได้เหมือนรูปอื่น
+     SES = รูปที่กำลังทำ { id, baseW, mode:'step'|'fine', p0 } · สลับ เป็นขั้น ๆ ↔ แก้ละเอียด ในหน้าต่างเดิม ยังไม่บันทึกจนกดตกลง */
+  const $f = document.createElement('div'); $f.id = 'gbF'; const gbR = document.createElement('div'); gbR.id = 'gbR';
+  gbR.innerHTML = `<div id="gbP"></div><div id="gbE" aria-live="polite"></div><div class="hint">ลากป้ายหรือจุดในรูปเพื่อย้าย · ดับเบิลคลิกป้ายเพื่อคืนที่เดิม</div><div class="bt"><button class="tb" id="gbReset">คืนตำแหน่งป้ายทั้งหมด</button><button class="tb" id="gbFx0" style="display:none">ล้างส่วนที่แก้ละเอียด</button></div>`;
+  $('#lbRight').prepend(gbR); const $p = $('#gbP'), dlg = $('#dLib .dlg');
+  const tabs = document.createElement('div'); tabs.id = 'gbTabs'; tabs.innerHTML = '<button data-m="step">เป็นขั้น ๆ</button><button data-m="fine">แก้ละเอียด</button>'; $('#lbKinds').after(tabs);
+  const scr = () => $('#lbForm');
   const path = (k, v) => { const a = k.split('.'); let o = g; for (let i = 0; i < a.length - 1; i++) o = o[a[i]]; if (v === undefined) return o[a[a.length - 1]]; o[a[a.length - 1]] = v; };
-  function form() { const y = $f.scrollTop; $f.innerHTML = SHAPE[g.t].form(g); $f.scrollTop = y; }
+  function form() { const y = scr().scrollTop; $f.innerHTML = SHAPE[g.t].form(g); scr().scrollTop = y; }
   function show(fr) {
     const B = build(g, fr); if (B.err) { $('#gbE').textContent = B.err; return; } cur = B; $('#gbE').textContent = B.G.bad.join(' · ');
     $p.innerHTML = libSVG({ lib: { kind: 'wbfree', p: B.p } }); const sv = $('svg', $p); if (!sv) return; const ns = 'http://www.w3.org/2000/svg', ox = 14 - B.fr[0] * B.G.K, oy = (B.G.ax ? 26 : 14) + B.fr[3] * B.G.K;
-    const n = fxN(g.fx); $('#gbFx').style.display = n ? '' : 'none'; $('#gbFx span').textContent = `มีส่วนที่แก้ละเอียดไว้ ${n} รายการ`;
+    const n = fxN(g.fx); $('#gbFx0').style.display = n ? '' : 'none'; $('#gbFx0').textContent = `ล้างส่วนที่แก้ละเอียด (${n})`;
     const add = (t, a, d) => { const e = document.createElementNS(ns, t); e.setAttribute('class', 'h'); Object.entries(a).forEach(([k, v]) => e.setAttribute(k, v)); Object.assign(e.dataset, d); sv.appendChild(e); };
     B.G.drag.forEach((d, i) => add('circle', { cx: ox + d.c[0], cy: oy + d.c[1], r: 13 }, { pt: i })); B.G.S.L.forEach(l => add('rect', { x: ox + l.B[0] - 4, y: oy + l.B[1] - 4, width: l.w + 8, height: l.h + 8, rx: 4 }, { lb: l.key }));
   }
@@ -225,27 +230,31 @@
   $f.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.add) { const m = SHAPE[g.t].add(g, b.dataset.add); if (m) toast(m); } else if (b.dataset.del) { const [k, i] = b.dataset.del.split('.'); g[k].splice(+i, 1); shiftKeys(g, k, +i); }
     else if (b.dataset.pre !== undefined) { const c = { col: g.col, c2: g.c2, u: g.u }; if (g.fx) c.fx = g.fx; g = Object.assign(SHAPE[g.t].init(), c, JSON.parse(JSON.stringify(SHAPE[g.t].presets[+b.dataset.pre][1]))); } else return; form(); show(); });
-  function openBuild(id, t) { tid = id || null; const b = id && byId(id); g = b && b.lib.gb ? JSON.parse(JSON.stringify(b.lib.gb)) : SHAPE[t || 'circ'].init(); baseW = 0; if (b) { const o = build(g); if (!o.err) baseW = (b.w || 60) / o.W; } $('#gbT').textContent = 'สร้างรูป: ' + SHAPE[g.t].name; $('#gbOk').textContent = b ? 'ตกลง' : 'ใส่รูปลงเอกสาร'; $f.scrollTop = 0; form(); show(); openDlg('#dGB'); }
-  window.openFigBuild = openBuild;
-  function commit(keep) { const B = build(g); if (B.err) { toast(B.err); return null; } g.pts && g.pts.forEach(p => delete p._q); const lib = { kind: 'wbfree', p: B.p }; if (keep) lib.gb = g; const w = Math.max(15, Math.min(100, Math.round(baseW ? B.W * baseW : B.W / 658 * 100))); let id = tid;
-    if (tid) { const b = byId(tid); if (!b) return null; b.lib = lib; b.w = w; b.svg = libSVG(b); rerender(tid); changed(true); } else { const b = newBlock('figure', { lib, w }); b.svg = libSVG(b); insertBlocks([b]); id = b.id; } closeDlg('#dGB'); return id; }
-  $('#gbOk').onclick = () => { const n = !tid; if (commit(true) && n) toast('ลากรูปไปวางตรงไหนก็ได้ · ดับเบิลคลิกเพื่อแก้', 4000); };
-  $('#gbX').onclick = () => { closeDlg('#dGB'); if (tid === '@fl') FL = null; };
-  $('#gbReset').onclick = () => { g.off = {}; show(); };
-  $('#gbFx0').onclick = () => { delete g.fx; show(); };
-  // ไปหน้าแก้ละเอียด แล้วกลับมาได้: ค่าที่ติ๊กไว้ (gb) ติดไปกับรูปเสมอ
-  let FINE = false, saving = Promise.resolve();
-  $('#gbFine').onclick = async () => { const fid = tid === '@fl' && FL ? FL.fid : null, id = commit(true); if (!id) return; if (fid) { await saving; reFl(fid); return _ol('@fl'); } setTimeout(() => { _ol(id); backBtn(id); }, 60); };
-  const reFl = fid => { const F = flFind(fid); pgSelect(null); FL = { fid, b: Object.assign(JSON.parse(JSON.stringify(F.f.orig)), { id: '@fl' }) }; backBtn('@fl'); };
-  const _lr = libRead; libRead = function () { const L = _lr.apply(this, arguments); if (FINE && L.kind === 'wbfree' && libTarget) { const b = byId(libTarget); if (b && b.lib && b.lib.gb) L.gb = capture(b.lib.gb, L.p); } return L; };
-  { const ok = $('#lbOk'), _k = ok.onclick; ok.onclick = function () { FINE = true; try { return _k.apply(this, arguments); } finally { FINE = false; } }; }
-  const backBtn = id => { const b = id && byId(id), on = !!(b && b.lib && b.lib.gb); $('#lbBk').style.display = on ? '' : 'none'; if (on) $('#lbGB').style.display = 'none'; };
-  // ทางเข้า: ปุ่มบนคลังรูป + ดับเบิลคลิกรูปที่สร้างจากหน้านี้
-  const _ol = openLibrary; openLibrary = function (id) { const b = id && byId(id); if (b && b.lib && b.lib.gb && SHAPE[b.lib.gb.t]) return openBuild(id); $('#lbGB').style.display = id ? 'none' : ''; const r = _ol.apply(this, arguments); backBtn(id); return r; };
-  const bk = document.createElement('button'); bk.className = 'tb'; bk.id = 'lbBk'; bk.style.cssText = 'display:none;margin-right:auto'; bk.textContent = '← กลับไปสร้างเป็นขั้น ๆ'; $('#lbCancel').before(bk);
-  bk.onclick = async () => { const id = libTarget, fid = id === '@fl' && FL ? FL.fid : null; $('#lbOk').click(); if (fid) { await saving; reFl(fid); openBuild('@fl'); } else openBuild(id); };
-  const h = document.createElement('div'); h.id = 'lbGB'; h.style.cssText = 'display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 10px'; h.innerHTML = '<b>สร้างเป็นขั้น ๆ</b>' + Object.entries(SHAPE).map(([k, v]) => `<button class="tb primary" data-gb="${k}">○ ${v.name}</button>`).join(''); $('#dLib h3').after(h);
-  h.onclick = e => { const b = e.target.closest('[data-gb]'); if (b) { closeDlg('#dLib'); openBuild(null, b.dataset.gb); } };
+  // ฟอร์มนี้อยู่ใน #lbForm ซึ่งมีตัวฟังของคลังรูปอยู่ → ไม่ให้เหตุการณ์หลุดออกไป
+  ['input', 'change', 'click'].forEach(t => $f.addEventListener(t, e => e.stopPropagation()));
+  let SES = null, FRESH = false, SW = false; const GK = {};
+  Object.entries(SHAPE).forEach(([t, v]) => { const k = 'gb_' + t; GK[k] = t; LIB[k] = { name: v.name, p: [], gen: () => { const q = v.init(); Object.assign(q, v.thumb || {}); return wbGen(Object.assign(Object.fromEntries(LIB.wbfree.p.map(x => [x[0], x[2]])), build(q).p)); } }; });
+  // วางในหมวดเดิม: แทนวงกลมแบบเก่าในเมนู (แบบเก่ายังเปิดและแก้ในไฟล์เดิมได้)
+  { const put = (n, k, at) => { const c = LIBCAT.find(x => x[1] && x[0].startsWith(n)); if (c && !c[1].includes(k)) c[1].splice(at, 0, k); }; LIBCAT.forEach(c => { if (c[1]) { const i = c[1].indexOf('circ'); if (i >= 0) c[1][i] = 'gb_circ'; } }); put('★', 'gb_circ', 0); put('เรขาคณิตวิเคราะห์', 'gb_circ', 1); const i = LIBCAT.findIndex(c => c[0] === '— ม.ต้น —'); if (i >= 0) LIBCAT.splice(i + 1, 0, ['วงกลม', ['gb_circ']]); }
+  { LIB.circ.name = 'แบบเดิม (คอร์ด เส้นสัมผัส เซกเตอร์)'; const o = Object.assign({}, LIB); Object.keys(o).forEach(k => delete LIB[k]); Object.keys(GK).forEach(k => LIB[k] = o[k]); Object.assign(LIB, o); }   // ค้นหาแล้วขึ้นรูปแบบใหม่ก่อน
+  const setTabs = () => { tabs.classList.toggle('on', !!SES); $$('button', tabs).forEach(b => b.setAttribute('aria-pressed', String(!!SES && b.dataset.m === SES.mode))); };
+  const _lf = libForm; libForm = function (vals) {
+    if (GK[libKind]) { const t = GK[libKind]; if (!SES || SES.t !== t) { SES = { t, id: libTarget, baseW: 0 }; g = SHAPE[t].init(); } SES.mode = 'step'; _lf.call(this, null); $('#lbForm').replaceChildren($f); $('#lbCmap').innerHTML = ''; dlg.classList.add('gbst'); dlg.classList.toggle('wbx', !!SES.id); form(); show(); scr().scrollTop = 0; setTabs(); return; }
+    if (!SW) SES = null; dlg.classList.remove('gbst'); const q = _lf.apply(this, arguments); if (SES) dlg.classList.add('wbx'); setTabs(); return q; };
+  const _lpv = libPrev; libPrev = function () { if (SES && SES.mode === 'step') return; return _lpv.apply(this, arguments); };
+  function go(m) { if (!SES || SES.mode === m) return; const a = document.activeElement; if (a && a.blur) a.blur();
+    if (m === 'fine') { const B = build(g); if (B.err) { toast(B.err); return; } SES.mode = 'fine'; libKind = 'wbfree'; SW = true; try { libForm(B.p); } finally { SW = false; } SES.p0 = JSON.stringify(libRead().p); requestAnimationFrame(() => libPrev()); }
+    else { sync(); libKind = 'gb_' + SES.t; libForm(null); } }
+  function sync() { if (!SES || SES.mode !== 'fine') return; const p = libRead().p; if (JSON.stringify(p) !== SES.p0) { g = capture(g, p); SES.p0 = JSON.stringify(p); } }   // ไม่ได้แก้ = ไม่แตะค่าเดิม
+  tabs.onclick = e => { const b = e.target.closest('[data-m]'); if (b) go(b.dataset.m); };
+  $('#gbReset').onclick = () => { g.off = {}; show(); }; $('#gbFx0').onclick = () => { delete g.fx; show(); };
+  function done() { const a = document.activeElement; if (a && a.blur) a.blur(); const S0 = SES; let p; if (S0.mode === 'fine') { sync(); p = libRead().p; } else { const B = build(g); if (B.err) { toast(B.err); return; } p = B.p; } g.pts && g.pts.forEach(q => delete q._q); const lib = { kind: 'wbfree', p, gb: g }, sv = libSVG({ lib }), W = +(/viewBox="0 0 ([\d.]+)/.exec(sv) || [0, 300])[1], w = Math.max(15, Math.min(100, Math.round(S0.baseW ? W * S0.baseW : W / 658 * 100)));
+    SES = null; closeDlg('#dLib'); if (S0.id) { const b = byId(S0.id); if (!b) return; b.lib = lib; b.w = w; b.svg = sv; rerender(S0.id); changed(true); } else { const b = newBlock('figure', { lib, w }); b.svg = sv; insertBlocks([b]); toast('ลากรูปไปวางตรงไหนก็ได้ · ดับเบิลคลิกเพื่อแก้', 4000); } }
+  { const ok = $('#lbOk'), _k = ok.onclick; ok.onclick = function () { return SES ? done() : _k.apply(this, arguments); }; const ca = $('#lbCancel'), _c = ca.onclick; ca.onclick = function () { SES = null; if (libTarget === '@fl') FL = null; return _c.apply(this, arguments); }; }
+  let saving = Promise.resolve();
+  const _ol = openLibrary; openLibrary = function (id) { const b = id && byId(id), G = b && b.lib && b.lib.gb; SES = null; if (!G || !SHAPE[G.t]) return _ol.apply(this, arguments);
+    g = JSON.parse(JSON.stringify(G)); const o = /viewBox="0 0 ([\d.]+)/.exec(libSVG(b)); SES = { t: G.t, id, baseW: o ? (b.w || 60) / +o[1] : 0 }; const real = b.lib; b.lib = { kind: 'gb_' + G.t, p: {} }; try { return _ol.apply(this, arguments); } finally { b.lib = real; } };
+  window.openFigBuild = (id, t) => { if (id) return openLibrary(id); libKind = 'gb_' + (t || 'circ'); openLibrary(null); };
 
   /* ===================== วางรูปอิสระ ===================== */
   // 1) ล้อมซ้าย/ขวา ของรูปวาด (เอกสารทั่วไป — โหมดโพสต์มีของตัวเองแล้ว)
