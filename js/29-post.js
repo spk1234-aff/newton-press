@@ -1,17 +1,22 @@
 'use strict';
 /* ===================== โหมดโพสต์เพจ (25 ธ.ค. 2569) =====================
-   doc.settings.post = { r: '45' | '11', ws: ระยะวรรค (em), ls: ระยะตัวอักษร (em) } → หน้ากระดาษเป็นสัดส่วนโพสต์เฟซบุ๊ก 1 หน้า = 1 โพสต์
+   doc.settings.post = { r: 'a4' | '45' | '11', ws: ระยะวรรค (em), ls: ระยะตัวอักษร (em) } → หน้ากระดาษเป็นสัดส่วนโพสต์เฟซบุ๊ก 1 หน้า = 1 โพสต์
+   post.bk = true → แบบเฉลยแบบฝึกทักษะ: มีหัว–ท้ายกระดาษ ใช้บล็อกปกติ (หัวข้อ ป้ายข้อ คำถาม วิธีทำ ตอบ) 1 ข้อมีได้หลายหน้า เลขหน้านับในข้อ (1/2)
    เอกสารที่ไม่มี settings.post ไม่ได้รับผลใด ๆ (PAGE_H = 1123 เหมือนเดิม)
    บล็อก: posthead = หัวโพสต์ (วิชา บท หัวข้อย่อย โลโก้) เริ่มหน้าใหม่เสมอ · postq = เลขข้อ + โจทย์ · postans = ตอบ
    ส่งออก PNG: เลือกโฟลเดอร์แล้วสร้างโฟลเดอร์ย่อยข้อละโฟลเดอร์ (Chrome) · Safari/iPad ได้ไฟล์ zip ที่แยกโฟลเดอร์ไว้แล้ว */
 (function () {
-  const RT = { '45': [1080, 1350, 'โพสต์แนวตั้ง 4:5'], '11': [1080, 1080, 'โพสต์จัตุรัส 1:1'] };
+  const RT = { a4: [1080, 1080 * 1123 / 794, 'โพสต์ A4'], '45': [1080, 1350, 'โพสต์แนวตั้ง 4:5'], '11': [1080, 1080, 'โพสต์จัตุรัส 1:1'] };
   const post = () => (doc && doc.settings && doc.settings.post) || null, rt = () => RT[(post() || {}).r] || RT['45'];
   const st = document.createElement('style');
   st.textContent = `
-body.post .sheet{height:var(--postH)}body.post .sheet>*{display:none!important}
+body.post .sheet{height:var(--postH)}body.post:not(.post-bk) .sheet>*{display:none!important}
+body.post-bk .sheet .hw{top:30px;font-size:18px}body.post-bk .sheet .logo{top:12px;height:50px}body.post-bk .sheet .hline{top:70px}body.post-bk .sheet .hwl,body.post-bk .sheet .fwl,body.post-bk .sheet .hline{left:var(--pgL)}body.post-bk .sheet .hwr,body.post-bk .sheet .fwr,body.post-bk .sheet .hline{right:var(--pgL)}
+body.post-bk .sheet .fw{bottom:22px;font-size:16px}body.post-bk .sheet .pn{font-size:16px}
+body.post-bk #flow .b-solution .st{margin-top:6px}body.post-bk #flow .b-solution blockquote{margin:0 0 0 30px!important;padding:0;border:0}:root body.post-bk #flow .b-section{font-size:1.2em;padding:7px 14px 3px;margin:4px 0 6px;border-radius:6px}:root body.post-bk #flow .b-subsection{font-size:1.12em;margin:4px 0 4px;padding-bottom:1px}
+body.post-bk #flow .blk[data-t=figure]+.blk[data-t=solution] .lab{display:none}body.post-bk #flow .blk[data-t=figure]+.blk[data-t=solution] .b-solution{margin-top:0}body.post-bk #flow .figcap{margin:0 0 4px}
 body.post #flow{word-spacing:var(--postWs,.06em);letter-spacing:var(--postLs,.01em);line-break:strict}body.post #flow .katex,body.post #flow svg{word-spacing:0;letter-spacing:0}
-body.post #flow{font-size:var(--pgFs)!important;line-height:var(--pgLh)!important;color:#1f3864}body.post .b-para{margin:0;padding:3px 0}body.post #flow .mx:has(.mfrac){padding:.38em 1px .3em}body.post .b-para>div{padding:1px 0}body.post .blk.po-fl{float:left;width:var(--fw);margin-right:16px}body.post .blk.po-fr{float:right;width:var(--fw);margin-left:16px}body.post .blk.po-fr .figcap:empty,body.post .blk.po-fl .figcap:empty{height:0;margin:0;padding:0;position:absolute;left:0;right:0}body.post .blk.po-fr .b-figure,body.post .blk.po-fl .b-figure{margin:4px 0}
+body.post #flow{font-size:var(--pgFs)!important;line-height:var(--pgLh)!important}body.post:not(.post-bk) #flow{color:#1f3864}body.post .b-para{margin:0;padding:3px 0}body.post #flow .mx:has(.mfrac){padding:.38em 1px .3em}body.post .b-para>div{padding:1px 0}body.post .blk.po-fl{float:left;width:var(--fw);margin-right:16px}body.post .blk.po-fr{float:right;width:var(--fw);margin-left:16px}body.post .blk.po-fr .figcap:empty,body.post .blk.po-fl .figcap:empty{height:0;margin:0;padding:0;position:absolute;left:0;right:0}body.post .blk.po-fr .b-figure,body.post .blk.po-fl .b-figure{margin:4px 0}
 body.post .b-para blockquote{margin:0 0 0 34px!important;padding:0;border:0}
 .b-posthead{background:var(--dark);color:#fff;margin:calc(-1*var(--pgT)) calc(-1*var(--pgL)) 12px;width:794px;box-sizing:border-box;padding:15px 48px 13px;border-bottom:5px solid var(--gold);display:flex;align-items:center;gap:18px;line-height:1.5}
 .b-posthead .po-pt{flex:1;min-width:0}.b-posthead .po-p1{display:flex;justify-content:space-between;gap:16px;font-size:21px}
@@ -26,9 +31,13 @@ body.post .b-para blockquote{margin:0 0 0 34px!important;padding:0;border:0}
   const _pg = pageGeom;
   pageGeom = function (s) {
     const p = s && s.post, r = document.documentElement.style; PAGE_H = p ? Math.round(794 * (RT[p.r] || RT['45'])[1] / 1080) : 1123;
-    document.body.classList.toggle('post', !!p); if (p) { r.setProperty('--postH', PAGE_H + 'px'); r.setProperty('--postWs', (p.ws ?? .06) + 'em'); r.setProperty('--postLs', (p.ls ?? .01) + 'em'); } else { r.removeProperty('--postH'); r.removeProperty('--postWs'); r.removeProperty('--postLs'); }
+    document.body.classList.toggle('post', !!p); document.body.classList.toggle('post-bk', !!(p && p.bk)); if (p) { r.setProperty('--postH', PAGE_H + 'px'); r.setProperty('--postWs', (p.ws ?? .06) + 'em'); r.setProperty('--postLs', (p.ls ?? .01) + 'em'); } else { r.removeProperty('--postH'); r.removeProperty('--postWs'); r.removeProperty('--postLs'); }
     return _pg.apply(this, arguments);
   };
+
+  // แบบเล่ม: เลขหน้านับภายในข้อ เช่น หน้า 1/2
+  const _ds = drawSheets;
+  drawSheets = function () { const r = _ds.apply(this, arguments); if (post() && post().bk) { const I = pagesInfo(); $$('#sheets .pn').forEach(e => { const i = [...$('#sheets').children].indexOf(e.closest('.sheet')), p = I[i], t = p && p.m > 1 ? `หน้า ${p.k}/${p.m}` : ''; if (e.textContent !== t) e.textContent = t; }); } return r; };
 
   /* ---------- บล็อก ---------- */
   Object.assign(TYPES, { posthead: 'หัวโพสต์ (บท หัวข้อย่อย โลโก้)', postq: 'โจทย์ในโพสต์', postans: 'คำตอบในโพสต์' });
@@ -66,14 +75,16 @@ body.post .b-para blockquote{margin:0 0 0 34px!important;padding:0;border:0}
   const safe = t => String(t).replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').replace(/^[. ]+|[. ]+$/g, '').slice(0, 80) || 'โพสต์';
   // ชื่อของแต่ละหน้า: เลขข้อ (เติมศูนย์ให้เรียงถูก) + หัวข้อย่อย
   function pagesInfo() {
+    const bk = !!(post() || {}).bk;
     const n = $('#sheets').childElementCount, P = PAGE_H + PAGE_G, I = Array.from({ length: n }, () => ({ num: '', sub: '', ch: '', head: false }));
-    $$('#flow > .blk').forEach(el => { const b = byId(el.dataset.id), p = I[Math.floor(el.offsetTop / P)]; if (!b || !p) return; if (b.t === 'posthead') { p.head = true; p.sub = plain(b.sub).replace(/^หัวข้อย่อย\s*/, ''); p.ch = plain(b.html); } if (b.t === 'postq' && !p.num) p.num = plain(b.num).replace(/\d+/, d => d.padStart(2, '0')); });
-    let last = null, c = 1; const used = {}; I.forEach((p, i) => { if (!p.head && last) { c++; p.cont = c; p.base = last.base; p.file = last.base + ' (' + c + ')'; p.dir = last.dir; } else { c = 1; let b = safe(p.num || 'หน้า ' + String(i + 1).padStart(2, '0')); if (used[b]) b += ' - ' + (++used[b]); else used[b] = 1; p.base = p.file = b; p.dir = safe(b + (p.sub ? ' ' + p.sub : '')); last = p; } }); return I;
+    $$('#flow > .blk').forEach(el => { const b = byId(el.dataset.id), p = I[Math.floor(el.offsetTop / P)]; if (!b || !p) return; if (b.t === 'posthead') { p.head = true; p.sub = plain(b.sub).replace(/^หัวข้อย่อย\s*/, ''); p.ch = plain(b.html); } if (bk && b.t === 'problem' && !p.num) { const t = plain(b.html); if (/ต่อ\)?$/.test(t)) return; p.head = true; p.num = t.replace(/\d+/, d => d.padStart(2, '0')); } if (bk && b.t === 'subsection' && !p.sub) p.sub = plain(b.html).replace(/^หัวข้อ(ย่อย)?\s*/, '');
+      if (b.t === 'postq' && !p.num) p.num = plain(b.num).replace(/\d+/, d => d.padStart(2, '0')); });
+    let last = null, c = 1; const used = {}; I.forEach((p, i) => { if (!p.head && last) { c++; p.cont = c; p.base = last.base; p.file = last.base + ' (' + c + ')'; p.dir = last.dir; } else { c = 1; let b = safe(p.num || 'หน้า ' + String(i + 1).padStart(2, '0')); if (used[b]) b += ' - ' + (++used[b]); else used[b] = 1; p.base = p.file = b; p.dir = safe(b + (p.sub ? ' ' + p.sub : '')); last = p; } }); if (bk) { let a = 0; for (let i = 1; i <= I.length; i++) if (i === I.length || !I[i].cont) { const m = i - a; for (let j = a; j < i; j++) { I[j].k = j - a + 1; I[j].m = m; if (m > 1) I[j].file = I[a].base + ' (' + (j - a + 1) + ')'; } a = i; } } return I;
   }
   async function pngs(L, each) {
     const zw = $('#zoomwrap'), oz = zw.style.zoom; zw.style.zoom = 1; document.body.classList.add('exporting'); $$('.blk.sel').forEach(x => x.classList.remove('sel')); if (document.activeElement) document.activeElement.blur();
     try { paginate(); await document.fonts.ready; const [w, h] = rt(), k = 2, R = await pageRenderer(w * k / 794);
-      for (let j = 0; j < L.length; j++) { busy(true, `กำลังสร้างรูป ${j + 1}/${L.length}`); const cv = await R(L[j]), o = document.createElement('canvas'); o.width = w * k; o.height = h * k; const g = o.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, o.width, o.height); g.drawImage(cv, 0, 0, o.width, Math.round(PAGE_H * w * k / 794)); await each(L[j], await new Promise(r => o.toBlob(r, 'image/png'))); cv.width = o.width = 0; await npYield(); }
+      for (let j = 0; j < L.length; j++) { busy(true, `กำลังสร้างรูป ${j + 1}/${L.length}`); const cv = await R(L[j]), o = document.createElement('canvas'); o.width = w * k; o.height = Math.round(h * k); const g = o.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, o.width, o.height); g.drawImage(cv, 0, 0, o.width, Math.round(PAGE_H * w * k / 794)); await each(L[j], await new Promise(r => o.toBlob(r, 'image/png'))); cv.width = o.width = 0; await npYield(); }
     } finally { document.body.classList.remove('exporting'); zw.style.zoom = oz; busy(false); }
   }
   async function run(L, sub) {
@@ -87,9 +98,9 @@ body.post .b-para blockquote{margin:0 0 0 34px!important;padding:0;border:0}
     try { await pngs(L, (i, b) => put(I[i], b)); await end(); if (where) toast(`บันทึก ${L.length} รูป ใน “${where}” แล้ว`, 5000); } catch (e) { console.error(e); toast('ส่งออกรูปไม่สำเร็จ: ' + e.message, 5000); }
   }
   window.openPostExport = function () {
-    $$('#dPost').forEach(x => x.remove()); paginate(); const I = pagesInfo(), n = I.length, bad = I.filter(p => p.cont).map(p => p.base), d = document.createElement('div'); d.className = 'dlg-back open'; d.id = 'dPost';
-    d.innerHTML = `<div class="dlg" style="width:480px"><h3 style="margin:0 0 8px">ส่งออกรูปโพสต์ (PNG)</h3><div class="ir"><label>โพสต์</label><select id="poW" style="flex:1"><option value="all">ทั้งหมด ${n} รูป</option>${I.map((p, i) => `<option value="${i}">${esc(p.dir)}${p.cont ? ' (' + p.cont + ')' : ''}</option>`).join('')}</select></div>
-<div class="ir"><label><input type="checkbox" id="poS" checked> แยกโฟลเดอร์ย่อยข้อละโฟลเดอร์</label></div>${bad.length ? `<div style="color:#b03a2e">เนื้อหาล้นไปหน้าถัดไป: ${esc([...new Set(bad)].join(', '))}</div>` : ''}<p class="hint">${window.showDirectoryPicker ? 'กดส่งออก แล้วเลือกโฟลเดอร์สำหรับลงโพสต์' : 'ได้ไฟล์ zip ที่แยกโฟลเดอร์ไว้แล้ว'}</p>
+    $$('#dPost').forEach(x => x.remove()); paginate(); const I = pagesInfo(), n = I.length, bk = !!post().bk, bad = I.filter(p => bk ? p.k > 2 : p.cont).map(p => p.base), d = document.createElement('div'); d.className = 'dlg-back open'; d.id = 'dPost';
+    d.innerHTML = `<div class="dlg" style="width:480px"><h3 style="margin:0 0 8px">ส่งออกรูปโพสต์ (PNG)</h3><div class="ir"><label>โพสต์</label><select id="poW" style="flex:1"><option value="all">ทั้งหมด ${n} รูป</option>${I.map((p, i) => `<option value="${i}">${esc(p.dir)}${p.m > 1 ? ' (' + p.k + '/' + p.m + ')' : p.cont ? ' (' + p.cont + ')' : ''}</option>`).join('')}</select></div>
+<div class="ir"><label><input type="checkbox" id="poS" checked> แยกโฟลเดอร์ย่อยข้อละโฟลเดอร์</label></div>${bad.length ? `<div style="color:#b03a2e">${bk ? 'เกิน 2 หน้า' : 'เนื้อหาล้นไปหน้าถัดไป'}: ${esc([...new Set(bad)].join(', '))}</div>` : ''}<p class="hint">${window.showDirectoryPicker ? 'กดส่งออก แล้วเลือกโฟลเดอร์สำหรับลงโพสต์' : 'ได้ไฟล์ zip ที่แยกโฟลเดอร์ไว้แล้ว'}</p>
 <div style="display:flex;gap:8px;justify-content:flex-end"><button class="tb" data-p="x">ยกเลิก</button><button class="tb primary" data-p="go">ส่งออก</button></div></div>`;
     document.body.appendChild(d); d.onclick = e => { const b = e.target.closest('[data-p]'); if (e.target === d || (b && b.dataset.p === 'x')) { d.remove(); return; } if (b) { const v = $('#poW', d).value, s = $('#poS', d).checked; d.remove(); run(v === 'all' ? I.map((p, i) => i) : [+v], s); } };
   };
@@ -99,12 +110,12 @@ body.post .b-para blockquote{margin:0 0 0 34px!important;padding:0;border:0}
     const bp = $('#bPdf'); if (bp && !bp.dataset.post) { bp.dataset.post = 1; const _p = bp.onclick; bp.onclick = function (e) { if (post()) return openPostExport(); return _p.call(this, e); }; } }
   setTimeout(hook, 2600);
   // PDF ของโพสต์: กระดาษเท่าสัดส่วนโพสต์
-  const _ep = exportPrintPDF; exportPrintPDF = async function () { $$('#postPrint').forEach(x => x.remove()); if (post()) { const mm = 210 * rt()[1] / 1080, s = document.createElement('style'); s.id = 'postPrint'; s.textContent = `@media print{@page{size:210mm ${mm}mm;margin:0}#npPrint .npp{height:${mm - .2}mm!important}}`; document.head.appendChild(s); } return _ep.apply(this, arguments); };
+  const _ep = exportPrintPDF; exportPrintPDF = async function () { $$('#postPrint').forEach(x => x.remove()); if (post()) { const mm = Math.round(210 * rt()[1] / 1080 * 10) / 10, s = document.createElement('style'); s.id = 'postPrint'; s.textContent = `@media print{@page{size:210mm ${mm}mm;margin:0}#npPrint .npp{height:${mm - .2}mm!important}}`; document.head.appendChild(s); } return _ep.apply(this, arguments); };
 
   /* ---------- แม่แบบและเมนูแทรก ---------- */
   const NAME = 'โพสต์เฉลยข้อสอบ (Facebook)', P = h => newBlock('para', { html: h });
-  DOC_TEMPLATES.push([NAME, '1 หน้า = 1 โพสต์ · ส่งออก PNG แยกโฟลเดอร์', () => ({ settings: { name: 'โพสต์เฉลย', hl: '', hr: '', size: 'exam', theme: 'navy', tpl: 'post', nologo: true, hline: 'none', post: { r: '45', ws: .06, ls: .01 }, page: { t: 1.2, b: .6, l: 1.25, r: 1.25, fs: 15, lh: 1.5 } },
-    blocks: [newBlock('posthead', { ex: 'ชื่อชุดข้อสอบ', br: 'Earth &amp; Newton Education', html: 'บท ...', sub: 'หัวข้อย่อย ...' }), newBlock('postq', { num: 'ข้อ 1', html: '' }), P('<b><u>วิธีทำ</u></b>'), P(''), newBlock('postans')] })]);
-  if (typeof TPL_META === 'object') TPL_META[NAME] = ['pr', '1 หน้า = 1 โพสต์ 4:5 · บท หัวข้อย่อย โจทย์ วิธีทำ คำตอบ · ส่งออก PNG', 'banner'];
+  const BK = n => [newBlock('section', { html: 'บท ...', npg: n > 1 }), newBlock('subsection', { html: '...' }), newBlock('problem', { html: 'ข้อ ' + n }), newBlock('question', { html: '' }), newBlock('solution', { html: '<b>แนวคิด</b> ...<div class="st"><b>ขั้นตอนที่ 1</b> ...</div><div class="st"><b>สรุป</b> ...</div>' }), newBlock('answer', { html: '' })];
+  DOC_TEMPLATES.push([NAME, 'แบบเฉลยแบบฝึกทักษะ · 1 ข้อมีได้หลายหน้า · ส่งออก PNG แยกโฟลเดอร์', () => ({ settings: { name: 'โพสต์เฉลย', hl: 'เฉลย ...', hr: 'ปี ...', au: '', ft: 'Earth & Newton Education', size: 'book', theme: 'navy', tpl: 'post', wbh: true, wbo: true, post: { r: 'a4', bk: true, ws: .06, ls: .01 }, page: { t: 2.2, b: 1.5, l: 1.4, r: 1.4, fs: 17, lh: 1.6 } }, blocks: BK(1) })]);
+  if (typeof TPL_META === 'object') TPL_META[NAME] = ['pr', 'แบบเฉลยแบบฝึกทักษะ ขนาด A4 ไม่เกิน 2 หน้าต่อข้อ · แนวคิด ขั้นตอน สรุป ตอบ · ส่งออก PNG', 'banner'];
   if (typeof npInsertMenuGroup === 'function') { const _g = npInsertMenuGroup; window.npInsertMenuGroup = () => _g() + (post() ? '<div class="g"><div class="hd">โพสต์เพจ</div><button data-ins="posthead">โพสต์ใหม่ (หัวโพสต์)</button><button data-ins="postq">โจทย์</button><button data-ins="postans">คำตอบ</button></div>' : ''); }
 })();
