@@ -11,12 +11,12 @@
   const st = document.createElement('style');
   st.textContent = `
 body.post .sheet{height:var(--postH)}body.post:not(.post-bk) .sheet>*{display:none!important}
-body.post-bk .sheet .hw{top:30px;font-size:18px}body.post-bk .sheet .logo{top:12px;height:50px}body.post-bk .sheet .hline{top:70px}body.post-bk .sheet .hwl,body.post-bk .sheet .fwl,body.post-bk .sheet .hline{left:var(--pgL)}body.post-bk .sheet .hwr,body.post-bk .sheet .fwr,body.post-bk .sheet .hline{right:var(--pgL)}
-body.post-bk .sheet .fw{bottom:22px;font-size:16px}body.post-bk .sheet .pn{font-size:16px}
-body.post-bk #flow .b-solution .st{margin-top:6px}body.post-bk #flow .b-solution blockquote{margin:0 0 0 30px!important;padding:0;border:0}:root body.post-bk #flow .b-section{font-size:1.2em;padding:7px 14px 3px;margin:4px 0 6px;border-radius:6px}:root body.post-bk #flow .b-subsection{font-size:1.12em;margin:4px 0 4px;padding-bottom:1px}
+body.post-lg .sheet .hw{top:30px;font-size:18px}body.post-lg .sheet .logo{top:12px;height:50px}body.post-lg .sheet .hline{top:70px}body.post-lg .sheet .hwl,body.post-lg .sheet .fwl,body.post-lg .sheet .hline{left:var(--pgL)}body.post-lg .sheet .hwr,body.post-lg .sheet .fwr,body.post-lg .sheet .hline{right:var(--pgL)}
+body.post-lg .sheet .fw{bottom:22px;font-size:16px}body.post-lg .sheet .pn{font-size:16px}
+body.post-bk #flow .b-solution .st{margin-top:6px}body.post-bk #flow .b-solution blockquote{margin:0 0 0 30px!important;padding:0;border:0}:root body.post-lg #flow .b-section{font-size:1.2em;padding:7px 14px 3px;margin:4px 0 6px;border-radius:6px}:root body.post-lg #flow .b-subsection{font-size:1.12em;margin:4px 0 4px;padding-bottom:1px}
 body.post-bk #flow .blk[data-t=figure]+.blk[data-t=solution] .lab{display:none}body.post-bk #flow .blk[data-t=figure]+.blk[data-t=solution] .b-solution{margin-top:0}body.post-bk #flow .figcap{margin:0 0 4px}
 body.post #flow{word-spacing:var(--postWs,.06em);letter-spacing:var(--postLs,.01em);line-break:strict}body.post #flow .katex,body.post #flow svg{word-spacing:0;letter-spacing:0}
-body.post #flow{font-size:var(--pgFs)!important;line-height:var(--pgLh)!important}body.post:not(.post-bk) #flow{color:#1f3864}body.post .b-para{margin:0;padding:3px 0}body.post #flow .mx:has(.mfrac){padding:.38em 1px .3em}body.post .b-para>div{padding:1px 0}body.post .blk.po-fl{float:left;width:var(--fw);margin-right:16px}body.post .blk.po-fr{float:right;width:var(--fw);margin-left:16px}body.post .blk.po-fr .figcap:empty,body.post .blk.po-fl .figcap:empty{height:0;margin:0;padding:0;position:absolute;left:0;right:0}body.post .blk.po-fr .b-figure,body.post .blk.po-fl .b-figure{margin:4px 0}
+body.post:not(.post-a4) #flow{font-size:var(--pgFs)!important;line-height:var(--pgLh)!important}body.post:not(.post-bk) #flow{color:#1f3864}body.post .b-para{margin:0;padding:3px 0}body.post:not(.post-a4) #flow .mx:has(.mfrac){padding:.38em 1px .3em}body.post .b-para>div{padding:1px 0}body.post .blk.po-fl{float:left;width:var(--fw);margin-right:16px}body.post .blk.po-fr{float:right;width:var(--fw);margin-left:16px}body.post .blk.po-fr .figcap:empty,body.post .blk.po-fl .figcap:empty{height:0;margin:0;padding:0;position:absolute;left:0;right:0}body.post .blk.po-fr .b-figure,body.post .blk.po-fl .b-figure{margin:4px 0}
 body.post .b-para blockquote{margin:0 0 0 34px!important;padding:0;border:0}
 .b-posthead{background:var(--dark);color:#fff;margin:calc(-1*var(--pgT)) calc(-1*var(--pgL)) 12px;width:794px;box-sizing:border-box;padding:15px 48px 13px;border-bottom:5px solid var(--gold);display:flex;align-items:center;gap:18px;line-height:1.5}
 .b-posthead .po-pt{flex:1;min-width:0}.b-posthead .po-p1{display:flex;justify-content:space-between;gap:16px;font-size:21px}
@@ -31,7 +31,7 @@ body.post .b-para blockquote{margin:0 0 0 34px!important;padding:0;border:0}
   const _pg = pageGeom;
   pageGeom = function (s) {
     const p = s && s.post, r = document.documentElement.style; PAGE_H = p ? Math.round(794 * (RT[p.r] || RT['45'])[1] / 1080) : 1123;
-    document.body.classList.toggle('post', !!p); document.body.classList.toggle('post-bk', !!(p && p.bk)); if (p) { r.setProperty('--postH', PAGE_H + 'px'); r.setProperty('--postWs', (p.ws ?? .06) + 'em'); r.setProperty('--postLs', (p.ls ?? .01) + 'em'); } else { r.removeProperty('--postH'); r.removeProperty('--postWs'); r.removeProperty('--postLs'); }
+    document.body.classList.toggle('post', !!p); document.body.classList.toggle('post-bk', !!(p && p.bk)); document.body.classList.toggle('post-a4', !!(p && p.r === 'a4')); document.body.classList.toggle('post-lg', !!(p && p.bk && p.r !== 'a4')); if (p) { r.setProperty('--postH', PAGE_H + 'px'); r.setProperty('--postWs', (p.ws ?? .06) + 'em'); r.setProperty('--postLs', (p.ls ?? .01) + 'em'); } else { r.removeProperty('--postH'); r.removeProperty('--postWs'); r.removeProperty('--postLs'); }
     return _pg.apply(this, arguments);
   };
 
@@ -115,7 +115,7 @@ body.post .b-para blockquote{margin:0 0 0 34px!important;padding:0;border:0}
   /* ---------- แม่แบบและเมนูแทรก ---------- */
   const NAME = 'โพสต์เฉลยข้อสอบ (Facebook)', P = h => newBlock('para', { html: h });
   const BK = n => [newBlock('section', { html: 'บท ...', npg: n > 1 }), newBlock('subsection', { html: '...' }), newBlock('problem', { html: 'ข้อ ' + n }), newBlock('question', { html: '' }), newBlock('solution', { html: '<b>แนวคิด</b> ...<div class="st"><b>ขั้นตอนที่ 1</b> ...</div><div class="st"><b>สรุป</b> ...</div>' }), newBlock('answer', { html: '' })];
-  DOC_TEMPLATES.push([NAME, 'แบบเฉลยแบบฝึกทักษะ · 1 ข้อมีได้หลายหน้า · ส่งออก PNG แยกโฟลเดอร์', () => ({ settings: { name: 'โพสต์เฉลย', hl: 'เฉลย ...', hr: 'ปี ...', au: '', ft: 'Earth & Newton Education', size: 'book', theme: 'navy', tpl: 'post', wbh: true, wbo: true, post: { r: 'a4', bk: true, ws: .06, ls: .01 }, page: { t: 2.2, b: 1.5, l: 1.4, r: 1.4, fs: 17, lh: 1.6 } }, blocks: BK(1) })]);
+  DOC_TEMPLATES.push([NAME, 'แบบเฉลยแบบฝึกทักษะ · 1 ข้อมีได้หลายหน้า · ส่งออก PNG แยกโฟลเดอร์', () => ({ settings: { name: 'โพสต์เฉลย', hl: 'เฉลย ...', hr: 'ปี ...', au: '', ft: 'Earth & Newton Education', size: 'book', theme: 'navy', tpl: 'post', wbh: true, wbo: true, post: { r: 'a4', bk: true, ws: 0, ls: 0 } }, blocks: BK(1) })]);
   if (typeof TPL_META === 'object') TPL_META[NAME] = ['pr', 'แบบเฉลยแบบฝึกทักษะ ขนาด A4 ไม่เกิน 2 หน้าต่อข้อ · แนวคิด ขั้นตอน สรุป ตอบ · ส่งออก PNG', 'banner'];
   if (typeof npInsertMenuGroup === 'function') { const _g = npInsertMenuGroup; window.npInsertMenuGroup = () => _g() + (post() ? '<div class="g"><div class="hd">โพสต์เพจ</div><button data-ins="posthead">โพสต์ใหม่ (หัวโพสต์)</button><button data-ins="postq">โจทย์</button><button data-ins="postans">คำตอบ</button></div>' : ''); }
 })();
