@@ -743,7 +743,7 @@ flowEl.addEventListener('click', e => {
   const btn = e.target.closest('[data-act]');
   if (btn) { e.preventDefault(); blockAction(btn.dataset.act, btn.closest('.blk').dataset.id, btn); return; }
   const mx = e.target.closest('.mx');
-  if (mx) { openMath(mx); return; }
+  if (mx) { if (!(window.npQuick && npQuick(mx))) openMath(mx); return; }
 });
 flowEl.addEventListener('dblclick', e => {
   const f = e.target.closest('.b-figure'); if (f) { const id = f.closest('.blk').dataset.id; if (byId(id).lib) openLibrary(id); else openFigure(id); }
