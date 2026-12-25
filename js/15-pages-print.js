@@ -118,7 +118,6 @@ function pgEls() {
 }
 function pgTarget(img) {
   const blk = img.closest('.blk'); if (!blk) return null;
-  if (img.classList.contains('flimg')) return { img, fl: true, blk, id: blk.dataset.id, b: byId(blk.dataset.id), fid: img.dataset.fid };
   if (img.classList.contains('ii')) return { img, inl: true, blk, ed: img.closest('[contenteditable="true"]') };
   return { img, inl: false, blk, id: blk.dataset.id, b: byId(blk.dataset.id) };
 }
@@ -130,8 +129,7 @@ function pgSelect(img) {
 }
 function pgReselect() { // หลังวาดบล็อกใหม่ หา <img> ตัวใหม่
   const T = PG.T; if (!T) return; if (T.img.isConnected) { pgPos(); return; }
-  if (T.fl) { const el = $(`#flow img.flimg[data-fid="${T.fid}"]`); if (el) { PG.T = null; pgSelect(el); return; } }
-  else if (!T.inl) { const el = $(`.blk[data-id="${T.id}"] .b-image img`); if (el) { PG.T = null; pgSelect(el); return; } }
+  if (!T.inl) { const el = $(`.blk[data-id="${T.id}"] .b-image img`); if (el) { PG.T = null; pgSelect(el); return; } }
   pgSelect(null);
 }
 function pgLoop() { cancelAnimationFrame(PG.raf); const f = () => { if (!PG.T) return; if (!PG.T.img.isConnected) { pgReselect(); if (!PG.T) return; } if (!PG.drag) pgPos(); PG.raf = requestAnimationFrame(f); }; PG.raf = requestAnimationFrame(f); }
@@ -321,7 +319,7 @@ document.addEventListener('pointerdown', e => {
     const blk = img.closest('.blk'); if (blk && blk.dataset.id !== curId) selectBlock(blk.dataset.id);
     pgSelect(img); PG.drag = { kind: 'maybe', x: e.clientX, y: e.clientY, id: e.pointerId }; return;
   }
-  if (PG.T) pgSelect(null);
+  if (PG.T && !(PG.T.fl && !e.target.closest('#scroller'))) pgSelect(null);
 }, true);
 function pgStartResize(e, k) {
   const T = PG.T, r = T.img.getBoundingClientRect(), z = pgZ(T.img);
@@ -371,6 +369,7 @@ document.addEventListener('pointerup', e => {
   }
 }, true);
 document.addEventListener('keydown', e => {
+  if (PG.T && PG.T.fl) return; // วัตถุลอย: ดู 32-objects.js
   if (!PG.T || e.isComposing) return;
   if (e.key === 'Escape') { pgSelect(null); return; }
   const a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return;
@@ -818,7 +817,7 @@ async function exportPrintPDF() {
     if (typeof npGradFix === 'function') npGradFix(st);
     npFitLocked(st, cl); const XZ = typeof npExportZoom === 'function' ? npExportZoom() : 1; // จัดหน้าพิมพ์ที่ zoom เท่าจอ (ดู 13-export.js)
     $$('.katex-mathml', st).forEach(e => e.remove()); // สำเนา MathML ที่ซ่อนอยู่ ไม่แสดงผล → ตัดออกให้หน้าต่างพิมพ์เบาลง
-    const rng = orig.map(el => { const t = el.offsetTop, b = t + Math.max(1, el.offsetHeight); return [Math.floor(t / P), Math.floor((b - 1) / P)]; });
+    const rng = orig.map(el => { const [t, b] = npFlSpan(el); return [Math.floor(t / P), Math.floor((b - 1) / P)]; });
     const full = cl.map(e => e.innerHTML), sh = $$('#sheets > *', st), shFull = sh.map(e => e.innerHTML);
     root = document.createElement('div'); root.id = 'npPrint'; root.className = 'exporting';
     const PSET = (window.NP_PAGES && NP_PAGES.length) ? new Set(NP_PAGES) : null;

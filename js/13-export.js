@@ -192,7 +192,7 @@ async function pageRenderer(scale = 2.5) {
   npFitLocked(st, cl); let XZ = 1; // XZ: zoom ของหน้าส่งออกให้จัดหน้าตรงกับบนจอ (กำหนดหลังตรวจภาพ SVG ด้านล่าง)
   const P = PAGE_H + PAGE_G;
   // ใส่เฉพาะเนื้อหาของหน้าที่กำลังวาด (กล่องอื่นเว้นว่างแต่คงความสูงไว้) — ไฟล์ภาพเล็กลงมาก และ Safari ไม่ทิ้งรูปภาพ
-  const rng = orig.map(el => { const t = el.offsetTop, b = t + Math.max(1, el.offsetHeight); return [Math.floor(t / P), Math.floor((b - 1) / P)]; });
+  const rng = orig.map(el => { const [t, b] = npFlSpan(el); return [Math.floor(t / P), Math.floor((b - 1) / P)]; });
   const sh = $$('#sheets > *', st), full = cl.map(e => e.innerHTML), shFull = sh.map(e => e.innerHTML); let curPg = -1; const stOn = cl.map(() => true), shOn = sh.map(() => true);
   const xmlFor = (i, j = i) => {
     const key = i + ':' + j;

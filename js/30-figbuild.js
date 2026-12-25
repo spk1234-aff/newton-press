@@ -20,7 +20,7 @@
 #gbF input[type=number]{width:76px}#gbF .n1{width:52px}#gbF .n2{width:104px}#gbF .n3{width:220px}#gbF .x{margin-left:auto;padding:0 9px;min-height:30px}#gbF .tb{font-size:16px;min-height:30px}
 #gbP{border:1px solid var(--ui-line);border-radius:12px;background:#fff;padding:10px;text-align:center;min-height:240px}#gbP svg{max-width:100%;max-height:56vh;height:auto;touch-action:none}
 #gbP .h{fill:transparent;cursor:move}#gbP .h:hover{stroke:#2f7de1;stroke-dasharray:4 3}#gbE{color:#b03a2e;font-size:16.5px;min-height:1.4em}
-.flsvg{position:absolute;z-index:6;pointer-events:none}.flsvg svg{width:100%!important;height:auto;display:block}#flow img.flimg.vec{object-fit:none;object-position:-9999px -9999px}
+
 #flow .blk.fl-l .b-figure,#flow .blk.fl-r .b-figure{margin:2px 0 4px}#flow .blk.fl-l .b-figure svg,#flow .blk.fl-r .b-figure svg{width:100%!important}
 #flow .b-figure svg{cursor:move}.fgghost{position:fixed;z-index:9999;pointer-events:none;opacity:.75;outline:1.5px dashed #2f7de1}`;
   document.head.appendChild(css);
@@ -262,9 +262,7 @@
   // 1) ล้อมซ้าย/ขวา ของรูปวาด (เอกสารทั่วไป — โหมดโพสต์มีของตัวเองแล้ว)
   const isPost = () => !!(doc && doc.settings && doc.settings.post);
   const _fb = fillBlock; fillBlock = function (el, b) { _fb.apply(this, arguments);
-    if (b.t === 'figure' && !isPost()) { const w = b.wrap === 'l' || b.wrap === 'r'; el.classList.toggle('fl-l', b.wrap === 'l'); el.classList.toggle('fl-r', b.wrap === 'r'); if (w) el.style.setProperty('--fw', (b.w || 40) + '%'); }
-    $$(':scope > .flsvg', el).forEach(x => x.remove()); (b.fl || []).forEach(f => { if (!f.orig || f.orig.t !== 'figure') return; const im = $(`:scope > img.flimg[data-fid="${f.fid}"]`, el); if (!im) return; let sv = ''; try { sv = f.orig.lib ? libSVG(f.orig) : f.orig.svg; } catch (e) { } if (!sv) return;
-      const d = document.createElement('div'); d.className = 'flsvg'; d.innerHTML = sv; im.classList.add('vec'); const sy = () => { d.style.left = im.style.left; d.style.top = im.style.top; d.style.width = im.style.width; }; sy(); new MutationObserver(sy).observe(im, { attributes: true, attributeFilter: ['style'] }); im.after(d); }); };
+    if (b.t === 'figure' && !isPost()) { const w = b.wrap === 'l' || b.wrap === 'r'; el.classList.toggle('fl-l', b.wrap === 'l'); el.classList.toggle('fl-r', b.wrap === 'r'); if (w) el.style.setProperty('--fw', (b.w || 40) + '%'); } };
   const _tb = toolButtons; toolButtons = function (b) { const r = _tb.apply(this, arguments); return b.t !== 'figure' ? r : r.replace('<button data-act="fedit"', `<button data-act="fgl" title="ชิดซ้าย ข้อความอยู่ข้างรูป">◧</button><button data-act="fgr" title="ชิดขวา ข้อความอยู่ข้างรูป">◨</button><button data-act="fgf" title="วางอิสระ (หรือลากรูปได้เลย)">✥</button><button data-act="fedit"`); };
   const _ba = blockAction; blockAction = function (act, id) { if (!/^fg[lrf]$/.test(act)) return _ba.apply(this, arguments); const b = byId(id); if (!b) return; if (act === 'fgf') { flFromBlock(id); return; } const v = act[2]; if (b.wrap === v) { delete b.wrap; if (b.w0) { b.w = b.w0; delete b.w0; } } else { if (!b.wrap && (b.w || 60) > 50) { b.w0 = b.w || 60; b.w = 40; } b.wrap = v; } rerender(id); changed(true); schedulePaginate(); refreshInspector(); };
 
@@ -276,20 +274,12 @@
   addEventListener('touchmove', e => { if (fd) e.preventDefault(); }, { capture: true, passive: false });
   addEventListener('pointerup', async e => { if (!fd) return; const d = fd, dx = e.clientX - d.x, dy = e.clientY - d.y, go = !!d.gh; stopD(); if (!go) return; const sup = q => { q.stopPropagation(); q.preventDefault(); }; addEventListener('click', sup, { capture: true, once: true }); setTimeout(() => removeEventListener('click', sup, true), 60); await drop(d.id, d.r.left + dx, d.r.top + dy); }, true);
   addEventListener('pointercancel', stopD, true); addEventListener('keydown', e => { if (fd && e.key === 'Escape') { e.stopPropagation(); stopD(); } }, true);
-  async function drop(id, cx, cy) {
-    const b = byId(id), el = $(`.blk[data-id="${id}"]`), sv = el && $('svg', el); if (!b || !sv) return; if (doc.blocks.length < 2) { const nb = newBlock('para', { html: '' }); doc.blocks.push(nb); }
-    const src = await flSrcOf(b, sv); if (!src) return; const fl = $('#flow'), fr = fl.getBoundingClientRect(), z = fr.width / fl.offsetWidth || 1, w = Math.round(sv.getBoundingClientRect().width / z), X0 = (cx - fr.left) / z, Y0 = (cy - fr.top) / z;
-    const orig = JSON.parse(JSON.stringify(b)); delete orig.id; const f = { fid: flId(), src, x: 0, y: 0, w, orig }; pgSelect(null); doc.blocks.splice(idx(id), 1); curId = null; renderAll(); paginate();
-    const top = e => { let y = 0; for (let n = e; n && n !== fl; n = n.offsetParent) y += n.offsetTop; return y; }, lf = e => { let x = 0; for (let n = e; n && n !== fl; n = n.offsetParent) x += n.offsetLeft; return x; }; let at = null; for (const e of $$('#flow > .blk')) { if (top(e) <= Y0) at = e; else break; } at = at || $('#flow > .blk');
-    f.x = Math.round(X0 - lf(at)); f.y = Math.round(Y0 - top(at)); const a = byId(at.dataset.id); a.fl = (a.fl || []).concat(f); rerender(a.id); changed(true); schedulePaginate(); refreshInspector(); setTimeout(() => { const n = $(`#flow img.flimg[data-fid="${f.fid}"]`); if (n) pgSelect(n); }, 60); toast(`วางอิสระแล้ว · ${typeof IS_MAC !== 'undefined' && IS_MAC ? '⌘' : 'Ctrl+'}Z เพื่อย้อนกลับ`);
-  }
+  async function drop(id, cx, cy) { const r = $('#flow').getBoundingClientRect(), z = r.width / $('#flow').offsetWidth || 1; await npFree(id, (cx - r.left) / z, (cy - r.top) / z); }
   // 3) แก้รูปลอยได้โดยไม่ต้องใส่กลับในบรรทัด: ใช้บล็อกสมมติ '@fl'
   let FL = null; const _by = byId; byId = function (id) { return id === '@fl' ? (FL && FL.b) : _by.apply(this, arguments); };
   const _rr = rerender; rerender = function (id) { if (id !== '@fl') return _rr.apply(this, arguments); const q = FL; FL = null; if (q) saving = save(q); };
   async function save(q) { const F = flFind(q.fid); if (!F) return; const o = JSON.parse(JSON.stringify(q.b)); delete o.id; if (o.lib) o.svg = libSVG(o); const old = F.f.orig, box = document.createElement('div'), nw = s => { const m = /viewBox="0 0 ([\d.]+)/.exec(s || ''); return m ? +m[1] : 0; }, a = nw(old.lib ? libSVG(old) : old.svg), c = nw(o.svg); if (a && c) F.f.w = Math.max(40, Math.round(F.f.w * c / a));
-    box.style.cssText = `position:absolute;left:0;top:0;visibility:hidden;width:${F.f.w}px`; box.innerHTML = o.svg; document.body.appendChild(box); const v = $('svg', box); v.style.width = '100%'; v.style.height = 'auto'; const src = await flSrcOf(o, v); box.remove(); if (src) F.f.src = src; F.f.orig = o; _rr(F.b.id); changed(true); schedulePaginate(); setTimeout(() => { const n = $(`#flow img.flimg[data-fid="${q.fid}"]`); if (n) pgSelect(n); }, 60); }
+    box.style.cssText = `position:absolute;left:0;top:0;visibility:hidden;width:${F.f.w}px`; box.innerHTML = o.svg; document.body.appendChild(box); const v = $('svg', box); v.style.width = '100%'; v.style.height = 'auto'; const src = await flSrcOf(o, v); box.remove(); if (src) F.f.src = src; F.f.orig = o; _rr(F.b.id); changed(true); schedulePaginate(); npObjSel(q.fid, 60); }
   function editFl(fid) { const F = flFind(fid); if (!F || !F.f.orig || F.f.orig.t !== 'figure') return false; pgSelect(null); FL = { fid, b: Object.assign(JSON.parse(JSON.stringify(F.f.orig)), { id: '@fl' }) }; if (FL.b.lib) openLibrary('@fl'); else openFigure('@fl'); return true; }
-  addEventListener('dblclick', e => { const im = e.target.closest && e.target.closest('#flow img.flimg'); if (im && editFl(im.dataset.fid)) { e.preventDefault(); e.stopPropagation(); } }, true);
-  const _bar = flBar; flBar = function () { _bar.apply(this, arguments); const F = PG.T && flFind(PG.T.fid); if (F && F.f.orig && F.f.orig.t === 'figure') { const b = document.createElement('button'); b.dataset.a = 'fledit'; b.textContent = '✎ แก้รูป'; const p = $('#ibar .sep'); p ? p.after(b) : $('#ibar').prepend(b); } };
-  addEventListener('click', e => { const b = e.target.closest && e.target.closest('#ibar [data-a="fledit"]'); if (b && PG.T) { e.stopImmediatePropagation(); editFl(PG.T.fid); } }, true);
+  window.npEditFl = editFl;
 })();

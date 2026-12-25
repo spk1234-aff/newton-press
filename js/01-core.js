@@ -717,7 +717,7 @@ flowEl.addEventListener('keydown', e => {
   }
   if (e.key === 'Backspace' && isEmptyEd(t) && edsOf(blk).length === 1 && !['chapter', 'cover', 'examcover'].includes(type) && doc.blocks.length > 1) {
     e.preventDefault(); const id = blk.dataset.id; const prev = blk.previousElementSibling;
-    doc.blocks.splice(idx(id), 1); curId = null; renderAll(); changed(true);
+    if (window.npKeepFl) npKeepFl(id); doc.blocks.splice(idx(id), 1); curId = null; renderAll(); changed(true);
     setTimeout(() => { const p = prev && $(`.blk[data-id="${prev.dataset.id}"]`); const eds = p ? edsOf(p) : []; if (eds.length) { selectBlock(p.dataset.id); placeCaretEnd(eds[eds.length - 1]); } }, 30);
     return;
   }
@@ -749,7 +749,7 @@ flowEl.addEventListener('dblclick', e => {
   const dv = e.target.closest('.b-divide'); if (dv) openDivision(dv.closest('.blk').dataset.id);
 });
 function blockAction(act, id, btn) {
-  const i = idx(id), b = doc.blocks[i];
+  const i = idx(id), b = doc.blocks[i] || byId(id);
   if (act === 'up' && i > 0) { doc.blocks.splice(i - 1, 0, doc.blocks.splice(i, 1)[0]); renderAll(); }
   else if (act === 'down' && i < doc.blocks.length - 1) { doc.blocks.splice(i + 1, 0, doc.blocks.splice(i, 1)[0]); renderAll(); }
   else if (act === 'dup') { const c = JSON.parse(JSON.stringify(b)); c.id = uid(); doc.blocks.splice(i + 1, 0, c); renderAll(); }
@@ -879,7 +879,7 @@ function buildInsertMenu() {
   const bx = ks => ks.map(k => `<button data-box="${k}"><span class="dot" style="background:${BOXCOL[k]}"></span>${BOXES[k]}</button>`).join('');
   h += grp('กล่องคณิตศาสตร์', bx(['def', 'thmf', 'lem', 'cor', 'prop', 'axm', 'formula', 'rule', 'crit', 'notat', 'conv', 'proof', 'cex', 'conj', 'algo']));
   h += grp('กล่องการเรียนรู้', bx(['thm', 'key', 'obj', 'prior', 'tip', 'note', 'remark', 'warn', 'caution2', 'try', 'exam', 'app', 'hist', 'link', 'write', 'inst', 'recap', 'plain']));
-  h += grp('รูป ตาราง และสื่อ', `<button data-ins="lib">วาดรูป…</button><button data-ins="image">รูปภาพจากเครื่อง</button>` + btns(['table', 'divide', 'timeline', 'people']));
+  h += grp('รูป ตาราง และสื่อ', `<button data-ins="lib">วาดรูป…</button><button data-ins="image">รูปภาพจากเครื่อง</button><button data-objnew="t">กล่องข้อความ (วางอิสระ)</button><button data-objnew="e">สมการ (วางอิสระ)</button>` + btns(['table', 'divide', 'timeline', 'people']));
   h += grp('หน้าพิเศษ', btns(['cover', 'examcover', 'part', 'asheet'].concat(TYPES.scoresum ? ['scoresum'] : [])));
   h += grp('เฉลยข้อสอบ', btns(['soltitle', 'keytable', 'solhead', 'h3']));
   if (TYPES.wbban) h += grp('แบบฝึกทักษะ', btns(['wbban', 'skull', 'reflect']));

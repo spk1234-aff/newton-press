@@ -391,106 +391,10 @@ async function sgSyncDown() {
 /* ===================== รูป/ลายเซ็นลอยอิสระ =====================
    วางได้ทุกตำแหน่งบนหน้ากระดาษ ลากย้ายได้อิสระ (ไม่ดันข้อความ) · ผูกกับส่วนที่อยู่ใต้รูป จึงเลื่อนตามเนื้อหา
    เก็บใน b.fl = [{ fid, src, x, y, w, sig }] — x, y เป็น px จากมุมซ้ายบนของกล่อง */
-(function () {
-  const s = document.createElement('style');
-  s.textContent = `#flow img.flimg{position:absolute;z-index:6;max-width:none;cursor:move;-webkit-user-drag:none;user-select:none;-webkit-user-select:none;touch-action:none}
-#flow img.flimg:hover{outline:1px dashed #2f7de1aa}
-.fldragging,.fldragging *{cursor:move!important}`;
-  document.head.appendChild(s);
-})();
+// การวาด ลาก ย่อขยาย หมุน และแถบเครื่องมือของวัตถุลอย อยู่ใน 32-objects.js (กำหนดฟังก์ชันด้านล่างใหม่)
 const flId = () => 'f' + Math.random().toString(36).slice(2, 9);
-// วาดรูปลอยของกล่อง
-const _fbFl = fillBlock;
-fillBlock = function (el, b) {
-  _fbFl(el, b); $$(':scope > img.flimg', el).forEach(x => x.remove());
-  (b.fl || []).forEach(f => { const im = document.createElement('img'); im.className = 'flimg' + (f.sig ? ' sig' : ''); im.dataset.fid = f.fid; im.alt = f.sig ? 'ลายเซ็น' : 'รูป'; im.draggable = false; im.src = f.src; Object.assign(im.style, { left: f.x + 'px', top: f.y + 'px', width: f.w + 'px' }); if (f.look) pgApplyLook(im, f.look); el.appendChild(im); });
-};
 function flFind(fid) { for (const b of doc.blocks) { const f = (b.fl || []).find(x => x.fid === fid); if (f) return { b, f }; } return null; }
-function flSave(T) { const r = flFind(T.fid); if (!r) return; r.f.w = Math.round(parseFloat(T.img.style.width) || r.f.w); changed(true); }
-function flRemove(id, fid) { const b = byId(id); if (!b || !b.fl) return; b.fl = b.fl.filter(x => x.fid !== fid); if (!b.fl.length) delete b.fl; const im = $(`#flow img.flimg[data-fid="${fid}"]`); if (im) im.remove(); changed(true); toast('ลบแล้ว'); }
-function flBar() {
-  $('#ibar').innerHTML = '<span style="padding:0 8px;color:var(--ui-mute);font-size:14px">✥ ลากเพื่อย้ายได้อิสระ</span><span class="sep"></span><button data-a="flinl" title="กลับไปอยู่ในบรรทัดข้อความ">▭ ใส่ในบรรทัด</button><button data-a="flfront" title="ซ้อนไว้บนสุด">⬆ บนสุด</button><button data-a="del" title="ลบ">🗑</button>';
-}
-// ปุ่มบนแถบของรูปลอย
-document.addEventListener('click', e => {
-  const b = e.target.closest && e.target.closest('#ibar [data-a="flinl"], #ibar [data-a="flfront"]'); if (!b || !PG.T || !PG.T.fl) return; e.stopImmediatePropagation();
-  const T = PG.T, r = flFind(T.fid); if (!r) return;
-  if (b.dataset.a === 'flfront') { r.b.fl = r.b.fl.filter(x => x !== r.f); r.b.fl.push(r.f); rerender(r.b.id); changed(true); pgReselect(); return; }
-  // ใส่กลับในบรรทัด: ไปไว้ท้ายข้อความช่องแรกของกล่อง (หรือกล่องข้อความใหม่)
-  pgSelect(null); r.b.fl = r.b.fl.filter(x => x !== r.f); if (!r.b.fl.length) delete r.b.fl;
-  const el = $(`.blk[data-id="${r.b.id}"]`); rerender(r.b.id); const ed = edsOf($(`.blk[data-id="${r.b.id}"]`))[0];
-  const im = document.createElement('img'); im.className = 'ii' + (r.f.sig ? ' sig' : ''); im.src = r.f.src; im.draggable = false; im.style.width = r.f.w + 'px';
-  if (ed) { ed.appendChild(im); syncFrom(ed); } else { const nb = newBlock('para', { html: '' }); doc.blocks.splice(idx(r.b.id) + 1, 0, nb); nb.html = im.outerHTML; renderAll(); }
-  changed(true); schedulePaginate();
-}, true);
-// แปลงรูปในบรรทัด → ลอยอิสระ (คงตำแหน่งเดิมบนจอ)
-function flFromImg(T) {
-  if (!T || !T.inl) return; const img = T.img, blk = img.closest('.blk'), z = pgZ(img), r = img.getBoundingClientRect(), br = blk.getBoundingClientRect();
-  const b = byId(blk.dataset.id); const f = { fid: flId(), src: img.src, x: Math.round((r.left - br.left) / z), y: Math.round((r.top - br.top) / z), w: Math.round(r.width / z) };
-  if (img.classList.contains('sig')) f.sig = true; const lk = pgLookOfInline(img); if (Object.keys(lk).length) f.look = lk;
-  const ed = T.ed; pgSelect(null); const w = img.closest('.sigw'); (w || img).remove(); if (ed) syncFrom(ed);
-  b.fl = (b.fl || []).concat(f); rerender(b.id); changed(true); schedulePaginate();
-  setTimeout(() => { const n = $(`#flow img.flimg[data-fid="${f.fid}"]`); if (n) pgSelect(n); }, 40);
-  toast('ลากไปวางตรงไหนก็ได้บนหน้ากระดาษ');
-}
-// เพิ่มรูปลอยที่ตำแหน่งบนจอ (clientX, clientY = มุมซ้ายบนของรูป)
-function flAddAt(src, wpx, cx, cy, sig) {
-  const blk = flBlockAt(cy) || $('#flow > .blk'); if (!blk) return null; const z = blk.getBoundingClientRect().width / blk.offsetWidth || 1, br = blk.getBoundingClientRect();
-  const b = byId(blk.dataset.id), f = { fid: flId(), src, x: Math.round((cx - br.left) / z), y: Math.round((cy - br.top) / z), w: Math.round(wpx) }; if (sig) f.sig = true;
-  b.fl = (b.fl || []).concat(f); rerender(b.id); changed(true);
-  setTimeout(() => { const n = $(`#flow img.flimg[data-fid="${f.fid}"]`); if (n) pgSelect(n); }, 40); return f;
-}
-// กล่องที่อยู่ ณ ระดับความสูงนี้ (ใช้ผูกรูปลอย)
-function flBlockAt(cy) { let last = null; for (const el of $$('#flow > .blk')) { const r = el.getBoundingClientRect(); if (r.top <= cy) last = el; else break; } return last; }
-// ลากย้าย
-let flD = null;
-addEventListener('pointerdown', e => {
-  if (e.button !== 0) return; const img = e.target.closest && e.target.closest('#flow img.flimg'); if (!img) return;
-  e.preventDefault(); e.stopPropagation();
-  pgSelect(img); const r = img.getBoundingClientRect(); flD = { img, dx: e.clientX - r.left, dy: e.clientY - r.top, x0: e.clientX, y0: e.clientY, z: pgZ(img), moved: false, l0: parseFloat(img.style.left) || 0, t0: parseFloat(img.style.top) || 0 };
-  try { img.setPointerCapture(e.pointerId); } catch (er) { }
-}, true);
-addEventListener('pointermove', e => {
-  if (!flD) return; const d = flD; if (!d.moved && Math.hypot(e.clientX - d.x0, e.clientY - d.y0) < 3) return;
-  if (!d.moved) { d.moved = true; document.body.classList.add('fldragging'); $('#ibar').classList.remove('on'); }
-  d.img.style.left = (d.l0 + (e.clientX - d.x0) / d.z) + 'px'; d.img.style.top = (d.t0 + (e.clientY - d.y0) / d.z) + 'px';
-  const sc = $('#scroller'), cr = sc.getBoundingClientRect(); if (e.clientY > cr.bottom - 30) sc.scrollTop += 14; else if (e.clientY < cr.top + 30) sc.scrollTop -= 14;
-}, true);
-addEventListener('pointerup', () => {
-  if (!flD) return; const d = flD; flD = null; document.body.classList.remove('fldragging'); if (PG.T) { $('#ibar').classList.add('on'); }
-  if (!d.moved) return; const r = d.img.getBoundingClientRect(), fid = d.img.dataset.fid, F = flFind(fid); if (!F) return;
-  // ผูกกับกล่องที่อยู่ใต้มุมบนของรูป
-  const nb = flBlockAt(r.top) || $('#flow > .blk') || d.img.closest('.blk'); const z = d.z, br = nb.getBoundingClientRect();
-  F.f.x = Math.round((r.left - br.left) / z); F.f.y = Math.round((r.top - br.top) / z);
-  if (nb.dataset.id !== F.b.id) { F.b.fl = F.b.fl.filter(x => x !== F.f); if (!F.b.fl.length) delete F.b.fl; const t = byId(nb.dataset.id); t.fl = (t.fl || []).concat(F.f); rerender(F.b.id); rerender(t.id); setTimeout(() => { const n = $(`#flow img.flimg[data-fid="${fid}"]`); if (n) pgSelect(n); }, 30); }
-  else { d.img.style.left = F.f.x + 'px'; d.img.style.top = F.f.y + 'px'; }
-  changed(true);
-}, true);
-// ลูกศรขยับทีละนิด (Shift = ทีละมาก)
-addEventListener('keydown', e => {
-  if (!PG.T || !PG.T.fl || !/^Arrow/.test(e.key) || e.metaKey || e.ctrlKey) return; e.preventDefault(); e.stopImmediatePropagation();
-  const F = flFind(PG.T.fid); if (!F) return; const st = e.shiftKey ? 10 : 1;
-  if (e.key === 'ArrowLeft') F.f.x -= st; if (e.key === 'ArrowRight') F.f.x += st; if (e.key === 'ArrowUp') F.f.y -= st; if (e.key === 'ArrowDown') F.f.y += st;
-  PG.T.img.style.left = F.f.x + 'px'; PG.T.img.style.top = F.f.y + 'px'; clearTimeout(flD && 0); clearTimeout(window.__flk); window.__flk = setTimeout(() => changed(true), 300);
-}, true);
-
-/* ---------- ส่งออก Word: วางรูปลอยแบบยึดตำแหน่ง ---------- */
-(function () {
-  const _dx = exportDOCX;
-  exportDOCX = async function () { for (const b of doc.blocks) for (const f of (b.fl || [])) if (!PG_ISZ[f.src]) PG_ISZ[f.src] = await imgSize(f.src); return _dx.apply(this, arguments); };
-  const bd = $('#bDocx'); if (bd) bd.onclick = () => exportDOCX();
-  const _bx = blockXML;
-  blockXML = async function (b, keep) {
-    let x = await _bx(b, keep); if (!b.fl || !b.fl.length) return x;
-    const anch = b.fl.map(f => {
-      const m = /^data:image\/(png|jpeg|jpg|gif);base64,(.*)$/.exec(f.src); if (!m) return ''; const sz = PG_ISZ[f.src] || { w: 400, h: 200 };
-      const rid = addMedia(m[2], m[1] === 'jpeg' ? 'jpg' : m[1]), id = ++DX.pic; const cx = Math.round(f.w / 3.7795 * EMU), cy = Math.round(f.w / 3.7795 * sz.h / sz.w * EMU);
-      return `<w:r><w:drawing><wp:anchor distT="0" distB="0" distL="0" distR="0" simplePos="0" relativeHeight="${251660000 + id}" behindDoc="0" locked="0" layoutInCell="1" allowOverlap="1"><wp:simplePos x="0" y="0"/><wp:positionH relativeFrom="column"><wp:posOffset>${Math.round(f.x / 3.7795 * EMU)}</wp:posOffset></wp:positionH><wp:positionV relativeFrom="paragraph"><wp:posOffset>${Math.round(f.y / 3.7795 * EMU)}</wp:posOffset></wp:positionV><wp:extent cx="${cx}" cy="${cy}"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:wrapNone/><wp:docPr id="${id}" name="Float ${id}"/><wp:cNvGraphicFramePr/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${id}" name="fl${id}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${rid}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:anchor></w:drawing></w:r>`;
-    }).join('');
-    return `<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"/></w:pPr>${anch}</w:p>` + (x || '');
-  };
-})();
-
+let flSave, flRemove, flBar, flFromImg, flAddAt, flFromBlock;
 /* ---------- รูปภาพ/รูปวาดแยกบล็อก → ลอยอิสระ (เก็บบล็อกเดิมไว้ คืนกลับเป็นบล็อกแก้ไขได้) ---------- */
 function flVisualOf(el, b) { return b.t === 'image' ? $('.b-image img', el) : b.t === 'figure' ? ($('svg', el) || $('.b-figure', el)) : el.firstElementChild; }
 async function flSrcOf(b, vis) {
@@ -502,26 +406,6 @@ async function flSrcOf(b, vis) {
   const url = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(new XMLSerializer().serializeToString(c))));
   try { const im = await pgLoadImg(url); const k = 3, cv = document.createElement('canvas'); cv.width = Math.round(r.width * k / pgZ(svg)); cv.height = Math.round(r.height * k / pgZ(svg)); cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height); return cv.toDataURL('image/png'); } catch (e) { return url; }
 }
-async function flFromBlock(id) {
-  const b = byId(id), el = $(`.blk[data-id="${id}"]`); if (!b || !el) return; const vis = flVisualOf(el, b); if (!vis) return;
-  const src = await flSrcOf(b, vis); if (!src) { toast('แปลงส่วนนี้เป็นภาพลอยไม่ได้'); return; }
-  const r = vis.getBoundingClientRect(), z = pgZ(vis.tagName === 'IMG' ? vis : el) || 1;
-  const i = idx(id), anc = doc.blocks[i - 1] || doc.blocks[i + 1]; if (!anc) { toast('ต้องมีส่วนอื่นในเอกสารอย่างน้อย 1 ส่วน'); return; }
-  const ae = $(`.blk[data-id="${anc.id}"]`), ar = ae.getBoundingClientRect(); const ez = ar.width / ae.offsetWidth || 1;
-  const orig = JSON.parse(JSON.stringify(b)); delete orig.id;
-  const f = { fid: flId(), src, x: Math.round((r.left - ar.left) / ez), y: Math.round((r.top - ar.top) / ez), w: Math.round(r.width / ez), orig };
-  if (b.ist) f.look = b.ist;
-  pgSelect(null); doc.blocks.splice(i, 1); el.remove(); anc.fl = (anc.fl || []).concat(f); rerender(anc.id); curId = null; changed(true); schedulePaginate(); refreshInspector();
-  setTimeout(() => { const n = $(`#flow img.flimg[data-fid="${f.fid}"]`); if (n) pgSelect(n); }, 60);
-  toast('ลากไปวางตรงไหนก็ได้ · กด “ใส่ในบรรทัด” เพื่อคืนเป็นแบบเดิม');
-}
-// “ใส่ในบรรทัด” ของรูปที่มาจากบล็อก → คืนเป็นบล็อกเดิม (แก้ไขรูปวาดได้อีก)
-addEventListener('click', e => {
-  const b = e.target.closest && e.target.closest('#ibar [data-a="flinl"]'); if (!b || !PG.T || !PG.T.fl) return; const F = flFind(PG.T.fid); if (!F || !F.f.orig) return;
-  e.stopImmediatePropagation(); e.preventDefault(); pgSelect(null);
-  F.b.fl = F.b.fl.filter(x => x !== F.f); if (!F.b.fl.length) delete F.b.fl;
-  const nb = Object.assign(JSON.parse(JSON.stringify(F.f.orig)), { id: uid() }); doc.blocks.splice(idx(F.b.id) + 1, 0, nb); renderAll(); changed(true); selectBlock(nb.id); toast('คืนเป็นส่วนแยกบรรทัดแล้ว');
-}, true);
 // แทรกรูปใหม่แบบลอยอิสระ (กลางจอ)
 async function flAddFiles(files) {
   const L = [...files].filter(f => imlIsImg(f)); const sr = $('#scroller').getBoundingClientRect(), fr = $('#flow').getBoundingClientRect(); let k = 0;
