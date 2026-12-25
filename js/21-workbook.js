@@ -622,11 +622,11 @@ body.wbo .blk.sidew .wbo2{margin-right:calc(var(--sw,34%) + 14px)}
         const L = pages[p], lastPg = ki === keys.length - 1, nx = lastPg ? L[0] : pages[keys[ki + 1]][0];
         const bot = () => Math.max(...L.map(el => el.offsetTop + el.offsetHeight));
         const O0 = nx.offsetTop, fix = () => { if (lastPg) return; for (let q = 0; q < 3; q++) { const d = nx.offsetTop - O0; if (Math.abs(d) < 0.5) break; nx.style.marginTop = Math.max(0, (parseFloat(getComputedStyle(nx).marginTop) || 0) - d) + 'px'; } };
-        let left = p * P + PAGE_H - BOT - bot() - 3; if (left < 10) return;
+        let left = p * P + PAGE_H - BOT - npFn(p) - bot() - 3; if (left < 10) return;
         // 1) ขยายกรอบทดในหน้านั้นเพิ่ม (รวมแล้วไม่เกิน 3 เท่าของขนาดที่ตั้งไว้)
         const ws = []; L.forEach(el => { const w = $('.b-work', el), bb = byId(el.dataset.id); if (w && bb) ws.push([w, (bb.h || 40) * 3.7795]); });
         if (ws.length) { const cap = (lastPg || nx.dataset.t === 'section' || nx.dataset.t === 'pagebreak') ? 4.5 : 2.5, room = ws.map(([w, h0]) => Math.max(0, h0 * cap - w.offsetHeight)), tot = room.reduce((x, y) => x + y, 0);
-          if (tot > 0) { const o0 = nx.offsetTop, use = Math.min(left, tot); ws.forEach(([w], i) => { w.style.height = (w.offsetHeight + use * room[i] / tot) + 'px'; }); fix(); left = p * P + PAGE_H - BOT - bot() - 3; } }
+          if (tot > 0) { const o0 = nx.offsetTop, use = Math.min(left, tot); ws.forEach(([w], i) => { w.style.height = (w.offsetHeight + use * room[i] / tot) + 'px'; }); fix(); left = p * P + PAGE_H - BOT - npFn(p) - bot() - 3; } }
         if (left < 10 || lastPg || doc.settings.wbnf) return;   // ปิด "เกลี่ยที่ว่างท้ายหน้า" = ทำแค่ขั้นที่ 1
         // 2) ที่เหลือเฉลี่ยเป็นระยะห่างก่อนกรอบ/ข้อเท่านั้น (ไม่เกลี่ยก่อนย่อหน้า/รูป และไม่แทรกระหว่างบล็อกในเนื้อหาเดียวกัน)
         const GAP = ['activity', 'box', 'problem', 'pill', 'wbban', 'skull', 'reflect'];

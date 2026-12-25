@@ -97,12 +97,12 @@ function npFlowEl(el, row) {
     if (!el || !el.isConnected || document.body.classList.contains('board')) return;
     if (!row && NP_FLOW_SKIP.has(el.dataset.t)) return;
     const P = PAGE_H + PAGE_G, flow = $('#flow'), top0 = row ? offIn(el, flow) : el.offsetTop, h0 = el.offsetHeight; if (!h0) return;
-    let p = Math.floor(top0 / P); if (top0 + h0 <= p * P + PAGE_H - BOT + 1) return; // อยู่ในหน้าเดียว
+    let p = Math.floor(top0 / P); if (top0 + h0 <= p * P + PAGE_H - BOT - npFn(p) + 1) return; // อยู่ในหน้าเดียว
     const eds = $$('[contenteditable="true"]', el).filter(e => row || !e.closest('table'));
     if (!eds.length) return;
     for (let g = 0; g < 40; g++) {
       const er = el.getBoundingClientRect(), z = er.height / el.offsetHeight || 1, Y = cy => top0 + (cy - er.top) / z;
-      const re = p * P + PAGE_H - BOT, nt = (p + 1) * P + TOP;
+      const re = p * P + PAGE_H - BOT - npFn(p), nt = (p + 1) * P + TOP;
       if (top0 + el.offsetHeight <= re + 1) return;
       let did = false;
       for (const ed of eds) {
@@ -119,7 +119,7 @@ function npFlowEl(el, row) {
         if (!(hh > 0 && hh < PAGE_H)) { sp.remove(); continue; }
         sp.style.height = hh.toFixed(1) + 'px'; did = true;
       }
-      if (!did) { p++; if (top0 + el.offsetHeight <= p * P + PAGE_H - BOT + 1) return; continue; }
+      if (!did) { p++; if (top0 + el.offsetHeight <= p * P + PAGE_H - BOT - npFn(p) + 1) return; continue; }
       p++;
     }
   } catch (e) { console.warn('flow', e); }

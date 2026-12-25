@@ -398,7 +398,7 @@ function tblSplit(el) {
   let first = true; const ncol = Math.max(1, ...Array.from(tbl.rows).map(r => Array.from(r.cells).reduce((a, c) => a + (c.colSpan || 1), 0)));
   for (let k = hn; k < tbl.rows.length; k++) {
     const tr = tbl.rows[k]; if (tr.classList.contains('pgsp') || tr.classList.contains('rephd')) continue;
-    const top = offIn(tr, flow), bot = top + tr.offsetHeight; const p = Math.floor(top / P), re = p * P + PAGE_H - BOT;
+    const top = offIn(tr, flow), bot = top + tr.offsetHeight; const p = Math.floor(top / P), re = p * P + PAGE_H - BOT - npFn(p);
     if (bot <= re + 1) { first = false; continue; }
     if (tr.offsetHeight > ROOM) { if (typeof npFlowEl === 'function') npFlowEl(tr, true); first = false; continue; } // แถวสูงเกินหนึ่งหน้า: ข้อความในช่องไหลต่อหน้าถัดไป
     const tgt = (p + 1) * P + TOP;

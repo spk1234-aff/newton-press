@@ -14,7 +14,7 @@
     const ttl = (/^สารบัญ/.test(pt) ? pt : NAME[(b && b.kind) || '']) + ' (ต่อ)';
     const hd = $('.toc-h', el), head = hd ? hd.innerHTML : '<span>เรื่อง</span><span>หน้า</span>';
     $$('.toc-r', el).forEach(r => {
-      const rc = r.getBoundingClientRect(), y = (rc.top - fr.top) / z, h = rc.height / z, p = Math.floor(y / P), re = p * P + PAGE_H - BOT;
+      const rc = r.getBoundingClientRect(), y = (rc.top - fr.top) / z, h = rc.height / z, p = Math.floor(y / P), re = p * P + PAGE_H - BOT - npFn(p);
       if (y + h <= re) return;
       const c = document.createElement('div'); c.className = 'toc-cont'; c.contentEditable = 'false';
       c.innerHTML = '<div class="tc-t">' + esc(ttl) + '</div><div class="toc-h">' + head + '</div>';

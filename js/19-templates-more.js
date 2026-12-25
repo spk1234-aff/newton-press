@@ -525,7 +525,7 @@ document.addEventListener('selectionchange', () => { try { const s = getSelectio
   // สารบัญยาวเกินหน้า → ตัดขึ้นหน้าใหม่ทีละรายการ
   window.tocSplit = function (el) {
     const flow = $('#flow'), fr = flow.getBoundingClientRect(), z = (fr.height / flow.offsetHeight) || 1, P = PAGE_H + PAGE_G;
-    $$('.toc-r', el).forEach(r => { const rc = r.getBoundingClientRect(), y = (rc.top - fr.top) / z, h = rc.height / z, p = Math.floor(y / P), re = p * P + PAGE_H - BOT; if (y + h > re) r.style.marginTop = Math.max(0, (p + 1) * P + TOP - y) + 'px'; });
+    $$('.toc-r', el).forEach(r => { const rc = r.getBoundingClientRect(), y = (rc.top - fr.top) / z, h = rc.height / z, p = Math.floor(y / P), re = p * P + PAGE_H - BOT - npFn(p); if (y + h > re) r.style.marginTop = Math.max(0, (p + 1) * P + TOP - y) + 'px'; });
   };
   // คลิกรายการในสารบัญ → ไปยังหัวข้อนั้น
   flowEl.addEventListener('click', e => { const r = e.target.closest && e.target.closest('.toc-r[data-go]'); if (!r || document.body.classList.contains('exporting')) return; const el = $(`.blk[data-id="${r.dataset.go}"]`); if (!el) return; e.preventDefault(); selectBlock(r.dataset.go); const sc = $('#scroller'); sc.scrollTop += el.getBoundingClientRect().top - sc.getBoundingClientRect().top - 60; el.classList.add('tocflash'); setTimeout(() => el.classList.remove('tocflash'), 1200); });

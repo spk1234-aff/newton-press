@@ -32,6 +32,7 @@ function labOf(b) { return esc((b.st && b.st.lt) || LABELS[b.t] || ''); }
 // ตัววางแบบคงรูปแบบ (31-typing.js) ต้องได้เหตุการณ์ก่อนตัววางอื่นที่ผูกไว้กับ window ภายหลัง
 addEventListener('paste', e => { if (window.npPasteHTML) window.npPasteHTML(e); }, true);
 addEventListener('keydown', e => { if (window.npKeyFirst) window.npKeyFirst(e); }, true);
+window.npFn = () => 0;   // ที่กันไว้ท้ายหน้า p สำหรับเชิงอรรถ (33-latex.js)
 let doc = null;
 let curId = null;          // บล็อกที่เลือกอยู่
 let lastRange = null;      // ตำแหน่งเคอร์เซอร์ล่าสุดในช่องพิมพ์
@@ -296,13 +297,13 @@ function solLongPlace(u, prev, P, ROOM) {
   const firstSol = T.indexOf('solution'); const glued = (a, b, j) => { const beforeSol = firstSol < 0 || j < firstSol; return a === 'problem' || a === 'skull' || HEADINGS.has(a) || b === 'answer' || (['figure', 'image', 'table'].includes(b) && ['solution', 'table', 'figure', 'image'].includes(a)) || (['given', 'question', 'choices', 'figure', 'image'].includes(b) && ['given', 'question', 'figure', 'image'].includes(a) && beforeSol); };
   const top = e => e.offsetTop, pageOf = e => Math.floor(top(e) / P);
   const toNext = e => { if (top(e) % P <= TOP + 2) return; const tgt = (pageOf(e) + 1) * P + TOP; e.style.marginTop = (parseFloat(e.style.marginTop) || 0) + (tgt - top(e)) + 'px'; };
-  let t = top(E[0]), p = pageOf(E[0]), rs = p * P + TOP, re = p * P + PAGE_H - BOT;
+  let t = top(E[0]), p = pageOf(E[0]), rs = p * P + TOP, re = p * P + PAGE_H - BOT - npFn(p);
   if (t < rs) { E[0].style.marginTop = (rs - t) + 'px'; t = rs; }
   let fresh = t <= rs + 2;
   if (!fresh && (u.forced || re - t < ROOM * 0.45)) { toNext(E[0]); fresh = true; }
   let k = 0;
   while (k < n) {
-    const s = top(E[k]), pp = pageOf(E[k]); const avail = pp * P + PAGE_H - BOT - s;
+    const s = top(E[k]), pp = pageOf(E[k]); const avail = pp * P + PAGE_H - BOT - npFn(pp) - s;
     const scan = relax => { let acc = 0, j = k, bs = -1; while (j < n && acc + D[j] <= avail) { acc += D[j]; j++; if (j === n || !glued(T[j - 1], T[j], j) || (relax && T[j - 1] === 'solution' && ['figure', 'image', 'table'].includes(T[j]))) bs = j; } return bs; };
     let best = scan(false);
     if (k === 0 && !T.slice(0, Math.max(best, 0)).includes('solution')) { const b2 = scan(true); if (T.slice(0, Math.max(b2, 0)).includes('solution')) best = b2; } // โจทย์+วิธีทำ+รูปไม่พอหน้า: ให้รูปเฉลยไปหน้าถัดไปแทนการแยกโจทย์จากวิธีทำ
@@ -377,7 +378,7 @@ function paginate() {
     const first = u.els[0], last = u.els[u.els.length - 1];
     let t = first.offsetTop, bt = last.offsetTop + last.offsetHeight;
     let p = Math.floor(t / P);
-    let rs = p * P + TOP, re = p * P + PAGE_H - BOT;
+    let rs = p * P + TOP, re = p * P + PAGE_H - BOT - npFn(p);
     let target = null;
     if (u.forced && prev && t > rs + 2) target = (p + 1) * P + TOP;
     else if (t < rs) target = rs;
@@ -408,7 +409,7 @@ function paginate() {
     prev = u;
   }
   // กรอบทดแบบเต็มหน้าของข้อสุดท้าย
-  if (prev) { const pl = prev.els[prev.els.length - 1]; const pbk = byId(pl.dataset.id); const w = $('.b-work', pl); if (w && pbk && pbk.full) { const p = Math.floor(pl.offsetTop / P); const re = p * P + PAGE_H - BOT; const add = re - (pl.offsetTop + pl.offsetHeight) - 4; if (add > 6) w.style.height = (w.offsetHeight + add) + 'px'; } }
+  if (prev) { const pl = prev.els[prev.els.length - 1]; const pbk = byId(pl.dataset.id); const w = $('.b-work', pl); if (w && pbk && pbk.full) { const p = Math.floor(pl.offsetTop / P); const re = p * P + PAGE_H - BOT - npFn(p); const add = re - (pl.offsetTop + pl.offsetHeight) - 4; if (add > 6) w.style.height = (w.offsetHeight + add) + 'px'; } }
   if (typeof atFill === 'function') atFill();
   const lastEl = flow.lastElementChild;
   const end = lastEl ? lastEl.offsetTop + lastEl.offsetHeight : TOP;

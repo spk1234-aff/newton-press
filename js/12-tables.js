@@ -507,7 +507,7 @@ function atFill() {
   const P = PAGE_H + PAGE_G;
   $$('#flow > .blk[data-t="anstab"]').forEach(el => {
     const pv = el.previousElementSibling; if (!pv || pv.dataset.t !== 'work') return; const wb = byId(pv.dataset.id); if (!wb || !wb.full) return; const w = $('.b-work', pv); if (!w) return;
-    const bot = el.offsetTop + el.offsetHeight, p = Math.floor((bot - 1) / P), re = p * P + PAGE_H - BOT; if (Math.floor(pv.offsetTop / P) !== p) return;
+    const bot = el.offsetTop + el.offsetHeight, p = Math.floor((bot - 1) / P), re = p * P + PAGE_H - BOT - npFn(p); if (Math.floor(pv.offsetTop / P) !== p) return;
     const nx = el.nextElementSibling; if (nx && Math.floor(nx.offsetTop / P) === p) return;
     const add = re - bot - 4; if (add > 6) w.style.height = (w.offsetHeight + add) + 'px';
   });
