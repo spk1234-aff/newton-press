@@ -436,6 +436,7 @@ td .skl,th .skl{color:var(--dark)}
     let h = _ei(b); const num = (k, lab, v, mn, mx) => `<div class="ir"><label>${lab}</label><input type="number" min="${mn}" max="${mx}" data-bn="${k}" value="${v}"></div>`;
     if (b.t === 'skull') h += num('n', 'จำนวนหัวกะโหลก (ระดับ)', b.n || 1, 1, 5);
     if (b.t === 'reflect') h += num('n', 'จำนวนหัวข้อ', b.n || 3, 1, 8) + num('h', 'ความสูงช่องเขียน (มม.)', b.h || 12, 6, 80);
+    if (b.t === 'activity' && b.var === 'tf') h += num('tfh', 'ความสูงช่องเหตุผลทุกข้อ (มม.) 0 = อัตโนมัติ', b.tfh || 0, 0, 60);
     if (b.t === 'wbban') h += `<div class="ir"><label>ไอคอน</label><select data-bt="icon">${[['pen', 'ดินสอ'], ['book', 'หนังสือ'], ['star', 'ดาว'], ['link', 'ข้อต่อ']].map(([k, v]) => `<option value="${k}"${(b.icon || 'pen') === k ? ' selected' : ''}>${v}</option>`).join('')}</select></div>`;
     return h;
   };
@@ -525,6 +526,7 @@ body.wbo .b-choices[style*="repeat(5"]{grid-template-columns:repeat(5,1fr)!impor
 .b-tf .ts{display:flex;gap:7px}.b-tf .ts::before{content:counter(tfn) '.';counter-increment:tfn}
 .b-tf .tr{display:flex;align-items:center;gap:14px;margin:3px 0 0 18px;color:#555}
 .b-tf .tr b{color:var(--dark)}.b-tf .tr i{flex:1;height:2.1em;border:1px dashed #b9b0bd;border-radius:6px}
+.blk[data-tfh] .b-tf .tr{align-items:flex-start}.blk[data-tfh] .b-tf .tr i{height:var(--tfh)}
 .blk.acthead[data-var=tf]{counter-reset:tfn}
 /* แถวสูตร */
 .b-frow{display:flex;gap:10px;align-items:flex-start;border-top:1px dashed var(--sep);padding:5px 0 4px}
@@ -568,11 +570,13 @@ body.wbo .blk.sidew .wbo2{margin-right:calc(var(--sw,34%) + 14px)}
   markActivities = function () {
     const r = _ma.apply(this, arguments);
     if (!on()) return r;
-    let av = '';
+    let av = '', tfh = 0;
     $$('#flow > .blk').forEach(el => {
       const b = byId(el.dataset.id); if (!b) return;
       if (el.classList.contains('acthead')) { av = b.var || ''; if (av) el.dataset.var = av; else delete el.dataset.var; }
       if (b.t === 'activity') el.style.counterReset = b.tfs > 1 ? 'tfn ' + (b.tfs - 1) : '';   // กรอบจริงหรือไม่ที่แบ่งเป็นสองกรอบ: tfs = เลขข้อแรกของกรอบนี้ (นับต่อจากกรอบก่อน)
+      if (b.t === 'activity') tfh = +b.tfh || 0;   // ความสูงช่อง “เพราะ” ของกรอบจริงหรือไม่ (มม.)
+      if (b.t === 'tf') { if (tfh) { el.dataset.tfh = tfh; el.style.setProperty('--tfh', tfh + 'mm'); } else if (el.dataset.tfh) { delete el.dataset.tfh; el.style.removeProperty('--tfh'); } }
       if (el.classList.contains('inact') && av) el.dataset.av = av; else delete el.dataset.av;
       el.classList.toggle('thmst', !!b.thmst);
       el.classList.remove('sidew');
