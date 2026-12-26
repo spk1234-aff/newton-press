@@ -59,6 +59,8 @@ document.addEventListener('load', e => { const t = e.target; if (t && t.tagName 
   }
   const f1 = v => (+v).toFixed(1);
   const fmtN = v => { const r = Math.round(v * 1000) / 1000; return (r < 0 ? '−' : '') + Math.abs(r); };
+  // ตัวเลขแกน x เป็นเท่าของ π เช่น π/2 −3π/4
+  const piTx = v => { const r = v / Math.PI; for (let q = 1; q <= 12; q++) { const n = Math.round(r * q); if (Math.abs(r * q - n) < 1e-4) { const a = Math.abs(n), u = (a === 1 ? '' : a) + '\\pi'; return n ? '$' + (n < 0 ? '-' : '') + (q === 1 ? u : `\\frac{${u}}{${q}}`) + '$' : '0'; } } return fmtN(v); };
   const txt = (x, y, s, o = {}) => svgMath(f1(x), f1(y + (o.fs || 16) * 0.34), s, o);
   const arrowHead = (a, b, c, sz = 10) => { const d = nrm(sub2(b, a)), n = [-d[1], d[0]], h = [b[0] - d[0] * sz, b[1] - d[1] * sz]; return pg([b, [h[0] + n[0] * sz * .45, h[1] + n[1] * sz * .45], [h[0] - n[0] * sz * .45, h[1] - n[1] * sz * .45]], `fill="${c}"`); };
   const rotA = (r, x, y) => r ? ` transform="rotate(${f1(-r)} ${f1(x)} ${f1(y)})"` : '';   // rot = องศา ทวนเข็มนาฬิกา (คิดบนพิกัดจอ)
@@ -242,10 +244,10 @@ document.addEventListener('load', e => { const t = e.target; if (t && t.tagName 
       const tkHit = (A, B) => A[0] < B[2] - .5 && A[2] > B[0] + .5 && A[1] < B[3] - .5 && A[3] > B[1] + .5;
       const inside = B => B[0] >= 0 && B[1] >= 0 && B[2] <= W && B[3] <= H;
       TKQ.forEach(t => {
-        const str = t.k === 'o' ? '0' : fmtN(t.v), C = [];
+        const pu = t.k === 'x' && p.txu === 'pi', str = t.k === 'o' ? '0' : pu ? piTx(t.v) : fmtN(t.v), C = [];
         // ตำแหน่งที่ลองตามลำดับความชอบ: ที่ปกติก่อน แล้วเลื่อนชิดข้างขีดบนแกนเดิม แล้วจึงข้ามไปอีกฝั่งของแกน (แก้ 13 ธ.ค. 2569: เลขแกนชนเส้นกราฟ)
         const P = (x, cy, a) => C.push({ x, y: cy + tn * .34, a, cy });
-        const yb = Y(oy) + tn * .66 + 6, ya = Y(oy) - 8 - tn * .34, sh = tn * .55;
+        const ph = pu && figTexIs(str) ? (q => (q.a + q.d) / 2 - tn * .5)(figTexBox(str, tn)) : 0, yb = Y(oy) + tn * .66 + 6 + ph, ya = Y(oy) - 8 - tn * .34 - ph, sh = tn * .55;
         if (t.k === 'o') { P(X(ox) - 7, yb, 'end'); P(X(ox) + 5, yb, 'start'); P(X(ox) - 7, ya, 'end'); }
         else if (t.k === 'x') { const x = X(t.v); P(x, yb, 'middle'); P(x + 3, yb, 'start'); P(x - 3, yb, 'end'); P(x, ya, 'middle'); P(x + 3, ya, 'start'); P(x - 3, ya, 'end'); }
         else { const y = Y(t.v); P(X(ox) - 8, y, 'end'); P(X(ox) - 8, y - sh, 'end'); P(X(ox) - 8, y + sh, 'end'); P(X(ox) + 8, y, 'start'); P(X(ox) + 8, y - sh, 'start'); P(X(ox) + 8, y + sh, 'start'); }
@@ -335,6 +337,7 @@ document.addEventListener('load', e => { const t = e.target; if (t && t.tagName 
     ['sx', 'ขนาด 1 หน่วยแกน x (px)', d.sx], ['sy', 'ขนาด 1 หน่วยแกน y (px)', d.sy || d.sx],
     ['ax', 'แกน x–y', d.ax || 'no', ['yes:แสดง', 'no:ไม่แสดง']], ['tx', 'ระยะตัวเลขแกน x (0 = ไม่แสดง)', d.tx || '1'], ['ty', 'ระยะตัวเลขแกน y (0 = ไม่แสดง)', d.ty || '1'],
     ['grid', 'เส้นตาราง', d.grid || 'yes', ['yes:แสดง', 'no:ไม่แสดง']], ['gx', 'ระยะเส้นตารางแนวตั้ง (เว้น = ตามตัวเลข)', d.gx || ''], ['gy', 'ระยะเส้นตารางแนวนอน (เว้น = ตามตัวเลข)', d.gy || ''],
+    ['txu', 'หน่วยตัวเลขแกน x', d.txu || 'no', ['no:จำนวนปกติ', 'pi:เท่าของ π']],
     ['xl', 'ชื่อแกนนอน', d.xl === undefined ? 'x' : d.xl], ['yl', 'ชื่อแกนตั้ง', d.yl === undefined ? 'y' : d.yl], ['yb', 'แกน y เริ่มไม่ใช่ 0 (หยัก)', d.yb || 'no', ['yes:ใช่', 'no:ไม่ใช่']],
     ['fs', 'ขนาดตัวอักษร', d.fs || '16'], ['ts', 'ย่อ/ขยายตัวอักษรทั้งรูป (%)', d.ts || '100']];
   window.WBFIG_P = P; window.wbGen = wbGen;

@@ -832,6 +832,8 @@ async function exportPrintPDF() {
       // แผ่นกระดาษทุกแผ่นที่มีเงา → งานของหน้าต่างพิมพ์โตเป็นกำลังสองตามจำนวนหน้า)
       $$('#sheets > *', c).forEach((e, k) => { if (k !== i) e.remove(); });
       $$('#flow > .blk', c).forEach((e, k) => { if (rng[k] && rng[k][0] > i) e.remove(); });
+      // รหัสในรูป (clipPath ไล่สี หัวลูกศร) ซ้ำกับรูปบนจอที่ซ่อนอยู่ตอนพิมพ์ → เบราว์เซอร์หาไม่เจอ เส้นกราฟจึงเลยกรอบแกน (แก้ 26 ธ.ค. 2569)
+      $$('svg', c).forEach((sv, k) => { const D = $$('[id]', sv); if (!D.length) return; const M = {}; D.forEach(e => { M[e.id] = e.id + '_p' + i + '_' + k; e.id = M[e.id]; }); const rw = t => t.replace(/#([^)"'\s]+)/g, (m, q) => M[q] ? '#' + M[q] : m); [sv, ...$$('*', sv)].forEach(e => { for (const a of [...e.attributes]) if (a.name !== 'id' && a.value.includes('#') && (a.value.includes('url(') || /href$/.test(a.name))) { const v = rw(a.value); if (v !== a.value) a.ownerElement.setAttributeNS(a.namespaceURI, a.name, v); } }); });
       if (XZ === 1) w.appendChild(c); else { const v = document.createElement('div'); v.style.cssText = `position:absolute;left:0;top:${-i * P}px;width:794px;zoom:${XZ}`; v.appendChild(c); w.appendChild(v); }
       pp.appendChild(w); root.appendChild(pp);
     }
