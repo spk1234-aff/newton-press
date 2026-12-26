@@ -416,10 +416,13 @@ async function blockXML0(b, keep) {
     }
     case 'choices': {
       const items = b.items || []; const len = Math.max(...items.map(h => h.replace(/<[^>]+>/g, '').length + 2));
-      const cols = b.cols || (len <= 12 ? 5 : len <= 26 ? 3 : len <= 44 ? 2 : 1);
+      const cols = b.cols || (window.NP_CHCOL || {})[b.id] || (len <= 12 ? 5 : len <= 26 ? 3 : len <= 44 ? 2 : 1);
       const rows = []; for (let i = 0; i < items.length; i += cols) rows.push(items.slice(i, i + cols));
       const none = '<w:top w:val="nil"/><w:left w:val="nil"/><w:bottom w:val="nil"/><w:right w:val="nil"/>';
-      return table(rows.map((r, ri) => { const cs = r.map((h, j) => cell(para([run(choiceLab(b, ri * cols + j), {}), run(' ', {})].concat(...htmlParas(h).map(p => p.runs)), { keep, after: 0 }), { border: none, pt: 0, pb: 0 })); while (cs.length < cols) cs.push(cell(para([]), { border: none })); return cs; }), { ind: IND * 2 });
+      /* รูปในตัวเลือก: ใช้ขนาดตามจอ · ส่วนที่สอง: ตั้งแท็บตรงแนวเดียวกัน */
+      const im0 = $$('#flow > .blk[data-id="' + b.id + '"] .ch img'), fx = h => /<img/.test(h) ? h.replace(/<img[^>]*>/g, m => { const src = (/src="([^"]*)"/.exec(m) || [])[1] || '', el = im0.find(x => x.getAttribute('src') === src); if (!el) return m; if (!PG_ISZ[src]) PG_ISZ[src] = { w: el.naturalWidth || 400, h: el.naturalHeight || 300 }; return `<img class="ii" src="${src}" style="width:${Math.min(el.offsetWidth, 150 * 3.78 / cols)}px">`; }) : h;
+      const tb = ((window.NP_CHTAB || {})[b.id] || []).map(x => ['left', Math.round(x * 15 * 1.12)]);
+      return table(rows.map((r, ri) => { const cs = r.map((h, j) => cell(para([run(choiceLab(b, ri * cols + j), {}), run(' ', {})].concat(...htmlParas(fx(h)).map(p => p.runs)), tb.length ? { keep, after: 0, tabs: tb } : { keep, after: 0 }), { border: none, pt: 0, pb: 0 })); while (cs.length < cols) cs.push(cell(para([]), { border: none })); return cs; }), { ind: IND * 2 });
     }
     case 'idea': return boxTable(lab('idea'), C('brown'), b.html, 'FDF6EC', 'EFD9B8', { keep, ind: IND2 });
     case 'check': return boxTable(lab('check'), '2E6B47', b.html, 'EEF6F1', 'C9E3D3', { keep, ind: IND2 });

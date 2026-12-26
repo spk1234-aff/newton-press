@@ -188,7 +188,8 @@ function fillBlock(el, b) {
   if (b.t === 'soltitle') fillSolTitle(el, b);
   applyBlockStyle(el, b);
 }
-function choiceLab(b, i) { const f = b.cf || '(1)'; if (f === 'ก.') return 'กขคงจฉชซ'[i] + '.'; if (f === 'a)') return 'abcdefgh'[i] + ')'; if (f === 'A.') return 'ABCDEFGH'[i] + '.'; return `(${i + 1})`; }
+const CH_TH = 'กขคงจฉชซฌญ', CH_EN = 'abcdefghij';
+function choiceLab(b, i) { const f = b.cf || '(1)', t = CH_TH[i], a = CH_EN[i]; return f === 'ก.' ? t + '.' : f === '(ก)' ? `(${t})` : f === 'a)' ? a + ')' : f === 'a.' ? a + '.' : f === 'A.' ? a.toUpperCase() + '.' : f === '1.' ? (i + 1) + '.' : `(${i + 1})`; }
 function buildTimeline(el, b) {
   const w = $('.b-timeline', el); const rows = b.rows || [['', '']];
   w.innerHTML = rows.map((r, i) => `<div class="tl"><div class="ty" contenteditable="true" data-cell="${i},0" data-ph="ปี / เวลา"></div><div class="tx" contenteditable="true" data-cell="${i},1" data-ph="เหตุการณ์"></div></div>`).join('');
@@ -885,7 +886,7 @@ function buildInsertMenu() {
   h += grp('เฉลยข้อสอบ', btns(['soltitle', 'keytable', 'solhead', 'h3']));
   if (TYPES.wbban) h += grp('แบบฝึกทักษะ', btns(['wbban', 'skull', 'reflect']));
   if (typeof npInsertMenuGroup === 'function') { const g = npInsertMenuGroup(); h = (typeof npMode === 'function' && npMode() === 'phys') ? h.replace('</div>', '</div>' + g) : h + g; }
-  if (typeof QTYPES === 'object') h += grp('ข้อสอบ (แทรกทั้งข้อ)', Object.entries(QTYPES).map(([k, v]) => `<button data-qins="${k}">${v}</button>`).join(''));
+  if (typeof QTYPES === 'object') h += grp('ข้อสอบ (แทรกทั้งข้อ)', Object.entries(QTYPES).filter(([k]) => !/^mc([236-9]|10)$/.test(k)).map(([k, v]) => `<button data-qins="${k}">${v}</button>`).join(''));
   if (TYPES.pjch) h += grp('งานเอกสาร (โครงงาน · บันทึกข้อความ · ใบปะหน้า)', btns(['logohead', 'pjcover', 'pjch', 'pjsec', 'pjtext', 'pjinfo', 'toc', 'memohead', 'memocmt', 'cshead', 'signln'].filter(t => TYPES[t])));
   h += grp('แผนการสอน', `<button data-ins="lessonplan"><b>ตัวสร้างแผนการสอน…</b></button>` + btns(['lphead', 'lpsec', 'lpbar', 'lpstep', 'lpsign']));
   m.innerHTML = h;

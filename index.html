@@ -143,7 +143,7 @@
       <div class="row"><label style="width:120px">คำชี้แจง</label><input type="text" id="asIns" style="flex:1"></div>
       <div class="row"><label style="width:120px">ป้ายบรรทัด</label><input type="text" id="asN1" style="width:120px"><input type="text" id="asN2" style="width:70px"><input type="text" id="asN3" style="width:80px"></div>
       <div class="row"><label style="width:120px">บรรทัดรอง</label><input type="text" id="asSub" style="flex:1" placeholder="เช่น คณิตศาสตร์ประยุกต์ 1 ชุดที่ 1"></div>
-      <div class="row"><label style="width:120px">ตัวเลือกเขียนเป็น</label><select id="asLab"><option value="(1)">1 2 3 4 5</option><option value="ก.">ก ข ค ง จ</option><option value="A.">A B C D E</option></select><label>เลขประจำตัว</label><input type="number" id="asId" min="0" max="10" style="width:60px"><label>หลัก (0 = ไม่มี)</label></div>
+      <div class="row"><label style="width:120px">ตัวเลือกเขียนเป็น</label><select id="asLab"><option value="(1)">1 2 3 4 5</option><option value="ก.">ก ข ค ง จ</option><option value="a)">a b c d e</option><option value="A.">A B C D E</option></select><label>เลขประจำตัว</label><input type="number" id="asId" min="0" max="10" style="width:60px"><label>หลัก (0 = ไม่มี)</label></div>
       <div class="row"><label><input type="checkbox" id="asOmr"> ตรวจด้วย Sir’Earth Class (เพิ่มจุดดำ 4 มุม · พิมพ์เป็นกระดาษเปล่า เฉลยไปอยู่ในรหัสตรวจ)</label></div>
       <div class="row"><label><input type="checkbox" id="asLogoC"> โลโก้มุมซ้าย</label><label>ช่องคะแนนเต็ม</label><input type="text" id="asScore" style="width:70px" placeholder="เช่น 100"><label>สี</label><input type="color" id="asColor"><label>ข้อความท้าย</label><input type="text" id="asBrand" style="width:200px"></div>
       <div class="hd2">ส่วนของข้อ (กำหนดเองได้) <button class="tb" id="asSync" title="อ่านตอน ข้อ ชนิด และคะแนนจากข้อสอบในเอกสารนี้" style="margin-left:8px">🔄 จัดตามข้อสอบในเอกสาร</button></div>
@@ -179,7 +179,7 @@
   <div class="hd2">ตอนต่าง ๆ (ชื่อตอน · จำนวนข้อ · ชนิด · คะแนน · พื้นที่ทด)</div>
   <div id="ebParts"></div>
   <div class="row"><button class="tb" id="ebAdd">+ เพิ่มตอน</button><b id="ebSum" style="margin-left:auto;color:var(--ui-accent)"></b></div>
-  <div class="row mxopt"><label><input type="checkbox" id="ebCover" checked> ปกข้อสอบ</label><label><input type="checkbox" id="ebPartH" checked> หัวตอน</label><label><input type="checkbox" id="ebQ" checked> ป้าย “คำถาม” ทุกข้อ</label><label><input type="checkbox" id="ebSheet" checked> กระดาษคำตอบหน้าสุดท้าย</label><label>ตัวเลือกเขียนเป็น <select id="ebLab"><option value="(1)">(1) (2) (3)</option><option value="ก.">ก. ข. ค.</option><option value="A.">A. B. C.</option></select></label></div>
+  <div class="row mxopt"><label><input type="checkbox" id="ebCover" checked> ปกข้อสอบ</label><label><input type="checkbox" id="ebPartH" checked> หัวตอน</label><label><input type="checkbox" id="ebQ" checked> ป้าย “คำถาม” ทุกข้อ</label><label><input type="checkbox" id="ebSheet" checked> กระดาษคำตอบหน้าสุดท้าย</label><label>ตัวเลือกเขียนเป็น <select id="ebLab"><option value="(1)">(1) (2) (3)</option><option value="1.">1. 2. 3.</option><option value="ก.">ก. ข. ค.</option><option value="(ก)">(ก) (ข) (ค)</option><option value="a)">a) b) c)</option><option value="a.">a. b. c.</option><option value="A.">A. B. C.</option></select></label></div>
   <div class="actions"><button class="tb" id="ebCancel">ยกเลิก</button><button class="tb" id="ebSol" title="สร้างเฉลยละเอียดตามเงื่อนไขชุดนี้ (รูปแบบเฉลยแนวสมาคมฯ)">สร้างเฉลยของชุดนี้</button><button class="tb" id="ebAppend">เพิ่มต่อท้ายเอกสารเดิม</button><button class="tb primary" id="ebNew">สร้างเป็นเอกสารใหม่</button></div>
 </div></div>
 
@@ -260,7 +260,7 @@
 <input type="file" id="logoIn" accept="image/*" hidden>
 
 <script>
-const NP_BUILD = '1798250025';
+const NP_BUILD = '1798286607';
 /* ตัวโหลดแอป: ฟอนต์/รูปเก็บเป็นไฟล์ใน fonts/ img/ แล้วแปลงกลับเป็น data URL ก่อนเริ่มแอป
    (ส่งออก PDF/Word และไฟล์ .npress ต้องใช้ฟอนต์/โลโก้แบบฝัง) จากนั้นโหลดสคริปต์ตามลำดับเดิม */
 (function () {
@@ -307,6 +307,7 @@ const NP_BUILD = '1798250025';
     "js/33-latex.js",
     "js/34-quickmath.js",
     "js/35-figbuild2.js",
+    "js/36-choices.js",
     "js/99-toc-patch.js"];
   const MIME = { woff2: 'font/woff2', ttf: 'font/ttf', png: 'image/png', webp: 'image/webp' };
   const get = async (u, text) => { const r = await fetch(u + V); if (!r.ok) throw new Error(u + ' ' + r.status); return text ? r.text() : r.arrayBuffer(); };

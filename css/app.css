@@ -730,3 +730,12 @@ body.dzcol #dzPanel{display:none}
 .dlg{border-radius:20px}
 .seg{border-radius:10px;box-shadow:0 2px 0 var(--ui-edge)}
 #insp select,#insp input[type=text],#insp input[type=number]{border-radius:9px}
+
+/* แผงจัดตัวเลือกปรนัย */
+.chpop{padding:10px 12px;width:min(500px,94vw)}
+.chp{display:flex;flex-direction:column;gap:8px;font-size:15px}
+.chr{display:flex;gap:5px;align-items:flex-start}.chr>label{flex:0 0 74px;line-height:32px;color:var(--ui-mut,#777)}.chr>span{display:flex;flex-wrap:wrap;gap:5px;align-items:center;min-width:0}
+.chp .chb{width:auto;min-width:34px;height:32px;padding:0 9px;border:1px solid var(--ui-line);border-radius:7px;background:#fff;font:inherit;line-height:1;white-space:nowrap}
+.chp .chb.on{border-color:var(--ui-accent);background:var(--ui-accent);color:#fff}
+.chn{min-width:26px;text-align:center}.chwm{color:#c0392b}
+.blk .tools button.chw{border-color:#c0392b;color:#c0392b}

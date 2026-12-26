@@ -145,7 +145,7 @@ buildExam = function (c) {
   const B = _buildExamX(c); if (!c.xc) return B;
   const kind = /กลางภาค/.test(c.subj) ? 'กลางภาค' : 'ปลายภาค';
   const head = `${esc(c.subj)} กลุ่มสาระการเรียนรู้คณิตศาสตร์<br>${esc(c.set || 'รายวิชา ...')}<br>ภาคเรียนที่ ... ปีการศึกษา ...  ${SCHOOL}  ${AFF}`;
-  const parts = c.parts.map(q => [xcTypeName(q.t), XC_SKILL[q.t] || '', q.c, ptsTxt(q.c * q.p)]);
+  const parts = c.parts.map(q => [xcTypeName(q.t), XC_SKILL[isMC(q.t) ? 'mc5' : q.t] || '', q.c, ptsTxt(q.c * q.p)]);
   const cover = xcBlocks({ head, pages: '...', parts, outs: [['...', '-', '-', '-']] });
   const name = newBlock('pjtext', { noind: true, xc: 'name', npg: true, html: `ชื่อ – นามสกุล ................................................................ ชั้น ............ เลขที่ ............<br><b>เวลา</b> ${c.time} นาที${TAB}<b>คะแนนเต็ม</b> ${ptsTxt(c.parts.reduce((a, q) => a + q.c * q.p, 0))} คะแนน` });
   return cover.concat([name], B);
@@ -160,7 +160,7 @@ function xcScan() {
     if (b.t === 'problem' && !b.nobm) {
       if (!cur) { cur = { name: '', n: 0, pts: 0, qt: null }; parts.push(cur); }
       cur.n++; cur.pts += parseFloat(String(b.pts || '').replace(/[^\d.]/g, '')) || 0;
-      if (!cur.qt) { let t = b.qt; if (!t) { for (let j = i + 1; j < B.length && B[j].t !== 'problem' && B[j].t !== 'part'; j++) if (B[j].t === 'choices') { t = (B[j].items || []).length >= 5 ? 'mc5' : 'mc4'; break; } } cur.qt = t || 'write'; }
+      if (!cur.qt) { let t = b.qt; if (!t) { for (let j = i + 1; j < B.length && B[j].t !== 'problem' && B[j].t !== 'part'; j++) if (B[j].t === 'choices') { t = mcOf(B[j]); break; } } cur.qt = t || 'write'; }
     }
   });
   return parts.filter(p => p.n);
@@ -173,7 +173,7 @@ function xcSync() {
   const sig = JSON.stringify([parts, nPages, outSig]); if (sig === xcSig) return; const first = !xcSig; xcSig = sig;
   const upd = [];
   if (parts.length) {
-    const old = tP.rows || []; const P = parts.map((p, i) => { const o1 = old[i * 2] || []; return [o1[2] ? plainText(o1[2]) : xcTypeName(p.qt), o1[3] ? plainText(o1[3]) : (XC_SKILL[p.qt] || ''), p.n, ptsTxt(p.pts)]; });
+    const old = tP.rows || []; const P = parts.map((p, i) => { const o1 = old[i * 2] || []; return [o1[2] ? plainText(o1[2]) : xcTypeName(p.qt), o1[3] ? plainText(o1[3]) : (XC_SKILL[isMC(p.qt) ? 'mc5' : p.qt] || ''), p.n, ptsTxt(p.pts)]; });
     const rows = xcPartRows(P); if (JSON.stringify(rows) !== JSON.stringify(old)) { tP.rows = rows; upd.push(tP.id); }
   }
   if (pg && nPages) { const h = `${TAB}1. ข้อสอบ จำนวน ${nPages} หน้า`; if (pg.html !== h) { pg.html = h; upd.push(pg.id); } }

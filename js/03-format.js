@@ -136,9 +136,6 @@ function refreshInspector() {
     <div class="ir"><label><input type="checkbox" data-bnot="nolab" ${b.nolab ? '' : 'checked'}> แสดงคำว่า “พื้นที่สำหรับทด”</label></div>
     <div class="ir"><label><input type="checkbox" data-bc2="ans" ${b.ans ? 'checked' : ''}> เส้น “คำตอบ ......” ใต้กรอบ</label></div>
     <div class="ir"><label>ข้อความในกรอบ</label><input type="text" data-bt="wl" value="${esc(b.wl || 'พื้นที่สำหรับทด')}"></div>`;
-  if (b.t === 'choices') h += `<div class="ir"><label>จำนวนคอลัมน์</label>${sel('data-b="cols"', [['', 'อัตโนมัติ'], ['1', '1'], ['2', '2'], ['3', '3'], ['4', '4'], ['5', '5']], b.cols || '')}</div>
-    <div class="ir"><label>จำนวนตัวเลือก</label>${sel('data-b="nch"', [['4', '4'], ['5', '5']], (b.items || []).length || 5)}</div>
-    <div class="ir"><label>รูปแบบเลขข้อ</label>${sel('data-b="cf"', [['(1)', '(1) (2)'], ['ก.', 'ก. ข.'], ['a)', 'a) b)'], ['A.', 'A. B.']], b.cf || '(1)')}</div>`;
   if (b.t === 'image') h += `<div class="ir"><button class="tb" id="imgRep">เปลี่ยนรูป…</button></div>`;
   if (b.t === 'people') h += `<div class="ir"><label>คนต่อแถว</label>${sel('data-b="cols"', [['2', '2'], ['3', '3'], ['4', '4'], ['5', '5']], b.cols || 3)}</div><div class="ir"><label>ขนาดรูป</label>${sel('data-b="pw"', [['', 'ปกติ'], ['110', 'เล็กลง'], ['95', 'เล็ก'], ['80', 'เล็กมาก']], b.pw || '')}</div><div class="ir"><button class="tb" data-act2="padd">+ เพิ่มคน</button><button class="tb" data-act2="pdel">− ลบคนสุดท้าย</button><button class="tb" data-act2="pnoimg">ใช้ภาพสัญลักษณ์ทั้งหมด</button></div><p class="hint">คลิกที่ภาพเพื่อใส่รูปจริง</p>`;
   if (b.t === 'figure' && b.lib) h += `<div class="ir"><button class="tb" id="libEd">แก้ค่าของรูป…</button></div>`;

@@ -303,7 +303,7 @@ function qBody(t, k, q, c) { // บล็อกของข้อ (ไม่ร�
         case 'match': B.push(newBlock('given', { html: 'จงจับคู่รายการในคอลัมน์ ก กับคอลัมน์ ข ให้ถูกต้อง' })); B.push(newBlock('matchq', { n, m: n + 1 })); break;
         case 'order': B.push(newBlock('given', { html: 'จงเรียงลำดับขั้นตอนต่อไปนี้ให้ถูกต้อง' })); B.push(newBlock('orderq', { n })); break;
         case 'prove': B.push(newBlock('given', { html: 'จงแสดงว่า ...' })); W(); break;
-        default: B.push(newBlock('given', { html: '' })); if (c.q) B.push(newBlock('question', { html: '' })); if (t === 'mc4' || t === 'mc5') B.push(newBlock('choices', { items: Array(t === 'mc4' ? 4 : 5).fill(''), cf: c.lab })); W();
+        default: B.push(newBlock('given', { html: '' })); if (c.q) B.push(newBlock('question', { html: '' })); if (isMC(t)) B.push(newBlock('choices', { items: Array(mcN(t)).fill(''), cf: c.lab })); W();
       }
   return B;
 }
@@ -320,7 +320,7 @@ ebSum = function () { _ebSum0(); $$('#ebParts .ebr').forEach(r => { const t = $(
 $('#ebParts').addEventListener('change', () => ebSum()); $('#ebParts').addEventListener('input', () => ebSum());
 const _buildExam0 = buildExam;
 buildExam = function (c) {
-  const special = c.parts.some(q => QTYPES[q.t] && !['mc4', 'mc5', 'int', 'dec', 'write'].includes(q.t));
+  const special = c.parts.some(q => QTYPES[q.t] && !isMC(q.t) && !['int', 'dec', 'write'].includes(q.t));
   const B = [];
   if (c.qh) { const tot = total(c.parts); B.push(newBlock('quizhead', { title: c.subj, subj: c.set || 'รายวิชา ...', total: ptsTxt(tot), info: `<b>ครูผู้สอน :</b> ${esc(doc.settings.au || 'นายศาสตราวุฒิ อาชนะชัย')}<br><b>รายละเอียดแบบทดสอบ :</b> ${c.parts.every(q => q.t.startsWith('mc')) ? 'ข้อสอบปรนัย' : c.parts.some(q => q.t.startsWith('mc')) ? 'ข้อสอบปรนัยและอัตนัย' : 'ข้อสอบอัตนัย'} จำนวน ${count(c.parts)} ข้อ รวม ${ptsTxt(tot)} คะแนน<br><b>คำชี้แจง :</b> ให้นักเรียนแสดงวิธีหาคำตอบทุกข้ออย่างละเอียด<br><b>สิ่งที่อนุญาตให้นำเข้าสอบ :</b> ปากกา ดินสอ ยางลบ น้ำยาลบคำผิด<br><b>เวลาในการสอบ :</b> ${c.time} นาที` })); }
   if (!special) { const R = _buildExam0(Object.assign({}, c, { cover: c.cover && !c.qh })); return B.concat(R); }
@@ -332,7 +332,7 @@ buildExam = function (c) {
       B.push(newBlock('problem', { html: 'ข้อ ' + k, pts: ptsTxt(q.p), qt: q.t })); B.push(...qBody(q.t, k, q, c));
     }
   });
-  const sheetParts = c.parts.filter(q => ['mc4', 'mc5', 'int', 'dec'].includes(q.t));
+  const sheetParts = c.parts.filter(q => isMC(q.t) || ['int', 'dec'].includes(q.t));
   if (c.sheet && sheetParts.length) B.push(newBlock('asheet', { cfg: Object.assign(sheetFromParts(sheetParts, c.lab), { sub: (c.subj + ' ' + c.set).trim() }) }));
   return B;
 };
@@ -375,7 +375,7 @@ function qGroup(id) {
 }
 function qTypeOf(s, e) {
   const p = doc.blocks[s]; if (p.qt && QTYPES[p.qt]) return p.qt; const G = doc.blocks.slice(s + 1, e + 1); const has = t => G.some(b => b.t === t);
-  const ch = G.find(b => b.t === 'choices'); if (ch) return (ch.items || []).length === 4 ? 'mc4' : 'mc5';
+  const ch = G.find(b => b.t === 'choices'); if (ch) return mcOf(ch);
   if (has('subq')) return 'sub'; if (has('errsteps')) return 'err'; if (has('tfq')) return 'tf'; if (has('matchq')) return 'match'; if (has('orderq')) return 'order'; if (has('answer')) return 'short';
   if (G.some(b => b.t === 'solution' && /class="blank"/.test(b.html || ''))) return 'fillsteps'; if (G.some(b => b.t === 'given' && /class="blank"/.test(b.html || ''))) return 'fill';
   return 'write';
@@ -409,7 +409,7 @@ function insertQ(t, where) {
   if (curId) { const g = qGroup(curId); if (g) { at = g[1]; p = qPts(doc.blocks[g[0]]); w = qWorkOf(doc.blocks.slice(g[0] + 1, g[1] + 1)); } else at = idx(curId); }
   if (where === 'end') at = doc.blocks.length - 1;
   const pr = newBlock('problem', { html: 'ข้อ 999', pts: ptsTxt(p), qt: t });
-  const body = qBody(t, 0, { p, w: t === 'mc4' || t === 'mc5' ? (w === 'none' ? 'small' : w) : w, d: 4 }, { q: false, lab: '(1)' });
+  const body = qBody(t, 0, { p, w: isMC(t) ? (w === 'none' ? 'small' : w) : w, d: 4 }, { q: false, lab: '(1)' });
   doc.blocks.splice(at + 1, 0, pr, ...body); renumberQ(); renderAll(); changed(true); selectBlock(pr.id); refreshInspector();
   const el = $(`.blk[data-id="${pr.id}"]`); if (el) el.scrollIntoView({ block: 'center' }); toast(`แทรก${plainText(pr.html)} (${QTYPES[t]}) แล้ว`);
 }

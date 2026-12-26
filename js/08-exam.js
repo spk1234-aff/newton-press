@@ -219,7 +219,8 @@ function angCheck(s) { try { const v = angOf(cnorm(s)); if (!isFinite(v)) throw 
 
 /* ===================== ข้อสอบ: ปกข้อสอบ · หัวตอน · กระดาษคำตอบแบบฝน · ตารางเฉลย · ตัวสร้างชุดข้อสอบ ===================== */
 const FILL_TXT = 'ใช้ดินสอดำ 2B ระบายวงกลมหมายเลขตัวเลือกที่ถูกต้องที่สุดในกระดาษคำตอบ (หน้าสุดท้าย) ให้เต็มวง ข้อละ 1 คำตอบ';
-const QTYPES = { mc4: 'ปรนัย 4 ตัวเลือก', mc5: 'ปรนัย 5 ตัวเลือก', int: 'ระบายตัวเลขจำนวนเต็ม', dec: 'ระบายตัวเลขทศนิยม', write: 'เขียนตอบ / แสดงวิธีทำ' };
+const isMC = t => /^mc\d+$/.test(t), mcN = t => Math.max(2, Math.min(10, +String(t).slice(2) || 5)), mcOf = b => 'mc' + Math.max(2, Math.min(10, (b.items || []).length || 5));
+const QTYPES = { mc2: 'ปรนัย 2 ตัวเลือก', mc3: 'ปรนัย 3 ตัวเลือก', mc4: 'ปรนัย 4 ตัวเลือก', mc5: 'ปรนัย 5 ตัวเลือก', mc6: 'ปรนัย 6 ตัวเลือก', mc7: 'ปรนัย 7 ตัวเลือก', mc8: 'ปรนัย 8 ตัวเลือก', mc9: 'ปรนัย 9 ตัวเลือก', mc10: 'ปรนัย 10 ตัวเลือก', int: 'ระบายตัวเลขจำนวนเต็ม', dec: 'ระบายตัวเลขทศนิยม', write: 'เขียนตอบ / แสดงวิธีทำ' };
 const WORKS = { none: ['ไม่มีกรอบทด', 0], small: ['กรอบเล็ก 3 ซม.', 30, 0], q5: ['5 ข้อต่อหน้า', 30, 5], q4: ['4 ข้อต่อหน้า', 30, 4], third: ['3 ข้อต่อหน้า', 40, 3], half: ['2 ข้อต่อหน้า', 60, 2], full: ['1 ข้อต่อหน้า (กรอบเต็มหน้า)', 60, 1] };
 const EXAM_PRESETS = {
   alevel: { name: 'A-Level (คณิต 1 / คณิต 2 / ฟิสิกส์)', subj: 'คณิตศาสตร์ประยุกต์ 1 (A-Level)', set: 'ชุดที่ 1 · แนวข้อสอบปี 2569', time: 90, lab: '(1)',
@@ -263,8 +264,9 @@ function partHTML() { return `<div class="b-part"><div contenteditable="true" da
 
 /* ---------- กระดาษคำตอบแบบฝน (SVG) ---------- */
 const ASHEET_DEF = { title: 'กระดาษคำตอบ', sub: '', id: 0, lab: '(1)', key: '', secs: [{ t: 'mc5', from: 1, to: 25 }, { t: 'dec', from: 26, to: 30, d: 4, f: 2 }] };
-function sheetFromParts(parts, lab) { let k = 1; const secs = parts.map(q => { const t = ['mc4', 'mc5', 'int', 'dec'].includes(q.t) ? q.t : q.t === 'fill' ? 'dec' : 'write', m = /ตอนที่\s*[\dก-ฮ]+/.exec(q.n || ''); const s = { t, from: k, to: k + q.c - 1, d: q.d || 4, f: q.f || 2 }; if (+q.p) s.p = +q.p; if (m) s.part = m[0]; if (t === 'write' && q.t !== 'write') s.qt = q.t; k += q.c; return s; }); return { title: 'กระดาษคำตอบ', sub: '', id: 0, lab: lab || '(1)', key: '', secs }; }
-function choiceLabels(n, lab) { if (lab === 'ก.') return 'กขคงจ'.slice(0, n).split(''); if (lab === 'A.') return 'ABCDE'.slice(0, n).split(''); return Array.from({ length: n }, (_, i) => String(i + 1)); }
+function sheetFromParts(parts, lab) { let k = 1; const secs = parts.map(q => { const t = isMC(q.t) || ['int', 'dec'].includes(q.t) ? q.t : q.t === 'fill' ? 'dec' : 'write', m = /ตอนที่\s*[\dก-ฮ]+/.exec(q.n || ''); const s = { t, from: k, to: k + q.c - 1, d: q.d || 4, f: q.f || 2 }; if (+q.p) s.p = +q.p; if (m) s.part = m[0]; if (t === 'write' && q.t !== 'write') s.qt = q.t; k += q.c; return s; }); return { title: 'กระดาษคำตอบ', sub: '', id: 0, lab: sheetLab(lab), key: '', secs }; }
+function sheetLab(f) { return ({ '(ก)': 'ก.', '1.': '(1)', 'a.': 'a)' })[f] || f || '(1)'; }
+function choiceLabels(n, lab) { if (lab === 'ก.' || lab === '(ก)') return CH_TH.slice(0, n).split(''); if (lab === 'A.') return CH_EN.toUpperCase().slice(0, n).split(''); if (lab === 'a)' || lab === 'a.') return CH_EN.slice(0, n).split(''); return Array.from({ length: n }, (_, i) => String(i + 1)); }
 function answerSheetSVG(cfg) {
   const W = 658, ink = CL.dark, br = cfg.color || (typeof themeOf === 'function' ? themeOf(doc.settings).brown : CL.brown); let s = '', y = 0;
   const lay = { v: 1, W: W, id: [], q: {} }, R1 = v => Math.round(v * 10) / 10; // ตำแหน่งวงระบายทั้งหมด (ใช้ตรวจด้วยเครื่อง)
@@ -304,8 +306,8 @@ function answerSheetSVG(cfg) {
   const numTotal = secs.filter(q => q.t === 'int' || q.t === 'dec').reduce((a, q) => a + (q.to - q.from + 1), 0);
   secs.forEach(sec => {
     const items = []; for (let q = +sec.from; q <= +sec.to; q++) items.push(q); if (!items.length) return;
-    if (sec.t === 'mc4' || sec.t === 'mc5') {
-      const n = sec.t === 'mc4' ? 4 : 5; const labs = choiceLabels(n, cfg.lab);
+    if (isMC(sec.t)) {
+      const n = mcN(sec.t); const labs = choiceLabels(n, cfg.lab);
       const colW = 32 + n * 22 + 18; const cols = Math.max(1, Math.min(Math.floor((W + 10) / colW), Math.ceil(items.length / 5))); const rows = Math.ceil(items.length / cols); const gx = (W - cols * colW) / Math.max(1, cols);
       s += txt(4, y, `${sec.part ? sec.part + ' · ' : ''}ข้อ ${sec.from}–${sec.to} ${QTYPES[sec.t]}${+sec.p ? ' · ข้อละ ' + ptsTxt(+sec.p) + ' คะแนน' : ''}`, { a: 'start', fs: 15, b: 1, c: br }); y += 12;
       items.forEach((q, i) => { const c = Math.floor(i / rows), r = i % rows; const x = 4 + c * (colW + gx), yy = y + 14 + r * 23; if (r % 5 === 0 && r) s += ''; s += `<rect x="${x}" y="${yy - 11}" width="${colW - 6}" height="22" fill="${r % 2 ? '#fcf6f0' : '#fff'}"/>` + txt(x + 24, yy + 5, q, { a: 'end', fs: 14, b: 1, f: 'KaTeX_Main' }); const k = keyOf(q); labs.forEach((t, j) => s += bub(x + 42 + j * 22, yy, t, k && (k === t || k === String(j + 1)))); lay.q[q] = { t: 'mc', n: n, r: 8.2, l: labs, o: labs.map((t, j) => [R1(x + 42 + j * 22), R1(yy)]) }; if (+sec.p) lay.q[q].pt = +sec.p; });
@@ -369,9 +371,9 @@ function examQs() {
     if (b.t !== 'problem' || b.nobm) return;
     const tx = plainText(b.html || ''); if (/ตัวอย่าง/.test(tx)) return;
     const m = /ข้อ\s*(\d+)/.exec(tx); const q = m ? +m[1] : k + 1; k = q;
-    let t = b.qt; if (!t) { for (let j = i + 1; j < B.length && B[j].t !== 'problem' && B[j].t !== 'part'; j++) if (B[j].t === 'choices') { t = (B[j].items || []).length >= 5 ? 'mc5' : 'mc4'; break; } }
+    let t = b.qt; if (!t) { for (let j = i + 1; j < B.length && B[j].t !== 'problem' && B[j].t !== 'part'; j++) if (B[j].t === 'choices') { t = mcOf(B[j]); break; } }
     const p = parseFloat(String(b.pts || '').replace(/[^\d.]/g, '')) || 0;
-    const st = t === 'mc4' || t === 'mc5' ? t : t === 'int' ? 'int' : t === 'dec' || t === 'fill' ? 'dec' : 'write';
+    const st = isMC(t) ? t : t === 'int' ? 'int' : t === 'dec' || t === 'fill' ? 'dec' : 'write';
     out.push({ q, t: st, qt: t || 'write', p, part, id: b.id });
   });
   return out;
@@ -428,7 +430,7 @@ function asSecs(secs) {
 }
 function asRow(q, i) {
   return `<div class="row asr" data-i="${i}"><label>ข้อ</label><input type="number" data-k="from" value="${q.from}" min="1" style="width:64px"><label>ถึง</label><input type="number" data-k="to" value="${q.to}" min="1" style="width:64px">
-    <select data-k="t">${['mc4', 'mc5', 'int', 'dec', 'write'].map(t => `<option value="${t}"${q.t === t ? ' selected' : ''}>${QTYPES[t]}</option>`).join('')}</select>
+    <select data-k="t">${Object.keys(QTYPES).filter(t => isMC(t) || ['int', 'dec', 'write'].includes(t)).map(t => `<option value="${t}"${q.t === t ? ' selected' : ''}>${QTYPES[t]}</option>`).join('')}</select>
     <label class="dg">หลักจำนวนเต็ม</label><input class="dg" type="number" data-k="d" value="${q.d || 4}" min="1" max="6" style="width:52px"><label class="dc">ทศนิยม</label><input class="dc" type="number" data-k="f" value="${q.f || 2}" min="1" max="3" style="width:52px"><label>คะแนน/ข้อ</label><input type="number" data-k="p" value="${q.p != null && q.p !== '' ? q.p : (q.t === 'write' ? 10 : '')}" min="0" max="30" step="0.5" style="width:60px" placeholder="–">${q.part ? `<input type="hidden" data-k="part" value="${esc(q.part)}">` : ''}${q.qt ? `<input type="hidden" data-k="qt" value="${esc(q.qt)}">` : ''}
     <button class="tb" data-del="${i}" title="ลบส่วนนี้">✕</button></div>`;
 }
@@ -446,6 +448,7 @@ $('#asPreset').onchange = e => { const f = AS_PRESETS[e.target.value]; if (!f) r
 $('#asCancel').onclick = () => closeDlg('#dAsht');
 $('#asSync').onclick = () => {
   const x = sheetFromDoc(asRead().secs); if (!x.n) { toast('ยังไม่พบข้อสอบ (บล็อก "ข้อ …" ที่มีคะแนน) ในเอกสารนี้'); return; }
+  const cb = doc.blocks.find(b => b.t === 'choices'); if (cb) $('#asLab').value = sheetLab(cb.cf);
   asSecs(x.secs); if (x.total) $('#asScore').value = ptsTxt(x.total); if (!(+$('#asId').value)) $('#asId').value = 5; $('#asOmr').checked = true; asPrev();
   toast(`จัดตามข้อสอบแล้ว: ${x.n} ข้อ · รวม ${ptsTxt(x.total)} คะแนน · ข้อเขียนให้คะแนนบนจอใน Sir’Earth Class หรือระบายก็ได้`);
 };
@@ -478,9 +481,9 @@ const SND = { extra: null, extraName: '', typed: null, busy: false, done: null }
 function sndNorm(v, t) {
   v = String(v ?? '').replace(/<[^>]*>/g, '').replace(/[()（）\s]/g, '').replace(/^ตอบ/, '').replace(/[.。]$/, '');
   if (!v || v === '-') return '';
-  if (t === 'mc4' || t === 'mc5') {
-    if (/^[1-5]$/.test(v)) return v;
-    const th = 'กขคงจ'.indexOf(v[0]), en = 'ABCDE'.indexOf(v[0].toUpperCase());
+  if (isMC(t)) {
+    const n = mcN(t); if (/^\d+$/.test(v)) return +v >= 1 && +v <= n ? String(+v) : '';
+    const th = CH_TH.slice(0, n).indexOf(v[0]), en = CH_EN.slice(0, n).indexOf(v[0].toLowerCase());
     if (v.length === 1 && th >= 0) return String(th + 1); if (v.length === 1 && en >= 0) return String(en + 1);
     return '';
   }
@@ -679,7 +682,7 @@ function buildExam(c) {
       B.push(newBlock('problem', { html: 'ข้อ ' + k, pts: ptsTxt(q.p) }));
       B.push(newBlock('given', { html: '' }));
       if (c.q) B.push(newBlock('question', { html: '' }));
-      if (q.t === 'mc4' || q.t === 'mc5') B.push(newBlock('choices', { items: Array(q.t === 'mc4' ? 4 : 5).fill(''), cf: c.lab }));
+      if (isMC(q.t)) B.push(newBlock('choices', { items: Array(mcN(q.t)).fill(''), cf: c.lab }));
       if (q.w !== 'none') B.push(newBlock('work', workOpts(q.w)));
     }
   });
