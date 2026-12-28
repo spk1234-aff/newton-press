@@ -526,7 +526,7 @@ body.wbo .b-choices[style*="repeat(5"]{grid-template-columns:repeat(5,1fr)!impor
 .b-pill .pi{font-weight:400}
 /* แถวจริง/ไม่จริง */
 .b-tf{border-top:1px dashed var(--sep);padding:5px 0 4px}
-.b-tf .ts{display:flex;gap:7px}.b-tf .ts::before{content:counter(tfn) '.';counter-increment:tfn}
+.b-tf .ts{display:flex;gap:7px;align-items:baseline}.b-tf .ts::before{content:counter(tfn) '.';counter-increment:tfn}
 .b-tf .tr{display:flex;align-items:center;gap:14px;margin:3px 0 0 18px;color:#555}
 .b-tf .tr b{color:var(--dark)}.b-tf .tr i{flex:1;height:2.1em;border:1px dashed #b9b0bd;border-radius:6px}
 .blk[data-tfh] .b-tf .tr{align-items:flex-start}.blk[data-tfh] .b-tf .tr i{height:var(--tfh)}
@@ -611,6 +611,14 @@ body.wbo .blk.sidew .wbo2{margin-right:calc(var(--sw,34%) + 14px)}
     res.forEach(u => { const pv = mg[mg.length - 1]; if (pv && !u.forced && (u.els[0].dataset.side || pv.els[pv.els.length - 1].dataset.side)) pv.els.push(...u.els); else mg.push(u); });
     return mg;
   };
+  // เลขข้อ (1) และป้าย “คำถาม” ต้องอยู่แนวเดียวกับข้อความบรรทัดแรก แม้บรรทัดนั้นสูงขึ้นเพราะเศษส่วนหรือ C(n,r) (เลื่อนเฉพาะตำแหน่งที่เห็น ไม่กระทบการจัดหน้า)
+  const txTop = el => { const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) { if (!n.data.replace(/[\s\u200b\u2060]/g, '') || (n.parentElement.closest('.mx') && !el.closest('.mx'))) continue; const g = document.createRange(); g.selectNodeContents(n); const q = [...g.getClientRects()].find(x => x.width > 0.5); if (q) return q.top; } return null; };
+  const alignLabels = () => {
+    const root = $('#flow'); if (!root) return; const z = (root.getBoundingClientRect().width / root.offsetWidth) || 1;
+    const to = (lab, ref) => { if (!lab) return; lab.style.position = lab.style.top = ''; if (!ref) return; const a = txTop(lab), c = txTop(ref); if (a == null || c == null) return; const d = (c - a) / z; if (d > 1.5 && d < 60) { lab.style.position = 'relative'; lab.style.top = d.toFixed(2) + 'px'; } };
+    $$('#flow > .blk[data-t=question] .b-question').forEach(q => { const f = $('.qb', q), w = f && f.firstElementChild; to($('.ql', q), w && w.classList.contains('w0') ? $(':scope > .wn', w) : null); });
+    $$('#flow > .blk[data-t=problem]').forEach(p => { const lab = $('.b-problem > .pl', p), nx = p.nextElementSibling; if (!lab) return; const pk = p.dataset.pk; to(lab, (pk === 'ft' || pk === 'more') && nx && nx.dataset.t === 'question' ? $('.ql', nx) : null); });
+  };
   // ที่ว่างท้ายหน้าที่เหลือ (หน้าที่ไม่มีกล่องให้ขยาย): กระจายเป็นระยะห่างระหว่างกรอบในหน้านั้น
   const _pgo = paginate;
   paginate = function () {
@@ -639,6 +647,7 @@ body.wbo .blk.sidew .wbo2{margin-right:calc(var(--sw,34%) + 14px)}
         fix();
       });
     } catch (e) { console.error('wbo justify', e); }
+    try { alignLabels(); } catch (e) { console.error('wbo labels', e); }
     return r;
   };
   const _as = applySettings;
