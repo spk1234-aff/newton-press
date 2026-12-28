@@ -63,6 +63,7 @@ body.nonav #nav{display:none}
 #navBody .ol i{font-style:normal;color:var(--ui-mute);font-size:14px}
 #navBody .lv0,#navBody .lv1{font-weight:700;color:var(--ui-accent)}
 #navBody .lv2{padding-left:16px}#navBody .lv3{padding-left:30px;font-size:15px;color:#5d554d}
+#navBody .sub .tg{flex:0 0 14px;font-size:13px;color:var(--ui-mute);text-align:center;font-weight:400}#navBody .sub.lv2{padding-left:4px;font-size:16px;font-weight:700}#navBody .sub.lv3{padding-left:16px}#navBody .sub.lv3.hd{font-weight:700;color:var(--ui-accent)}#navBody .sub.lv4{padding-left:34px;font-size:15px;color:#5d554d}
 .thumbs{position:relative;width:158.8px;margin:0 auto;overflow:hidden}
 .thumbin{position:absolute;left:0;top:0;transform-origin:0 0;width:794px;pointer-events:none}
 .tpg{position:absolute;left:0;width:158.8px;border:1px solid var(--ui-line);background:transparent;border-radius:2px;padding:0}

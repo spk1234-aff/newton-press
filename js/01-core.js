@@ -425,15 +425,20 @@ function paginate() {
 const OUT_LV = { cover: 0, examcover: 0, soltitle: 0, chapter: 1, part: 1, asheet: 1, keytable: 1, section: 2, subsection: 3, activity: 3, problem: 2, solhead: 2 };
 function plainText(h) { const d = document.createElement('div'); d.innerHTML = h || ''; $$('.mx', d).forEach(s => s.textContent = s.dataset.tex); return d.textContent.replace(/\s+/g, ' ').trim(); }
 function outline() {
-  const P = PAGE_H + PAGE_G; const out = [];
+  const P = PAGE_H + PAGE_G; const out = [], sub = doc.settings.bmq === 'sub'; let pill = '', hl = 2;
   doc.blocks.forEach(b => {
+    if (sub && b.t === 'pill') { pill = plainText(b.html); return; }
     if (!(b.t in OUT_LV) || b.nobm) return; if (b.t === 'problem' && !doc.settings.bmq) return; const el = $(`.blk[data-id="${b.id}"]`); if (!el) return;
     let title = b.t === 'lphead' ? plainText(b.plan) || 'แผนการจัดการเรียนรู้' : b.t === 'logohead' ? (b.xc ? 'ใบปะหน้า · ' : '') + plainText(String(b.html || '').split(/<br\s*\/?>/i)[0]) : b.t === 'chapter' ? [plainText(b.num), plainText(b.title)].filter(Boolean).join(' ') : FULLPAGE.has(b.t) ? 'ปก' : b.t === 'soltitle' ? plainText(b.title) || 'เฉลย' : b.t === 'asheet' ? 'กระดาษคำตอบ' : b.t === 'keytable' ? 'สรุปคำตอบ' : b.t === 'solhead' ? [plainText(b.num), b.ans ? 'ตอบ ' + plainText(b.ans) : ''].filter(Boolean).join(' · ') : plainText(b.html);
-    if (!title) return; out.push({ id: b.id, lv: OUT_LV[b.t], title, page: Math.floor(el.offsetTop / P) + 1, y: el.offsetTop });
+    let lv = OUT_LV[b.t]; if (sub) { // settings.bmq = 'sub' (เฉลย): บุ๊กมาร์กรายข้อซ้อนใต้หัวข้อ · ข้อในฝึกทันทีขึ้นชื่อชุดนำหน้า
+      if (b.t === 'problem') { lv = pill ? 3 : hl + 1; if (pill) title = pill + ' ' + title; }
+      else { if (b.t === 'activity') { const v = b.var; if (v === 'err') title = title.replace(/^(ตามหาที่ผิด|✓✗\s*จริงหรือไม่ เพราะอะไร).*?(\(ต่อ\))?$/, '$1 $2').replace('✓✗', '').trim(); } else { if (b.t === 'wbban') lv = 3; pill = ''; hl = lv; } }
+    }
+    if (!title) return; out.push({ id: b.id, lv, title, page: Math.floor(el.offsetTop / P) + 1, y: el.offsetTop });
   });
   return out;
 }
-let navTimer = null, navTab = 'out';
+let navTimer = null, navTab = 'out'; const navOpen = new Set();
 function scheduleNav() { clearTimeout(navTimer); navTimer = setTimeout(buildNav, 500); }
 function initNav() {
   $('#navTabs').onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; navTab = b.dataset.t; $$('#navTabs button').forEach(x => x.classList.toggle('on', x === b)); buildNav(); };
@@ -444,6 +449,13 @@ function buildNav() {
   const box = $('#navBody'); if (!box || document.body.classList.contains('nonav')) return;
   if (navTab === 'out') {
     const o = outline();
+    if (doc.settings.bmq === 'sub' && o.length) { // สารบัญเฉลย: พับ/กางเป็นชั้น หัวข้อ → แบบฝึกทักษะ → ข้อ
+      const kid = o.map((x, i) => !!o[i + 1] && o[i + 1].lv > x.lv && x.lv >= 2), st = []; let h = '';
+      o.forEach((x, i) => { while (st.length && st[st.length - 1].lv >= x.lv) st.pop(); if (st.every(y => navOpen.has(y.id))) { const op = navOpen.has(x.id); h += `<button class="ol sub lv${x.lv}${kid[i] ? ' hd' : ''}" data-id="${x.id}" data-y="${x.y}"><b class="tg">${kid[i] ? (op ? '▾' : '▸') : ''}</b><span title="${esc(x.title)}">${esc(x.title)}</span><i>${x.page}</i></button>`; } if (kid[i]) st.push(x); });
+      const top = box.scrollTop; box.innerHTML = h; box.scrollTop = top;
+      box.onclick = e => { const b = e.target.closest('.ol'); if (!b) return; const id = b.dataset.id, hd = b.classList.contains('hd'), tg = hd && e.target.closest('.tg'); if (hd) { if (tg && navOpen.has(id)) navOpen.delete(id); else navOpen.add(id); } if (!tg) { scrollToY(+b.dataset.y); selectBlock(id); } if (hd) buildNav(); };
+      return;
+    }
     box.innerHTML = o.length ? o.map(x => `<button class="ol lv${x.lv}" data-id="${x.id}" data-y="${x.y}"><span>${esc(x.title)}</span><i>${x.page}</i></button>`).join('') : '<p class="hint">ยังไม่มีหัวข้อ · หัวบท หัวข้อ หัวข้อย่อย และหัวกิจกรรมจะขึ้นที่นี่ และกลายเป็นบุ๊กมาร์กในไฟล์ PDF</p>';
     box.onclick = e => { const b = e.target.closest('.ol'); if (!b) return; scrollToY(+b.dataset.y); selectBlock(b.dataset.id); };
   } else {
