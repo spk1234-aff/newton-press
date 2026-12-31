@@ -24,7 +24,7 @@ function exec(cmd, val) {
    1.5295 เท่า (ความสูง “ก” 1253/2048 เทียบ 400/1000) → ตัวเลขที่แสดง/ที่เลือก = pt ของ Word ส่วนค่าที่เก็บใน HTML ยังเป็น pt ของ CSS เหมือนเดิม
    (ไฟล์เดิมแสดงผลเหมือนเดิมทุกจุด เปลี่ยนแค่ตัวเลขที่เห็น) */
 const NP_K = 1.5295;
-function npFK(el) { try { const f = getComputedStyle(el || $('#flow')).fontFamily.split(',')[0].replace(/["']/g, '').trim(); return f === 'THS' ? NP_K : 1; } catch (e) { return 1; } }
+function npFK(el) { try { const f = getComputedStyle(el || $('#flow')).fontFamily.split(',')[0].replace(/["']/g, '').trim(); return f === 'THS' || f === 'NPF-SET' || f === 'NPF-NHD' ? NP_K : 1; } catch (e) { return 1; } }
 function npPtOf(el) { const px = parseFloat(getComputedStyle(el).fontSize) || 0; return Math.round(px * 0.75 * npFK(el) * 10) / 10; }
 function setFontSize(pt) {
   restoreSel(); const ed = curEditable(); if (!ed) { toast('เลือกข้อความที่จะเปลี่ยนขนาดก่อน'); return; }

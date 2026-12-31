@@ -6,6 +6,10 @@
 @font-face{font-family:'PSK';src:url(../fonts/THSarabunPSK-Bold.ttf) format('truetype');font-weight:700}
 @font-face{font-family:'PSK';src:url(../fonts/THSarabunPSK-Italic.ttf) format('truetype');font-weight:400;font-style:italic}
 @font-face{font-family:'PSK';src:url(../fonts/THSarabunPSK-BoldItalic.ttf) format('truetype');font-weight:700;font-style:italic}
+@font-face{font-family:'NPF-SET';src:url(../fonts/SirEarthText-Regular.ttf) format('truetype');font-weight:400;font-display:block}
+@font-face{font-family:'NPF-SET';src:url(../fonts/SirEarthText-Bold.ttf) format('truetype');font-weight:700;font-display:block}
+@font-face{font-family:'NPF-NHD';src:url(../fonts/NewtonHand-Regular.ttf) format('truetype');font-weight:400;font-display:block}
+@font-face{font-family:'NPF-NHD';src:url(../fonts/NewtonHand-Bold.ttf) format('truetype');font-weight:700;font-display:block}
 :root{
   color-scheme: light;
   --ui-bg:#eceae6; --ui-panel:#fbfaf8; --ui-ink:#2a2622; --ui-mute:#7b746c; --ui-line:#d9d4cc; --ui-accent:#713408;
