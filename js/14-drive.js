@@ -637,7 +637,7 @@ const FONT_CAT = [ // ฟอนต์ฟรี (SIL OFL) จาก Fontsource �
 const FONT_ADJ = 78; // ฟอนต์สากลตัวใหญ่กว่าตระกูล TH → ย่อให้ขนาดใกล้เคียง TH Sarabun New
 const FT = { list: [], warned: {} };
 /* ฟอนต์ของครูที่ฝังมากับแอป (@font-face อยู่ใน css/app.css ชื่อ NPF-รหัส → ฝังลง PDF เฉพาะเมื่อเอกสารใช้) */
-const FONT_IN = { SET: { name: "Sir'Earth Text", sub: 'ข้อสอบ เอกสารวิชาการ · ปกติ + ตัวหนา' }, NHD: { name: 'Newton Hand', sub: 'ลายมือ รุ่น 2 · ปกติ + ตัวหนา' } };
+const FONT_IN = { SET: { name: "Sir'Earth Text", sub: 'ข้อสอบ เอกสารวิชาการ · ปกติ + ตัวหนา' }, NHD: { name: "Sir'Earth Hand", sub: 'ลายมือ · ปกติ + ตัวหนา' } };
 const fontOwnName = f => Object.values(FONT_IN).some(x => x.name === f.name) ? f.name + ' (เพิ่มเอง)' : f.name;
 const fontStack = id => !id || id === 'THS' ? "'THS'" : id === 'PSK' ? "'PSK','THS'" : `'NPF-${id}','THS'`;
 const fontById = id => FT.list.find(f => f.id === id);
@@ -653,7 +653,7 @@ function fontsCSS() {
 }
 /* ฟอนต์ที่เอกสารนี้ใช้จริง (ใช้ตอนส่งออก PDF เพื่อไม่ฝังฟอนต์ที่ไม่ได้ใช้) */
 function fontsUsed() { const s = new Set(); if (doc && doc.settings && doc.settings.font) s.add(doc.settings.font); const j = JSON.stringify(doc ? doc.blocks : []); (j.match(/data-font=\\"([^"\\]+)\\"/g) || []).forEach(m => s.add(m.replace(/^data-font=\\"|\\"$/g, ''))); return s; }
-function fontCssKeep(t) { if (!/^@font-face/.test(t) || !/NPF-/.test(t)) return true; const m = /NPF-([^'"]+)/.exec(t); return !!m && fontsUsed().has(m[1]); }
+function fontCssKeep(t) { if (!/^@font-face/.test(t) || !/NPF-/.test(t)) return true; const m = /NPF-([^'";,\s]+)/.exec(t); return !!m && fontsUsed().has(m[1]); }
 
 /* ---- อ่านชื่อฟอนต์จากตาราง name ของไฟล์ TTF/OTF ---- */
 function fontNameInfo(buf) {
